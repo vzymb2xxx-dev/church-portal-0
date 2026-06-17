@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(php *)",
+      "Bash(docker compose *)",
+      "Bash(curl *)",
+      "Bash(findstr *)"
+    ]
+  },
+  "$version": 4
+}
