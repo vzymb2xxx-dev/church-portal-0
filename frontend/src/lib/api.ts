@@ -11,44 +11,180 @@ export interface LoginResponse {
   user: User
 }
 
-export async function login(email: string, password: string): Promise<LoginResponse> {
-  const response = await fetch(`${API_BASE}/api/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ email, password }),
-  })
+export interface Member {
+  id: number
+  name: string
+  phone: string
+  email: string | null
+  status: 'visitor' | 'attendee' | 'member'
+  group_id: number | null
+  growth_stage: 'new' | 'connected' | 'growing' | 'serving' | 'leader_ready'
+  notes: string | null
+  group: Group | null
+  created_at: string
+  updated_at: string
+}
 
+export interface MemberPayload {
+  name: string
+  phone: string
+  email?: string | null
+  status: 'visitor' | 'attendee' | 'member'
+  group_id?: number | null
+  growth_stage: 'new' | 'connected' | 'growing' | 'serving' | 'leader_ready'
+  notes?: string | null
+}
+
+export interface Group {
+  id: number
+  name: string
+  coordinator_id: number | null
+  description: string | null
+  coordinator: Member | null
+  members: Member[]
+  created_at: string
+  updated_at: string
+}
+
+export interface GroupPayload {
+  name: string
+  coordinator_id?: number | null
+  description?: string | null
+}
+
+export interface DashboardStats {
+  total_members: number
+  total_groups: number
+  by_status: Record<string, number>
+  by_growth_stage: Record<string, number>
+  recent_members: Member[]
+}
+
+function headers(token?: string): Record<string, string> {
+  const h: Record<string, string> = {
+    Accept: 'application/json',
+    'Content-Type': 'application/json',
+  }
+  if (token) h.Authorization = `Bearer ${token}`
+  return h
+}
+
+async function request<T>(path: string, opts: RequestInit = {}): Promise<T> {
+  const response = await fetch(`${API_BASE}${path}`, opts)
   if (!response.ok) {
     const data = await response.json().catch(() => ({}))
-    throw new Error(data.message ?? 'Login failed')
+    const error = new Error(data.message ?? 'Request failed')
+    if (data.errors) {
+      try { error.message = JSON.stringify(data) } catch { /* keep original message */ }
+    }
+    throw error
   }
-
   return response.json()
 }
 
-export async function fetchUser(token: string): Promise<User> {
-  const response = await fetch(`${API_BASE}/api/user`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/json',
-    },
+// Auth
+export async function login(email: string, password: string): Promise<LoginResponse> {
+  return request<LoginResponse>('/api/login', {
+    method: 'POST',
+    headers: headers(),
+    body: JSON.stringify({ email, password }),
   })
+}
 
-  if (!response.ok) {
-    throw new Error('Session expired')
-  }
-
-  return response.json()
+export async function fetchUser(token: string): Promise<User> {
+  return request<User>('/api/user', { headers: headers(token) })
 }
 
 export async function logout(token: string): Promise<void> {
   await fetch(`${API_BASE}/api/logout`, {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/json',
-    },
+    headers: headers(token),
+  })
+}
+
+// Dashboard
+export async function fetchDashboard(token: string): Promise<DashboardStats> {
+  return request<DashboardStats>('/api/dashboard', { headers: headers(token) })
+}
+
+// Members
+export async function fetchMembers(token: string, params?: Record<string, string>): Promise<Member[]> {
+  const qs = params ? '?' + new URLSearchParams(params).toString() : ''
+  return request<Member[]>(`/api/members${qs}`, { headers: headers(token) })
+}
+
+export async function fetchMember(token: string, id: number): Promise<Member> {
+  return request<Member>(`/api/members/${id}`, { headers: headers(token) })
+}
+
+export async function createMember(token: string, payload: MemberPayload): Promise<Member> {
+  return request<Member>('/api/members', {
+    method: 'POST',
+    headers: headers(token),
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function updateMember(token: string, id: number, payload: Partial<MemberPayload>): Promise<Member> {
+  return request<Member>(`/api/members/${id}`, {
+    method: 'PUT',
+    headers: headers(token),
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function deleteMember(token: string, id: number): Promise<void> {
+  await request<{ message: string }>(`/api/members/${id}`, {
+    method: 'DELETE',
+    headers: headers(token),
+  })
+}
+
+// Groups
+export async function fetchGroups(token: string, params?: Record<string, string>): Promise<Group[]> {
+  const qs = params ? '?' + new URLSearchParams(params).toString() : ''
+  return request<Group[]>(`/api/groups${qs}`, { headers: headers(token) })
+}
+
+export async function fetchGroup(token: string, id: number): Promise<Group> {
+  return request<Group>(`/api/groups/${id}`, { headers: headers(token) })
+}
+
+export async function createGroup(token: string, payload: GroupPayload): Promise<Group> {
+  return request<Group>('/api/groups', {
+    method: 'POST',
+    headers: headers(token),
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function updateGroup(token: string, id: number, payload: Partial<GroupPayload>): Promise<Group> {
+  return request<Group>(`/api/groups/${id}`, {
+    method: 'PUT',
+    headers: headers(token),
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function deleteGroup(token: string, id: number): Promise<void> {
+  await request<{ message: string }>(`/api/groups/${id}`, {
+    method: 'DELETE',
+    headers: headers(token),
   })
 }
 
 export const TOKEN_KEY = 'church_portal_token'
+
+export const STATUSES: Record<Member['status'], { label: string; bg: string; text: string }> = {
+  visitor:  { label: 'Visitor',  bg: 'bg-status-1',  text: 'text-status-1-text' },
+  attendee: { label: 'Attendee', bg: 'bg-status-2',  text: 'text-status-2-text' },
+  member:   { label: 'Member',   bg: 'bg-status-3',  text: 'text-status-3-text' },
+}
+
+export const GROWTH_STAGES: Record<Member['growth_stage'], { label: string; bg: string; text: string }> = {
+  new:           { label: 'New',           bg: 'bg-growth-1', text: 'text-growth-1-text' },
+  connected:     { label: 'Connected',     bg: 'bg-growth-2', text: 'text-growth-2-text' },
+  growing:       { label: 'Growing',       bg: 'bg-growth-3', text: 'text-growth-3-text' },
+  serving:       { label: 'Serving',       bg: 'bg-growth-4', text: 'text-growth-4-text' },
+  leader_ready:  { label: 'Leader-ready',  bg: 'bg-growth-5', text: 'text-growth-5-text' },
+}

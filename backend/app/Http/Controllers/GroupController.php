@@ -8,11 +8,16 @@ use Illuminate\Http\Request;
 
 class GroupController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $groups = Group::with(['coordinator', 'members'])->latest()->get();
+        $query = Group::with(['coordinator', 'members'])->latest();
 
-        return response()->json($groups);
+        if ($request->has('search')) {
+            $search = $request->input('search');
+            $query->where('name', 'like', "%{$search}%");
+        }
+
+        return response()->json($query->get());
     }
 
     public function store(Request $request): JsonResponse
@@ -26,5 +31,30 @@ class GroupController extends Controller
         $group = Group::create($validated);
 
         return response()->json($group->load(['coordinator', 'members']), 201);
+    }
+
+    public function show(Group $group): JsonResponse
+    {
+        return response()->json($group->load(['coordinator', 'members']));
+    }
+
+    public function update(Request $request, Group $group): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => ['sometimes', 'required', 'string', 'max:255'],
+            'coordinator_id' => ['nullable', 'exists:members,id'],
+            'description' => ['nullable', 'string'],
+        ]);
+
+        $group->update($validated);
+
+        return response()->json($group->load(['coordinator', 'members']));
+    }
+
+    public function destroy(Group $group): JsonResponse
+    {
+        $group->delete();
+
+        return response()->json(['message' => 'Group deleted']);
     }
 }

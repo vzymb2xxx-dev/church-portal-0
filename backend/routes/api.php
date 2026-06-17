@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GroupController;
 use App\Http\Controllers\MemberController;
 use Illuminate\Support\Facades\Route;
@@ -10,10 +11,8 @@ Route::post('/login', [AuthController::class, 'login']);
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/user', [AuthController::class, 'user']);
+    Route::get('/dashboard', [DashboardController::class, 'stats']);
 
-    Route::get('/members', [MemberController::class, 'index']);
-    Route::post('/members', [MemberController::class, 'store']);
-
-    Route::get('/groups', [GroupController::class, 'index']);
-    Route::post('/groups', [GroupController::class, 'store']);
+    Route::apiResource('members', MemberController::class);
+    Route::apiResource('groups', GroupController::class);
 });

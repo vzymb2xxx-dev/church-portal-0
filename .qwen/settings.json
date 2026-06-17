@@ -4,7 +4,11 @@
       "Bash(php *)",
       "Bash(docker compose *)",
       "Bash(curl *)",
-      "Bash(findstr *)"
+      "Bash(findstr *)",
+      "Bash(npx *)",
+      "Bash(npm run *)",
+      "Bash(node *)",
+      "Bash(del *)"
     ]
   },
   "$version": 4

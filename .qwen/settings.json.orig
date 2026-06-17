@@ -3,7 +3,11 @@
     "allow": [
       "Bash(php *)",
       "Bash(docker compose *)",
-      "Bash(curl *)"
+      "Bash(curl *)",
+      "Bash(findstr *)",
+      "Bash(npx *)",
+      "Bash(npm run *)",
+      "Bash(node *)"
     ]
   },
   "$version": 4
