@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  /* Palette — OKLCH from DESIGN.md */
+  /* Palette — OKLCH from DESIGN.md (light mode) */
   --color-bg: oklch(1.000 0.000 0);
   --color-surface: oklch(0.960 0.010 40);
   --color-surface-hover: oklch(0.940 0.012 40);
@@ -22,7 +22,10 @@
   --color-error-text: oklch(0.450 0.200 25);
   --color-warning: oklch(0.750 0.150 85);
   --color-warning-light: oklch(0.950 0.030 85);
+  --color-warning-text: oklch(0.500 0.130 85);
   --color-success: oklch(0.520 0.120 165);
+  --color-success-light: oklch(0.950 0.025 165);
+  --color-success-text: oklch(0.450 0.110 165);
 
   /* Status badges */
   --color-status-1-bg: oklch(0.960 0.025 40);
@@ -53,6 +56,100 @@
 
   /* Font family */
   --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* ─── Dark mode overrides ─── */
+[data-theme='dark'] {
+  --color-bg: oklch(0.160 0.020 40);
+  --color-surface: oklch(0.220 0.025 40);
+  --color-surface-hover: oklch(0.280 0.030 40);
+  --color-surface-border: oklch(0.350 0.030 40);
+  --color-surface-divider: oklch(0.300 0.020 40);
+  --color-ink: oklch(0.950 0.010 40);
+  --color-muted: oklch(0.700 0.020 40);
+  --color-primary-hover: oklch(0.550 0.151 40);
+  --color-primary-active: oklch(0.600 0.151 40);
+  --color-primary-light: oklch(0.220 0.040 40);
+  --color-primary-text: oklch(0.650 0.151 40);
+  --color-accent-light: oklch(0.220 0.030 165);
+  --color-accent-text: oklch(0.650 0.120 165);
+  --color-error-light: oklch(0.220 0.040 25);
+  --color-error-text: oklch(0.650 0.200 25);
+  --color-warning-light: oklch(0.220 0.030 85);
+  --color-warning-text: oklch(0.650 0.130 85);
+  --color-success-light: oklch(0.220 0.030 165);
+  --color-success-text: oklch(0.650 0.120 165);
+
+  /* Status badges — dark bg, lighter text */
+  --color-status-1-bg: oklch(0.280 0.030 40);
+  --color-status-1-text: oklch(0.800 0.050 40);
+  --color-status-2-bg: oklch(0.300 0.040 40);
+  --color-status-2-text: oklch(0.750 0.060 40);
+  --color-status-3-bg: oklch(0.280 0.050 40);
+  --color-status-3-text: oklch(0.700 0.080 40);
+
+  /* Growth badges — dark bg, lighter text */
+  --color-growth-1-bg: oklch(0.280 0.020 165);
+  --color-growth-1-text: oklch(0.800 0.040 165);
+  --color-growth-2-bg: oklch(0.300 0.030 165);
+  --color-growth-2-text: oklch(0.750 0.060 165);
+  --color-growth-3-bg: oklch(0.300 0.050 165);
+  --color-growth-3-text: oklch(0.700 0.080 165);
+  --color-growth-4-bg: oklch(0.320 0.060 165);
+  --color-growth-4-text: oklch(0.650 0.100 165);
+  --color-growth-5-bg: oklch(0.350 0.080 165);
+  --color-growth-5-text: oklch(0.600 0.110 165);
+
+  --color-input-border: oklch(0.350 0.020 40);
+  --color-input-focus-ring: oklch(0.550 0.151 40);
+  --shadow-card: 0 1px 3px oklch(0.950 0.010 40 / 0.08);
+}
+
+/* System preference: apply dark overrides when system is dark and user hasn't explicitly chosen light */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --color-bg: oklch(0.160 0.020 40);
+    --color-surface: oklch(0.220 0.025 40);
+    --color-surface-hover: oklch(0.280 0.030 40);
+    --color-surface-border: oklch(0.350 0.030 40);
+    --color-surface-divider: oklch(0.300 0.020 40);
+    --color-ink: oklch(0.950 0.010 40);
+    --color-muted: oklch(0.700 0.020 40);
+    --color-primary-hover: oklch(0.550 0.151 40);
+    --color-primary-active: oklch(0.600 0.151 40);
+    --color-primary-light: oklch(0.220 0.040 40);
+    --color-primary-text: oklch(0.650 0.151 40);
+    --color-accent-light: oklch(0.220 0.030 165);
+    --color-accent-text: oklch(0.650 0.120 165);
+    --color-error-light: oklch(0.220 0.040 25);
+    --color-error-text: oklch(0.650 0.200 25);
+    --color-warning-light: oklch(0.220 0.030 85);
+    --color-warning-text: oklch(0.650 0.130 85);
+    --color-success-light: oklch(0.220 0.030 165);
+    --color-success-text: oklch(0.650 0.120 165);
+
+    --color-status-1-bg: oklch(0.280 0.030 40);
+    --color-status-1-text: oklch(0.800 0.050 40);
+    --color-status-2-bg: oklch(0.300 0.040 40);
+    --color-status-2-text: oklch(0.750 0.060 40);
+    --color-status-3-bg: oklch(0.280 0.050 40);
+    --color-status-3-text: oklch(0.700 0.080 40);
+
+    --color-growth-1-bg: oklch(0.280 0.020 165);
+    --color-growth-1-text: oklch(0.800 0.040 165);
+    --color-growth-2-bg: oklch(0.300 0.030 165);
+    --color-growth-2-text: oklch(0.750 0.060 165);
+    --color-growth-3-bg: oklch(0.300 0.050 165);
+    --color-growth-3-text: oklch(0.700 0.080 165);
+    --color-growth-4-bg: oklch(0.320 0.060 165);
+    --color-growth-4-text: oklch(0.650 0.100 165);
+    --color-growth-5-bg: oklch(0.350 0.080 165);
+    --color-growth-5-text: oklch(0.600 0.110 165);
+
+    --color-input-border: oklch(0.350 0.020 40);
+    --color-input-focus-ring: oklch(0.550 0.151 40);
+    --shadow-card: 0 1px 3px oklch(0.950 0.010 40 / 0.08);
+  }
 }
 
 body {

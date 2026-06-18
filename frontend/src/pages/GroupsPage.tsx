@@ -12,6 +12,7 @@ import {
   GROWTH_STAGES,
 } from '../lib/api'
 import { useConfirm, ErrorBanner, FieldError, parseValidationErrors, GroupCardSkeleton, EmptyState } from '../lib/ui'
+import { Plus, Pencil, Trash2, Search, ChevronDown, ChevronUp } from 'lucide-react'
 
 function GroupForm({ group, members, onSave, onCancel, saving }: {
   group?: Group | null
@@ -128,12 +129,15 @@ export function GroupsPage({ token }: { token: string }) {
       {dialog}
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold text-ink">Small Groups</h1>
-        <button onClick={() => { setEditing(null); setShowForm(true) }} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">Add Group</button>
+        <button onClick={() => { setEditing(null); setShowForm(true) }} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Plus size={18} strokeWidth={1.5} />Add Group</button>
       </div>
 
       {error && <ErrorBanner message={error} onDismiss={() => setError('')} />}
 
-      <input type="text" placeholder="Search groups…" value={search} onChange={(e) => setSearch(e.target.value)} className="min-w-[10rem] flex-1 rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
+      <div className="min-w-[10rem] flex-1 relative">
+        <Search size={16} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+        <input type="text" placeholder="Search groups…" value={search} onChange={(e) => setSearch(e.target.value)} className="w-full rounded-lg border border-input-border bg-bg pl-9 pr-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
+      </div>
 
       {showForm && (
         <div className="rounded-xl border border-surface-border bg-bg p-5 shadow-card">
@@ -155,15 +159,18 @@ export function GroupsPage({ token }: { token: string }) {
           {groups.map((g) => (
             <div key={g.id} className="rounded-xl border border-surface-border bg-bg shadow-card">
               <div className="flex items-center justify-between px-5 py-4">
-                <div className="cursor-pointer min-w-0" onClick={() => setExpanded(expanded === g.id ? null : g.id)}>
-                  <p className="text-sm font-semibold text-ink truncate">{g.name}</p>
-                  <p className="text-xs text-muted">
-                    {g.coordinator?.name ?? 'No coordinator'} · {g.members.length} members
-                  </p>
+                <div className="flex items-center gap-2 cursor-pointer min-w-0" onClick={() => setExpanded(expanded === g.id ? null : g.id)}>
+                  {expanded === g.id ? <ChevronUp size={16} strokeWidth={1.5} className="text-muted shrink-0" /> : <ChevronDown size={16} strokeWidth={1.5} className="text-muted shrink-0" />}
+                  <div>
+                    <p className="text-sm font-semibold text-ink truncate">{g.name}</p>
+                    <p className="text-xs text-muted">
+                      {g.coordinator?.name ?? 'No coordinator'} · {g.members.length} members
+                    </p>
+                  </div>
                 </div>
                 <div className="space-x-2 shrink-0">
-                  <button onClick={() => { setEditing(g); setShowForm(true) }} className="inline-flex items-center rounded px-2 py-1 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[28px]">Edit</button>
-                  <button onClick={() => handleDelete(g.id)} className="inline-flex items-center rounded px-2 py-1 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[28px]">Delete</button>
+                  <button onClick={() => { setEditing(g); setShowForm(true) }} className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[28px]"><Pencil size={14} strokeWidth={1.5} />Edit</button>
+                  <button onClick={() => handleDelete(g.id)} className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[28px]"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
                 </div>
               </div>
               {expanded === g.id && g.members.length > 0 && (

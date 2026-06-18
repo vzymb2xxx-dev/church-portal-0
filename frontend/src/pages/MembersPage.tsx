@@ -12,6 +12,7 @@ import {
   GROWTH_STAGES,
 } from '../lib/api'
 import { useConfirm, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState } from '../lib/ui'
+import { Plus, Pencil, Trash2, Search } from 'lucide-react'
 
 function MemberForm({ member, groups, onSave, onCancel, saving }: {
   member?: Member | null
@@ -109,6 +110,7 @@ export function MembersPage({ token }: { token: string }) {
   const [saving, setSaving] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [showCount, setShowCount] = useState(50)
   const { confirm, dialog } = useConfirm()
 
   const load = useCallback(() => {
@@ -127,6 +129,9 @@ export function MembersPage({ token }: { token: string }) {
 
   useEffect(() => { load() }, [load])
   useEffect(() => { fetchGroups(token).then(setGroups).catch(() => setGroups([])) }, [token])
+
+  // Reset pagination when filters change
+  useEffect(() => { setShowCount(50) }, [debouncedSearch, filterStatus, filterStage])
 
   // Debounce search: 300ms delay
   useEffect(() => {
@@ -166,13 +171,16 @@ export function MembersPage({ token }: { token: string }) {
       {dialog}
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold text-ink">Members</h1>
-        <button onClick={() => { setEditing(null); setShowForm(true) }} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">Add Member</button>
+        <button onClick={() => { setEditing(null); setShowForm(true) }} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Plus size={18} strokeWidth={1.5} />Add Member</button>
       </div>
 
       {error && <ErrorBanner message={error} onDismiss={() => setError('')} />}
 
       <div className="flex flex-wrap gap-2">
-        <input type="text" placeholder="Search name, phone, email…" value={search} onChange={(e) => setSearch(e.target.value)} className="min-w-[10rem] flex-1 rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
+        <div className="min-w-[10rem] flex-1 relative">
+          <Search size={16} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+          <input type="text" placeholder="Search name, phone, email…" value={search} onChange={(e) => setSearch(e.target.value)} className="w-full rounded-lg border border-input-border bg-bg pl-9 pr-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
+        </div>
         <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className="rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring">
           <option value="">All statuses</option>
           {Object.entries(STATUSES).map(([k, { label }]) => <option key={k} value={k}>{label}</option>)}
@@ -198,8 +206,31 @@ export function MembersPage({ token }: { token: string }) {
         <EmptyState title="No members yet" description="Add your first member to start tracking your church community." actionLabel="Add Member" onAction={() => { setEditing(null); setShowForm(true) }} />
       ) : members.length === 0 ? (
         <p className="text-sm text-muted">No members match your filters.</p>
-      ) : (
-        <div className="overflow-x-auto rounded-xl border border-surface-border bg-bg shadow-card">
+      ) : (<>
+        {/* Mobile card list */}
+        <div className="space-y-3 sm:hidden">
+          {members.slice(0, showCount).map((m) => (
+            <div key={m.id} className="rounded-xl border border-surface-border bg-bg p-4 shadow-card">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-ink truncate">{m.name}</p>
+                  <p className="text-xs text-muted">{m.phone}</p>
+                </div>
+                <div className="flex gap-1 shrink-0">
+                  <button onClick={() => { setEditing(m); setShowForm(true) }} className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[28px]"><Pencil size={14} strokeWidth={1.5} />Edit</button>
+                  <button onClick={() => handleDelete(m.id)} className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[28px]"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
+                </div>
+              </div>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${STATUSES[m.status].bg} ${STATUSES[m.status].text}`}>{STATUSES[m.status].label}</span>
+                <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${GROWTH_STAGES[m.growth_stage].bg} ${GROWTH_STAGES[m.growth_stage].text}`}>{GROWTH_STAGES[m.growth_stage].label}</span>
+                <span className="text-xs text-muted">{m.group?.name ?? '—'}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+        {/* Desktop table */}
+        <div className="hidden sm:block overflow-x-auto rounded-xl border border-surface-border bg-bg shadow-card">
           <table className="w-full text-sm">
             <thead className="border-b border-surface-divider bg-surface">
               <tr>
@@ -212,7 +243,7 @@ export function MembersPage({ token }: { token: string }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-surface-divider">
-              {members.map((m) => (
+              {members.slice(0, showCount).map((m) => (
                 <tr key={m.id} className="hover:bg-surface-hover">
                   <td className="px-4 py-3 text-ink min-w-0 max-w-[200px] truncate">{m.name}</td>
                   <td className="px-4 py-3 text-muted">{m.phone}</td>
@@ -224,15 +255,24 @@ export function MembersPage({ token }: { token: string }) {
                   </td>
                   <td className="px-4 py-3 text-muted min-w-0 max-w-[150px] truncate">{m.group?.name ?? '—'}</td>
                   <td className="px-4 py-3 text-right space-x-2">
-                    <button onClick={() => { setEditing(m); setShowForm(true) }} className="inline-flex items-center rounded px-2 py-1 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[28px]">Edit</button>
-                    <button onClick={() => handleDelete(m.id)} className="inline-flex items-center rounded px-2 py-1 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[28px]">Delete</button>
+                    <button onClick={() => { setEditing(m); setShowForm(true) }} className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[28px]"><Pencil size={14} strokeWidth={1.5} />Edit</button>
+                    <button onClick={() => handleDelete(m.id)} className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[28px]"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-      )}
+        {/* Pagination footer */}
+        {members.length > 50 && (
+          <div className="flex items-center justify-between text-sm text-muted">
+            <span>Showing {Math.min(showCount, members.length)} of {members.length}</span>
+            {showCount < members.length && (
+              <button onClick={() => setShowCount((c) => c + 50)} className="rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">Load more</button>
+            )}
+          </div>
+        )}
+      </>)}
     </div>
   )
 }

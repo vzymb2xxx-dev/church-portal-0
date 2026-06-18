@@ -9,6 +9,8 @@ import {
 import { Dashboard } from './pages/Dashboard'
 import { MembersPage } from './pages/MembersPage'
 import { GroupsPage } from './pages/GroupsPage'
+import { LayoutDashboard, Users, LayoutGrid, LogOut, LogIn } from 'lucide-react'
+import { useTheme, ThemeToggle } from './lib/ui'
 
 type Page = 'dashboard' | 'members' | 'groups'
 
@@ -51,7 +53,8 @@ function LoginPage({ onLogin }: { onLogin: (token: string, user: User) => void }
             <input id="login-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" required />
           </div>
           {error && <p className="rounded-lg bg-error-light px-3 py-2 text-sm text-error-text">{error}</p>}
-          <button type="submit" disabled={loading} className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-bg transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60">
+          <button type="submit" disabled={loading} className="inline-flex items-center justify-center gap-1.5 w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-bg transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60">
+            <LogIn size={18} strokeWidth={1.5} />
             {loading ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
@@ -60,13 +63,13 @@ function LoginPage({ onLogin }: { onLogin: (token: string, user: User) => void }
   )
 }
 
-function Shell({ user, token, onLogout, page, setPage }: {
-  user: User; token: string; onLogout: () => void; page: Page; setPage: (p: Page) => void
+function Shell({ user, token, onLogout, page, setPage, theme, cycleTheme }: {
+  user: User; token: string; onLogout: () => void; page: Page; setPage: (p: Page) => void; theme: import('./lib/ui').Theme; cycleTheme: () => void
 }) {
-  const navItems: { key: Page; label: string }[] = [
-    { key: 'dashboard', label: 'Dashboard' },
-    { key: 'members', label: 'Members' },
-    { key: 'groups', label: 'Groups' },
+  const navItems: { key: Page; label: string; icon: React.ReactNode }[] = [
+    { key: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard size={18} strokeWidth={1.5} /> },
+    { key: 'members', label: 'Members', icon: <Users size={18} strokeWidth={1.5} /> },
+    { key: 'groups', label: 'Groups', icon: <LayoutGrid size={18} strokeWidth={1.5} /> },
   ]
 
   return (
@@ -80,16 +83,18 @@ function Shell({ user, token, onLogout, page, setPage }: {
                 <button
                   key={item.key}
                   onClick={() => setPage(item.key)}
-                  className={`rounded-lg px-3 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${page === item.key ? 'bg-primary-light text-primary-text' : 'text-muted hover:bg-surface-hover'}`}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${page === item.key ? 'bg-primary-light text-primary-text' : 'text-muted hover:bg-surface-hover'}`}
                 >
+                  {item.icon}
                   {item.label}
                 </button>
               ))}
             </nav>
           </div>
           <div className="flex items-center gap-4">
+            <ThemeToggle theme={theme} cycleTheme={cycleTheme} />
             <span className="text-sm text-muted">{user.name}</span>
-            <button type="button" onClick={onLogout} className="rounded-lg border border-surface-border px-3 py-1.5 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">Log out</button>
+            <button type="button" onClick={onLogout} className="inline-flex items-center gap-1.5 rounded-lg border border-surface-border px-3 py-1.5 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><LogOut size={18} strokeWidth={1.5} />Log out</button>
           </div>
         </div>
       </header>
@@ -107,6 +112,7 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null)
   const [booting, setBooting] = useState(true)
   const [page, setPage] = useState<Page>('dashboard')
+  const { theme, cycleTheme } = useTheme()
 
   useEffect(() => {
     if (!token) { setBooting(false); return }
@@ -132,5 +138,5 @@ export default function App() {
     return <LoginPage onLogin={(newToken, newUser) => { setToken(newToken); setUser(newUser) }} />
   }
 
-  return <Shell user={user} token={token} onLogout={handleLogout} page={page} setPage={setPage} />
+  return <Shell user={user} token={token} onLogout={handleLogout} page={page} setPage={setPage} theme={theme} cycleTheme={cycleTheme} />
 }

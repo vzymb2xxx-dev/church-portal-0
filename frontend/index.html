@@ -5,6 +5,13 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Church Portal</title>
+    <script>
+      // Prevent flash: apply stored theme before React renders
+      var t = localStorage.getItem('church_portal_theme');
+      if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      else if (t === 'light') document.documentElement.setAttribute('data-theme', 'light');
+      // 'system' or no stored preference: let CSS media query handle it (no attribute)
+    </script>
   </head>
   <body>
     <div id="root"></div>

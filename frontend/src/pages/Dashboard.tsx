@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { fetchDashboard, type DashboardStats, STATUSES, GROWTH_STAGES } from '../lib/api'
 import { ErrorBanner, Skeleton } from '../lib/ui'
+import { Users, LayoutGrid, Star, Activity } from 'lucide-react'
 
 export function Dashboard({ token }: { token: string }) {
   const [stats, setStats] = useState<DashboardStats | null>(null)
@@ -35,19 +36,19 @@ export function Dashboard({ token }: { token: string }) {
       <div className="rounded-xl border border-surface-border bg-bg p-5 shadow-card">
         <div className="flex flex-wrap gap-x-8 gap-y-2">
           <div>
-            <p className="text-sm text-muted">Members</p>
+            <p className="flex items-center gap-1 text-sm text-muted"><Users size={14} strokeWidth={1.5} />Members</p>
             <p className="text-lg font-semibold text-ink">{stats.total_members}</p>
           </div>
           <div>
-            <p className="text-sm text-muted">Groups</p>
+            <p className="flex items-center gap-1 text-sm text-muted"><LayoutGrid size={14} strokeWidth={1.5} />Groups</p>
             <p className="text-lg font-semibold text-ink">{stats.total_groups}</p>
           </div>
           <div>
-            <p className="text-sm text-muted">Active members</p>
+            <p className="flex items-center gap-1 text-sm text-muted"><Activity size={14} strokeWidth={1.5} />Active members</p>
             <p className="text-lg font-semibold text-ink">{stats.by_status.member ?? 0}</p>
           </div>
           <div>
-            <p className="text-sm text-accent-text">Leaders ready</p>
+            <p className="flex items-center gap-1 text-sm text-accent-text"><Star size={14} strokeWidth={1.5} />Leaders ready</p>
             <p className="text-lg font-semibold text-accent">{stats.by_growth_stage.leader_ready ?? 0}</p>
           </div>
         </div>

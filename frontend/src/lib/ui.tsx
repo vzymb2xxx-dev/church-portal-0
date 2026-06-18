@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
+import { AlertCircle, X, Trash2, Sun, Moon, Monitor } from 'lucide-react'
 
 /* ─── Skeleton ─── */
 export function Skeleton({ className }: { className?: string }) {
@@ -63,7 +64,7 @@ export function ConfirmDialog({ message, onConfirm, onCancel }: {
       <p className="text-sm text-ink">{message}</p>
       <div className="mt-4 flex justify-end gap-2">
         <button onClick={onCancel} className="rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">Cancel</button>
-        <button onClick={onConfirm} className="rounded-lg bg-error px-4 py-2 text-sm font-medium text-bg hover:bg-error/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">Delete</button>
+        <button onClick={onConfirm} className="inline-flex items-center gap-1.5 rounded-lg bg-error px-4 py-2 text-sm font-medium text-bg hover:bg-error/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Trash2 size={16} strokeWidth={1.5} />Delete</button>
       </div>
     </dialog>
   )
@@ -72,10 +73,10 @@ export function ConfirmDialog({ message, onConfirm, onCancel }: {
 /* ─── Inline Error Banner ─── */
 export function ErrorBanner({ message, onDismiss }: { message: string; onDismiss?: () => void }) {
   return (
-    <div className="rounded-lg bg-error-light px-3 py-2 text-sm text-error-text flex items-center justify-between">
-      <span>{message}</span>
+    <div role="alert" className="rounded-lg bg-error-light px-3 py-2 text-sm text-error-text flex items-center justify-between">
+      <span className="inline-flex items-center gap-1.5"><AlertCircle size={16} strokeWidth={1.5} />{message}</span>
       {onDismiss && (
-        <button onClick={onDismiss} className="ml-2 text-error-text hover:text-error font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring" aria-label="Dismiss error">✕</button>
+        <button onClick={onDismiss} className="ml-2 text-error-text hover:text-error font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring" aria-label="Dismiss error"><X size={16} strokeWidth={1.5} /></button>
       )}
     </div>
   )
@@ -84,7 +85,7 @@ export function ErrorBanner({ message, onDismiss }: { message: string; onDismiss
 /* ─── Field Error ─── */
 export function FieldError({ message, id }: { message?: string; id?: string }) {
   if (!message) return null
-  return <p id={id} className="mt-1 text-xs text-error-text">{message}</p>
+  return <p id={id} role="alert" className="mt-1 text-xs text-error-text">{message}</p>
 }
 
 /* ─── useConfirm hook ─── */
@@ -131,4 +132,72 @@ export function parseValidationErrors(error: unknown): Record<string, string> {
     }
   }
   return {}
+}
+
+/* ─── Theme Toggle ─── */
+export type Theme = 'light' | 'dark' | 'system'
+
+const THEME_KEY = 'church_portal_theme'
+
+function applyTheme(theme: Theme) {
+  if (theme === 'light') {
+    document.documentElement.setAttribute('data-theme', 'light')
+  } else if (theme === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark')
+  } else {
+    document.documentElement.removeAttribute('data-theme')
+  }
+}
+
+export function useTheme() {
+  const [theme, setTheme] = useState<Theme>(() => {
+    const stored = localStorage.getItem(THEME_KEY)
+    if (stored === 'light' || stored === 'dark' || stored === 'system') return stored
+    return 'system'
+  })
+
+  useEffect(() => {
+    applyTheme(theme)
+    localStorage.setItem(THEME_KEY, theme)
+  }, [theme])
+
+  // Listen for system preference changes when in system mode
+  useEffect(() => {
+    if (theme !== 'system') return
+    const mq = window.matchMedia('(prefers-color-scheme: dark)')
+    function handler() { applyTheme('system') }
+    mq.addEventListener('change', handler)
+    return () => mq.removeEventListener('change', handler)
+  }, [theme])
+
+  function cycleTheme() {
+    setTheme((prev) => {
+      if (prev === 'light') return 'dark'
+      if (prev === 'dark') return 'system'
+      return 'light'
+    })
+  }
+
+  return { theme, cycleTheme }
+}
+
+export function ThemeToggle({ theme, cycleTheme }: { theme: Theme; cycleTheme: () => void }) {
+  const icon = theme === 'light' ? <Sun size={18} strokeWidth={1.5} />
+    : theme === 'dark' ? <Moon size={18} strokeWidth={1.5} />
+    : <Monitor size={18} strokeWidth={1.5} />
+
+  const label = theme === 'light' ? 'Light mode'
+    : theme === 'dark' ? 'Dark mode'
+    : 'System mode'
+
+  return (
+    <button
+      onClick={cycleTheme}
+      className="inline-flex items-center justify-center rounded-lg border border-surface-border px-2 py-1.5 text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
+      aria-label={label}
+      title={label}
+    >
+      {icon}
+    </button>
+  )
 }
