@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { BrowserRouter, Routes, Route, Navigate, NavLink, Outlet } from 'react-router-dom'
 import {
   TOKEN_KEY,
   fetchUser,
@@ -12,11 +13,9 @@ import { GroupsPage } from './pages/GroupsPage'
 import { LayoutDashboard, Users, LayoutGrid, LogOut, LogIn } from 'lucide-react'
 import { useTheme, ThemeToggle } from './lib/ui'
 
-type Page = 'dashboard' | 'members' | 'groups'
-
 function LoginPage({ onLogin }: { onLogin: (token: string, user: User) => void }) {
-  const [email, setEmail] = useState('admin@church.local')
-  const [password, setPassword] = useState('password')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -36,21 +35,21 @@ function LoginPage({ onLogin }: { onLogin: (token: string, user: User) => void }
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4">
-      <div className="w-full max-w-md rounded-2xl border border-surface-border bg-bg p-8 shadow-card">
+    <main className="flex min-h-screen items-center justify-center px-4">
+      <div className="w-full max-w-md rounded-2xl border border-surface-border bg-surface p-8 shadow-card">
         <div className="mb-8 text-center">
-          <p className="text-sm font-medium text-primary">Church Portal</p>
+          <p className="text-base font-semibold text-primary">Church Portal</p>
           <h1 className="mt-2 text-2xl font-semibold text-ink">Sign in</h1>
           <p className="mt-1 text-sm text-muted">Manage members and small groups</p>
         </div>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label htmlFor="login-email" className="mb-1 block text-sm font-medium text-ink">Email</label>
-            <input id="login-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" required />
+            <input id="login-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Enter your email" className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" required />
           </div>
           <div>
             <label htmlFor="login-password" className="mb-1 block text-sm font-medium text-ink">Password</label>
-            <input id="login-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" required />
+            <input id="login-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter your password" className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" required />
           </div>
           {error && <p role="alert" className="rounded-lg bg-error-light px-3 py-2 text-sm text-error-text">{error}</p>}
           <button type="submit" disabled={loading} className="inline-flex items-center justify-center gap-1.5 w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-bg transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60">
@@ -59,35 +58,39 @@ function LoginPage({ onLogin }: { onLogin: (token: string, user: User) => void }
           </button>
         </form>
       </div>
-    </div>
+    </main>
   )
 }
 
-function Shell({ user, token, onLogout, page, setPage, theme, cycleTheme }: {
-  user: User; token: string; onLogout: () => void; page: Page; setPage: (p: Page) => void; theme: import('./lib/ui').Theme; cycleTheme: () => void
-}) {
-  const navItems: { key: Page; label: string; icon: React.ReactNode }[] = [
-    { key: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard size={18} strokeWidth={1.5} /> },
-    { key: 'members', label: 'Members', icon: <Users size={18} strokeWidth={1.5} /> },
-    { key: 'groups', label: 'Groups', icon: <LayoutGrid size={18} strokeWidth={1.5} /> },
+function Shell({ user, token, onLogout }: { user: User; token: string; onLogout: () => void }) {
+  const navItems = [
+    { path: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard size={18} strokeWidth={1.5} /> },
+    { path: '/members', label: 'Members', icon: <Users size={18} strokeWidth={1.5} /> },
+    { path: '/groups', label: 'Groups', icon: <LayoutGrid size={18} strokeWidth={1.5} /> },
   ]
+
+  const { theme, cycleTheme } = useTheme()
 
   return (
     <div className="min-h-screen bg-surface">
       <header className="border-b border-surface-border bg-bg">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
           <div className="flex items-center gap-6">
-            <p className="text-sm font-medium text-primary">Church Portal</p>
+            <NavLink to="/dashboard" className="text-base font-bold text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded-lg">
+              Church Portal
+            </NavLink>
             <nav className="flex gap-1">
               {navItems.map((item) => (
-                <button
-                  key={item.key}
-                  onClick={() => setPage(item.key)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${page === item.key ? 'bg-primary-light text-primary-text' : 'text-muted hover:bg-surface-hover'}`}
+                <NavLink
+                  key={item.path}
+                  to={item.path}
+                  className={({ isActive }) =>
+                    `inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${isActive ? 'bg-primary-light text-primary-text' : 'text-muted hover:bg-surface-hover'}`
+                  }
                 >
                   {item.icon}
                   {item.label}
-                </button>
+                </NavLink>
               ))}
             </nav>
           </div>
@@ -99,9 +102,7 @@ function Shell({ user, token, onLogout, page, setPage, theme, cycleTheme }: {
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-6">
-        {page === 'dashboard' && <Dashboard token={token} />}
-        {page === 'members' && <MembersPage token={token} />}
-        {page === 'groups' && <GroupsPage token={token} />}
+        <Outlet context={{ token }} />
       </main>
     </div>
   )
@@ -111,8 +112,6 @@ export default function App() {
   const [token, setToken] = useState<string | null>(() => localStorage.getItem(TOKEN_KEY))
   const [user, setUser] = useState<User | null>(null)
   const [booting, setBooting] = useState(true)
-  const [page, setPage] = useState<Page>('dashboard')
-  const { theme, cycleTheme } = useTheme()
 
   useEffect(() => {
     if (!token) { setBooting(false); return }
@@ -127,16 +126,26 @@ export default function App() {
     localStorage.removeItem(TOKEN_KEY)
     setToken(null)
     setUser(null)
-    setPage('dashboard')
   }
 
   if (booting) {
-    return <div className="flex min-h-screen items-center justify-center text-sm text-muted">Loading…</div>
+    return <div className="flex min-h-screen items-center justify-center text-sm text-muted" role="status">Loading…</div>
   }
 
   if (!token || !user) {
     return <LoginPage onLogin={(newToken, newUser) => { setToken(newToken); setUser(newUser) }} />
   }
 
-  return <Shell user={user} token={token} onLogout={handleLogout} page={page} setPage={setPage} theme={theme} cycleTheme={cycleTheme} />
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route element={<Shell user={user} token={token} onLogout={handleLogout} />}>
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/members" element={<MembersPage />} />
+          <Route path="/groups" element={<GroupsPage />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  )
 }

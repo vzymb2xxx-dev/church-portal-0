@@ -12,11 +12,7 @@ import { STATUSES, GROWTH_STAGES } from './api'
 
 ChartJS.register(ArcElement, BarElement, CategoryScale, LinearScale, Tooltip, Legend)
 
-/* ── Slice colors (hex approximations of OKLCH badge bg palette) ── */
-const STATUS_COLORS = ['#dcc4a8', '#c9a06e', '#c09050']
 const STATUS_LABELS = Object.entries(STATUSES).map(([, { label }]) => label)
-
-const GROWTH_COLORS = ['#b0d0c4', '#88b8a4', '#6aa084', '#4c8864', '#2e7044']
 const GROWTH_LABELS = Object.entries(GROWTH_STAGES).map(([, { label }]) => label)
 
 /* ── Resolve CSS custom property (OKLCH) to computed rgb() string ──
@@ -33,6 +29,15 @@ function resolveCSSColor(varName: string): string {
   const computed = getComputedStyle(el).color
   document.body.removeChild(el)
   return computed
+}
+
+/* ── Badge bg colors resolved from OKLCH tokens (theme-aware) ── */
+function statusColors() {
+  return Object.keys(STATUSES).map((_k, i) => resolveCSSColor(`--color-status-${i + 1}-bg`))
+}
+
+function growthColors() {
+  return Object.keys(GROWTH_STAGES).map((_k, i) => resolveCSSColor(`--color-growth-${i + 1}-bg`))
 }
 
 function themeColors() {
@@ -85,7 +90,7 @@ export function StatusDonut({ counts }: { counts: Record<string, number> }) {
     labels: STATUS_LABELS,
     datasets: [{
       data: Object.keys(STATUSES).map((k) => counts[k] ?? 0),
-      backgroundColor: STATUS_COLORS,
+      backgroundColor: statusColors(),
       borderWidth: 0,
       borderRadius: 4,
     }],
@@ -100,7 +105,7 @@ export function GrowthDonut({ counts }: { counts: Record<string, number> }) {
     labels: GROWTH_LABELS,
     datasets: [{
       data: Object.keys(GROWTH_STAGES).map((k) => counts[k] ?? 0),
-      backgroundColor: GROWTH_COLORS,
+      backgroundColor: growthColors(),
       borderWidth: 0,
       borderRadius: 4,
     }],
@@ -122,7 +127,7 @@ export function TransitionsChart({ monthly }: { monthly: Record<string, number> 
     datasets: [{
       label: 'Stage transitions',
       data: Object.values(monthly),
-      backgroundColor: '#6aa084',
+      backgroundColor: resolveCSSColor('--color-growth-3-bg'),
       borderWidth: 0,
       borderRadius: 6,
       barPercentage: 0.7,

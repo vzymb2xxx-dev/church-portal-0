@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { useOutletContext } from 'react-router-dom'
 import {
   fetchGroups,
   fetchMembers,
@@ -11,15 +12,16 @@ import {
   STATUSES,
   GROWTH_STAGES,
 } from '../lib/api'
-import { useConfirm, ErrorBanner, FieldError, parseValidationErrors, GroupCardSkeleton, EmptyState, FormModal } from '../lib/ui'
+import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, GroupCardSkeleton, EmptyState, FormModal } from '../lib/ui'
 import { Plus, Pencil, Trash2, Search, ChevronDown, ChevronUp } from 'lucide-react'
 
-function GroupForm({ group, members, onSave, onCancel, saving }: {
+function GroupForm({ group, members, onSave, onCancel, saving, onDirtyChange }: {
   group?: Group | null
   members: Member[]
   onSave: (payload: GroupPayload) => Promise<void>
   onCancel: () => void
   saving: boolean
+  onDirtyChange?: (dirty: boolean) => void
 }) {
   const [form, setForm] = useState<GroupPayload>({
     name: group?.name ?? '',
@@ -27,6 +29,12 @@ function GroupForm({ group, members, onSave, onCancel, saving }: {
     description: group?.description ?? '',
   })
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const initialRef = useRef(JSON.stringify(form))
+
+  useEffect(() => {
+    const isDirty = JSON.stringify(form) !== initialRef.current
+    onDirtyChange?.(isDirty)
+  }, [form, onDirtyChange])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -40,6 +48,9 @@ function GroupForm({ group, members, onSave, onCancel, saving }: {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
+      {fieldErrors._form && (
+        <div role="alert" className="rounded-lg bg-error-light px-3 py-2 text-sm text-error-text">{fieldErrors._form}</div>
+      )}
       <div>
         <label htmlFor="group-name" className="mb-1 block text-sm font-medium text-ink">Group Name</label>
         <input id="group-name" type="text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={`w-full rounded-lg border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring ${fieldErrors.name ? 'border-error' : 'border-input-border'}`} required aria-describedby={fieldErrors.name ? 'group-name-error' : undefined} />
@@ -64,7 +75,8 @@ function GroupForm({ group, members, onSave, onCancel, saving }: {
   )
 }
 
-export function GroupsPage({ token }: { token: string }) {
+export function GroupsPage() {
+  const { token } = useOutletContext<{ token: string }>()
   const [groups, setGroups] = useState<Group[]>([])
   const [members, setMembers] = useState<Member[]>([])
   const [search, setSearch] = useState('')
@@ -75,7 +87,10 @@ export function GroupsPage({ token }: { token: string }) {
   const [expanded, setExpanded] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [formDirty, setFormDirty] = useState(false)
   const { confirm, dialog } = useConfirm()
+  const { toast, toastElements } = useToast()
+  const { showUndo, undoToastElement } = useUndoToast()
 
   const load = useCallback(() => {
     const params: Record<string, string> = {}
@@ -91,7 +106,6 @@ export function GroupsPage({ token }: { token: string }) {
   useEffect(() => { load() }, [load])
   useEffect(() => { fetchMembers(token).then(setMembers).catch(() => setMembers([])) }, [token])
 
-  // Debounce search: 300ms delay
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search), 300)
     return () => clearTimeout(timer)
@@ -102,8 +116,10 @@ export function GroupsPage({ token }: { token: string }) {
     try {
       if (editing) {
         await updateGroup(token, editing.id, payload)
+        toast('Group updated')
       } else {
         await createGroup(token, payload)
+        toast('Group created')
       }
       setShowForm(false)
       setEditing(null)
@@ -114,19 +130,36 @@ export function GroupsPage({ token }: { token: string }) {
   }
 
   async function handleDelete(id: number) {
-    const ok = await confirm('Delete this group? Members in this group will lose their group assignment.')
+    const group = groups.find((g) => g.id === id)
+    const name = group?.name ?? 'this group'
+    const memberCount = group?.members.length ?? 0
+    const ok = await confirm(`Delete ${name}?${memberCount > 0 ? ` ${memberCount} member${memberCount === 1 ? '' : 's'} will lose their group assignment.` : ''}`)
     if (!ok) return
-    try {
-      await deleteGroup(token, id)
-      load()
-    } catch {
-      setError('Failed to delete group.')
-    }
+
+    setGroups((prev) => prev.filter((g) => g.id !== id))
+    showUndo(
+      `${name} deleted`,
+      () => { setGroups((prev) => group ? [...prev, group] : prev) },
+      async () => {
+        try {
+          await deleteGroup(token, id)
+        } catch {
+          setError('Failed to delete group.')
+          load()
+        }
+      }
+    )
+  }
+
+  function clearSearch() {
+    setSearch('')
   }
 
   return (
     <div className="space-y-4">
       {dialog}
+      {toastElements}
+      {undoToastElement}
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold text-ink">Small Groups</h1>
         <button onClick={() => { setEditing(null); setShowForm(true) }} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Plus size={18} strokeWidth={1.5} />Add Group</button>
@@ -137,13 +170,13 @@ export function GroupsPage({ token }: { token: string }) {
       <div className="flex flex-wrap gap-2">
         <div className="min-w-[10rem] flex-1 relative">
           <Search size={16} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-          <input type="text" placeholder="Search groups…" value={search} onChange={(e) => setSearch(e.target.value)} className="w-full rounded-lg border border-input-border bg-bg pl-9 pr-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
+          <input type="text" placeholder="Search by group name…" value={search} onChange={(e) => setSearch(e.target.value)} className="w-full rounded-lg border border-input-border bg-bg pl-9 pr-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
         </div>
       </div>
 
       {showForm && (
-        <FormModal title={editing ? 'Edit Group' : 'New Group'} onClose={() => { setShowForm(false); setEditing(null) }}>
-          <GroupForm group={editing} members={members} onSave={handleSave} onCancel={() => { setShowForm(false); setEditing(null) }} saving={saving} />
+        <FormModal title={editing ? 'Edit Group' : 'New Group'} onClose={() => { setShowForm(false); setEditing(null); setFormDirty(false) }} dirty={formDirty}>
+          <GroupForm group={editing} members={members} onSave={handleSave} onCancel={() => { setShowForm(false); setEditing(null); setFormDirty(false) }} saving={saving} onDirtyChange={setFormDirty} />
         </FormModal>
       )}
 
@@ -154,7 +187,11 @@ export function GroupsPage({ token }: { token: string }) {
       ) : groups.length === 0 && !debouncedSearch ? (
         <EmptyState title="No groups yet" description="Create your first small group to organize members into communities." actionLabel="Add Group" onAction={() => { setEditing(null); setShowForm(true) }} />
       ) : groups.length === 0 ? (
-        <p className="text-sm text-muted">No groups match your search.</p>
+        <div className="rounded-xl border border-surface-border bg-bg p-8 shadow-card text-center">
+          <h3 className="text-sm font-semibold text-ink">No groups match your search</h3>
+          <p className="mt-1 text-sm text-muted">Try a different search term to find what you're looking for.</p>
+          <button onClick={clearSearch} className="mt-4 rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">Clear search</button>
+        </div>
       ) : (
         <div className="space-y-3">
           {groups.map((g) => (
@@ -189,10 +226,10 @@ export function GroupsPage({ token }: { token: string }) {
                         <tr key={m.id}>
                           <td className="py-2 text-ink">{m.name}</td>
                           <td className="py-2">
-                            <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${STATUSES[m.status].bg} ${STATUSES[m.status].text}`}>{STATUSES[m.status].label}</span>
+                            <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUSES[m.status].bg} ${STATUSES[m.status].text}`}>{STATUSES[m.status].label}</span>
                           </td>
                           <td className="py-2">
-                            <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${GROWTH_STAGES[m.growth_stage].bg} ${GROWTH_STAGES[m.growth_stage].text}`}>{GROWTH_STAGES[m.growth_stage].label}</span>
+                            <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${GROWTH_STAGES[m.growth_stage].bg} ${GROWTH_STAGES[m.growth_stage].text}`}>{GROWTH_STAGES[m.growth_stage].label}</span>
                           </td>
                         </tr>
                       ))}

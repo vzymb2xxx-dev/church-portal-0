@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { AlertCircle, X, Trash2, Sun, Moon, Monitor, ArrowUpRight, Pencil } from 'lucide-react'
+import { AlertCircle, X, Trash2, Sun, Moon, Monitor, ArrowUpRight, Pencil, CheckCircle, Undo2 } from 'lucide-react'
 import { GROWTH_STAGES, STATUSES, type GrowthLog, type Member } from './api'
 
 /* ─── Skeleton ─── */
@@ -129,10 +129,90 @@ export function parseValidationErrors(error: unknown): Record<string, string> {
         return result
       }
     } catch {
-      // not JSON — fall through
+      // not JSON — surface the raw message so the form doesn't silently swallow it
     }
+    return { _form: error.message || 'Something went wrong. Please try again.' }
   }
-  return {}
+  return { _form: 'Something went wrong. Please try again.' }
+}
+
+/* ─── Toast ─── */
+export function useToast() {
+  const [toasts, setToasts] = useState<{ id: number; message: string }[]>([])
+  const nextId = useRef(0)
+
+  function toast(message: string) {
+    const id = nextId.current++
+    setToasts((prev) => [...prev, { id, message }])
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id))
+    }, 3500)
+  }
+
+  function dismissToast(id: number) {
+    setToasts((prev) => prev.filter((t) => t.id !== id))
+  }
+
+  const toastElements = toasts.length > 0 ? (
+    <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2" aria-live="polite">
+      {toasts.map((t) => (
+        <div key={t.id} className="inline-flex items-center gap-2 rounded-lg bg-success-light px-4 py-3 text-sm font-medium text-success-text shadow-card animate-[slideIn_200ms_ease-out-quart]">
+          <CheckCircle size={16} strokeWidth={1.5} />
+          <span>{t.message}</span>
+          <button onClick={() => dismissToast(t.id)} className="ml-2 text-success-text hover:text-success focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring" aria-label="Dismiss"><X size={14} strokeWidth={1.5} /></button>
+        </div>
+      ))}
+    </div>
+  ) : null
+
+  return { toast, toastElements }
+}
+
+/* ─── Undo Toast ─── */
+export function useUndoToast() {
+  const [pending, setPending] = useState<{ id: number; message: string; onUndo: () => void; onExpire: () => void; timer: ReturnType<typeof setTimeout> } | null>(null)
+  const nextId = useRef(0)
+
+  function showUndo(message: string, onUndo: () => void, onExpire: () => void, delayMs = 5000) {
+    if (pending) {
+      clearTimeout(pending.timer)
+      pending.onExpire()
+    }
+    const id = nextId.current++
+    const timer = setTimeout(() => {
+      setPending(null)
+      onExpire()
+    }, delayMs)
+    setPending({ id, message, onUndo, onExpire, timer })
+  }
+
+  function handleUndo() {
+    if (!pending) return
+    clearTimeout(pending.timer)
+    pending.onUndo()
+    setPending(null)
+  }
+
+  function handleDismiss() {
+    if (!pending) return
+    clearTimeout(pending.timer)
+    pending.onExpire()
+    setPending(null)
+  }
+
+  const undoToastElement = pending ? (
+    <div className="fixed bottom-4 right-4 z-50" aria-live="assertive">
+      <div className="inline-flex items-center gap-3 rounded-lg bg-ink px-4 py-3 text-sm font-medium text-bg shadow-card animate-[slideIn_200ms_ease-out-quart]">
+        <span>{pending.message}</span>
+        <button onClick={handleUndo} className="inline-flex items-center gap-1 rounded px-2 py-1 text-sm font-semibold text-primary-light hover:text-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
+          <Undo2 size={14} strokeWidth={1.5} />Undo
+        </button>
+        <button onClick={handleDismiss} className="text-bg/60 hover:text-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring" aria-label="Dismiss"><X size={14} strokeWidth={1.5} /></button>
+      </div>
+    </div>
+  ) : null
+
+  return { showUndo, undoToastElement }
 }
 
 /* ─── Theme Toggle ─── */
@@ -187,16 +267,16 @@ export function ThemeToggle({ theme, cycleTheme }: { theme: Theme; cycleTheme: (
     : theme === 'dark' ? <Moon size={18} strokeWidth={1.5} />
     : <Monitor size={18} strokeWidth={1.5} />
 
-  const label = theme === 'light' ? 'Light mode'
-    : theme === 'dark' ? 'Dark mode'
-    : 'System mode'
+  const nextLabel = theme === 'light' ? 'Switch to dark'
+    : theme === 'dark' ? 'Switch to system'
+    : 'Switch to light'
 
   return (
     <button
       onClick={cycleTheme}
       className="inline-flex items-center justify-center rounded-lg border border-surface-border px-2 py-1.5 text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
-      aria-label={label}
-      title={label}
+      aria-label={nextLabel}
+      title={nextLabel}
     >
       {icon}
     </button>
@@ -339,18 +419,30 @@ export function MemberDetailModal({ member, onClose, onEdit }: {
 }
 
 /* ─── Form Modal ─── */
-export function FormModal({ title, onClose, children }: {
+export function FormModal({ title, onClose, dirty, children }: {
   title: string
   onClose: () => void
+  dirty?: boolean
   children: React.ReactNode
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const [showDiscard, setShowDiscard] = useState(false)
 
   useEffect(() => {
     dialogRef.current?.showModal()
   }, [])
 
-  function handleClose() {
+  function tryClose() {
+    if (dirty) {
+      setShowDiscard(true)
+    } else {
+      dialogRef.current?.close()
+      onClose()
+    }
+  }
+
+  function forceClose() {
+    setShowDiscard(false)
     dialogRef.current?.close()
     onClose()
   }
@@ -358,19 +450,36 @@ export function FormModal({ title, onClose, children }: {
   return (
     <dialog
       ref={dialogRef}
-      onClose={handleClose}
+      onClose={(e) => {
+        if (dirty && !showDiscard) {
+          e.preventDefault()
+          dialogRef.current?.showModal()
+          setShowDiscard(true)
+          return
+        }
+        if (!showDiscard) onClose()
+      }}
       aria-label={title}
       className="rounded-xl border border-surface-border bg-bg p-0 shadow-card backdrop:bg-ink/30 max-w-[480px] w-full m-auto"
     >
       <div className="px-6 py-4 flex items-center justify-between border-b border-surface-divider">
         <h2 className="text-sm font-semibold text-ink">{title}</h2>
-        <button onClick={handleClose} className="rounded-lg p-1.5 text-muted hover:text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring" aria-label="Close">
+        <button onClick={tryClose} className="rounded-lg p-1.5 text-muted hover:text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring" aria-label="Close">
           <X size={18} strokeWidth={1.5} />
         </button>
       </div>
       <div className="px-6 py-4 max-h-[85vh] overflow-y-auto">
         {children}
       </div>
+      {showDiscard && (
+        <div className="border-t border-surface-divider px-6 py-4 bg-surface">
+          <p className="text-sm text-ink">You have unsaved changes. Discard them?</p>
+          <div className="mt-3 flex justify-end gap-2">
+            <button onClick={() => setShowDiscard(false)} className="rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">Keep editing</button>
+            <button onClick={forceClose} className="rounded-lg bg-error px-4 py-2 text-sm font-medium text-bg hover:bg-error/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">Discard</button>
+          </div>
+        </div>
+      )}
     </dialog>
   )
 }

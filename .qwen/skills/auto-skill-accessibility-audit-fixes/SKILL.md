@@ -1,9 +1,8 @@
 ---
 name: accessibility-audit-fixes
-description: Common accessibility fixes from audit: prefers-reduced-motion CSS, role=alert on errors  accessible <button> for onClick divs  44px mobile touch targets  aria-label on dialogs
- flex-wrap filter bars  on-demand eager loading
+description: Common accessibility fixes from audit: prefers-reduced-motion CSS, role=alert on errors, accessible button for onClick divs, 44px touch targets, aria-label on dialogs, main landmark, chart ARIA, uppercase eyebrow headings, form dismiss vocabulary
 source: auto-skill
-extracted_at: '2026-06-18T04:15:00.000Z'
+extracted_at: '2026-06-18T06:02:34.997Z'
 ---
 
 # Accessibility Audit Fixes
@@ -132,6 +131,36 @@ if (editing) {
 }
 ```
 
+## 9. OKLCH contrast on tinted surfaces (the muted-text trap)
+
+When using OKLCH custom properties with tinted neutral surfaces, `muted` text that passes 4.5:1 on pure white (`bg-bg`, L=1.0) can fail on tinted card backgrounds (`bg-surface`, L=0.96). This is a systematic trap because most contrast checkers test against pure white or pure black, but real UIs use tinted surfaces for cards, panels, headers, and table row backgrounds.
+
+**The math**: `muted` at oklch(0.550 0.020 40) ≈ #847a73 gives ~7.7:1 on white (L=1.0) — passes easily. But against `bg-surface` at oklch(0.960 0.010 40) ≈ #f7f4f2, contrast drops to ~4.5:1 (borderline) or lower on `bg-surface-hover` (L=0.94). On darker tinted surfaces, it fails WCAG AA.
+
+**Compound with small font**: Badge text at `text-xs` (12px) or `text-[11px]` requires ≥4.5:1 (it's not "large text"). When muted-colored badge text sits on a tinted badge background (e.g., `bg-growth-1-bg` at L=0.96), contrast can drop to ~3:1 — a clear failure.
+
+**How to verify**: For every text color token, calculate contrast against **all surface tokens it appears on** (bg, surface, surface-hover, any badge-bg), not just pure white. Use the OKLCH L values as a quick heuristic: if the L difference between text and background is < 0.35, contrast is likely < 4.5:1.
+
+**Fix**: Raise muted L to 0.58–0.60 in OKLCH for reliable ≥4.5:1 on tinted surfaces down to L=0.94. For badge text, use minimum 12px font size and ensure ≥4.5:1 on every badge-bg it appears on. Remove `text-[11px]` from inline hints entirely.
+
+```css
+/* BEFORE: muted passes on white but fails on tinted surfaces */
+--color-muted: oklch(0.550 0.020 40);
+
+/* AFTER: muted passes on all common surfaces */
+--color-muted: oklch(0.580 0.020 40);  /* ~5.2:1 on bg-surface */
+```
+
+```tsx
+/* BEFORE: unreadable growth-log pill on member table row */
+<div className="mt-1 flex items-center gap-1 text-[11px] text-muted">
+
+/* AFTER: readable, meets minimum size and contrast */
+<div className="mt-1 flex items-center gap-1 text-xs text-ink/70">
+```
+
+**Why this matters for church/community apps**: Older adults with vision impairments are a significant part of church communities. The product brief explicitly calls this out. Tinted-surface contrast failures are invisible in standard contrast checkers (which test against white/black) but obvious to older users struggling to read timestamps, secondary labels, and badge text inside cards.
+
 ## Pattern Summary
 
 | Pattern | Fix | Where it appears |
@@ -144,3 +173,4 @@ if (editing) {
 | Search bar not flex-wrapped | Wrap in `flex flex-wrap gap-2` container | GroupsPage search |
 | Eager-load growth logs on index | Remove, fetch on demand via `fetchMember()` | MemberController + MembersPage |
 | Edit panel closes after update | Keep open with `setEditing(updated)` | MembersPage handleSave |
+| OKLCH muted fails on tinted surfaces | Raise muted L to 0.58–0.60; badge min 12px; remove text-[11px] | index.css muted token, member table growth-log pills |

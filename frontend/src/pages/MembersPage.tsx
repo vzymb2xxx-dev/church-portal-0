@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { useOutletContext } from 'react-router-dom'
 import {
   fetchMembers,
   fetchMember,
@@ -12,15 +13,19 @@ import {
   STATUSES,
   GROWTH_STAGES,
 } from '../lib/api'
-import { useConfirm, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, GrowthHistory, MemberDetailModal, FormModal } from '../lib/ui'
-import { Plus, Pencil, Trash2, Search } from 'lucide-react'
+import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, GrowthHistory, MemberDetailModal, FormModal } from '../lib/ui'
+import { Plus, Pencil, Trash2, Search, ArrowUpDown, Loader2 } from 'lucide-react'
 
-function MemberForm({ member, groups, onSave, onCancel, saving }: {
+type SortKey = 'name' | 'status' | 'growth_stage' | 'group'
+type SortDir = 'asc' | 'desc'
+
+function MemberForm({ member, groups, onSave, onCancel, saving, onDirtyChange }: {
   member?: Member | null
   groups: Group[]
   onSave: (payload: MemberPayload) => Promise<void>
   onCancel: () => void
   saving: boolean
+  onDirtyChange?: (dirty: boolean) => void
 }) {
   const [form, setForm] = useState<MemberPayload>({
     name: member?.name ?? '',
@@ -33,6 +38,12 @@ function MemberForm({ member, groups, onSave, onCancel, saving }: {
     notes: member?.notes ?? '',
   })
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const initialRef = useRef(JSON.stringify(form))
+
+  useEffect(() => {
+    const isDirty = JSON.stringify(form) !== initialRef.current
+    onDirtyChange?.(isDirty)
+  }, [form, onDirtyChange])
 
   const stageChanged = member && form.growth_stage !== member.growth_stage
 
@@ -48,6 +59,9 @@ function MemberForm({ member, groups, onSave, onCancel, saving }: {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
+      {fieldErrors._form && (
+        <div role="alert" className="rounded-lg bg-error-light px-3 py-2 text-sm text-error-text">{fieldErrors._form}</div>
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="member-name" className="mb-1 block text-sm font-medium text-ink">Name</label>
@@ -108,7 +122,8 @@ function MemberForm({ member, groups, onSave, onCancel, saving }: {
   )
 }
 
-export function MembersPage({ token }: { token: string }) {
+export function MembersPage() {
+  const { token } = useOutletContext<{ token: string }>()
   const [members, setMembers] = useState<Member[]>([])
   const [groups, setGroups] = useState<Group[]>([])
   const [search, setSearch] = useState('')
@@ -123,7 +138,13 @@ export function MembersPage({ token }: { token: string }) {
   const [showCount, setShowCount] = useState(50)
   const [viewing, setViewing] = useState<Member | null>(null)
   const [showDetail, setShowDetail] = useState(false)
+  const [sortKey, setSortKey] = useState<SortKey>('name')
+  const [sortDir, setSortDir] = useState<SortDir>('asc')
+  const [loadingId, setLoadingId] = useState<number | null>(null)
+  const [formDirty, setFormDirty] = useState(false)
   const { confirm, dialog } = useConfirm()
+  const { toast, toastElements } = useToast()
+  const { showUndo, undoToastElement } = useUndoToast()
 
   const load = useCallback(() => {
     const params: Record<string, string> = {}
@@ -142,28 +163,57 @@ export function MembersPage({ token }: { token: string }) {
   useEffect(() => { load() }, [load])
   useEffect(() => { fetchGroups(token).then(setGroups).catch(() => setGroups([])) }, [token])
 
-  // Reset pagination when filters change
   useEffect(() => { setShowCount(50) }, [debouncedSearch, filterStatus, filterStage])
 
-  // Debounce search: 300ms delay
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search), 300)
     return () => clearTimeout(timer)
   }, [search])
 
+  function toggleSort(key: SortKey) {
+    if (sortKey === key) {
+      setSortDir((d) => d === 'asc' ? 'desc' : 'asc')
+    } else {
+      setSortKey(key)
+      setSortDir('asc')
+    }
+  }
+
+  const sortedMembers = [...members].sort((a, b) => {
+    const dir = sortDir === 'asc' ? 1 : -1
+    if (sortKey === 'name') return dir * a.name.localeCompare(b.name)
+    if (sortKey === 'status') return dir * a.status.localeCompare(b.status)
+    if (sortKey === 'growth_stage') return dir * a.growth_stage.localeCompare(b.growth_stage)
+    if (sortKey === 'group') return dir * (a.group?.name ?? '').localeCompare(b.group?.name ?? '')
+    return 0
+  })
+
   async function startEditing(m: Member) {
-    const full = await fetchMember(token, m.id)
-    setEditing(full)
-    setShowForm(true)
+    if (loadingId) return
+    setLoadingId(m.id)
+    try {
+      const full = await fetchMember(token, m.id)
+      setEditing(full)
+      setFormDirty(false)
+      setShowForm(true)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load member for editing')
+    } finally {
+      setLoadingId(null)
+    }
   }
 
   async function startViewing(m: Member) {
+    if (loadingId) return
+    setLoadingId(m.id)
     try {
       const full = await fetchMember(token, m.id)
       setViewing(full)
       setShowDetail(true)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load member details')
+    } finally {
+      setLoadingId(null)
     }
   }
 
@@ -171,13 +221,14 @@ export function MembersPage({ token }: { token: string }) {
     setSaving(true)
     try {
       if (editing) {
-        const updated = await updateMember(token, editing.id, payload)
-        setEditing(updated)
+        await updateMember(token, editing.id, payload)
+        toast('Member updated')
       } else {
         await createMember(token, payload)
-        setShowForm(false)
-        setEditing(null)
+        toast('Member added')
       }
+      setShowForm(false)
+      setEditing(null)
       load()
     } finally {
       setSaving(false)
@@ -185,19 +236,37 @@ export function MembersPage({ token }: { token: string }) {
   }
 
   async function handleDelete(id: number) {
-    const ok = await confirm('Delete this member? This action cannot be undone.')
+    const member = members.find((m) => m.id === id)
+    const name = member?.name ?? 'this member'
+    const ok = await confirm(`Delete ${name}? Their record, growth history, and notes will be permanently removed.`)
     if (!ok) return
-    try {
-      await deleteMember(token, id)
-      load()
-    } catch {
-      setError('Failed to delete member.')
-    }
+
+    setMembers((prev) => prev.filter((m) => m.id !== id))
+    showUndo(
+      `${name} deleted`,
+      () => { setMembers((prev) => member ? [...prev, member] : prev) },
+      async () => {
+        try {
+          await deleteMember(token, id)
+        } catch {
+          setError('Failed to delete member.')
+          load()
+        }
+      }
+    )
+  }
+
+  function clearFilters() {
+    setSearch('')
+    setFilterStatus('')
+    setFilterStage('')
   }
 
   return (
     <div className="space-y-4">
       {dialog}
+      {toastElements}
+      {undoToastElement}
       {showDetail && viewing && (
         <MemberDetailModal
           member={viewing}
@@ -228,8 +297,8 @@ export function MembersPage({ token }: { token: string }) {
       </div>
 
       {showForm && (
-        <FormModal title={editing ? 'Edit Member' : 'New Member'} onClose={() => { setShowForm(false); setEditing(null) }}>
-          <MemberForm member={editing} groups={groups} onSave={handleSave} onCancel={() => { setShowForm(false); setEditing(null) }} saving={saving} />
+        <FormModal title={editing ? 'Edit Member' : 'New Member'} onClose={() => { setShowForm(false); setEditing(null); setFormDirty(false) }} dirty={formDirty}>
+          <MemberForm member={editing} groups={groups} onSave={handleSave} onCancel={() => { setShowForm(false); setEditing(null); setFormDirty(false) }} saving={saving} onDirtyChange={setFormDirty} />
           {editing?.growth_logs && editing.growth_logs.length > 0 && (
             <div className="mt-5 pt-4 border-t border-surface-divider">
               <h3 className="mb-3 text-sm font-semibold text-ink">Growth History</h3>
@@ -246,34 +315,40 @@ export function MembersPage({ token }: { token: string }) {
       ) : members.length === 0 && !debouncedSearch && !filterStatus && !filterStage ? (
         <EmptyState title="No members yet" description="Add your first member to start tracking your church community." actionLabel="Add Member" onAction={() => { setEditing(null); setShowForm(true) }} />
       ) : members.length === 0 ? (
-        <p className="text-sm text-muted">No members match your filters.</p>
+        <div className="rounded-xl border border-surface-border bg-bg p-8 shadow-card text-center">
+          <h3 className="text-sm font-semibold text-ink">No members match your filters</h3>
+          <p className="mt-1 text-sm text-muted">Try adjusting your search or filters to find what you're looking for.</p>
+          <button onClick={clearFilters} className="mt-4 rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">Clear filters</button>
+        </div>
       ) : (<>
         {/* Mobile card list */}
         <div className="space-y-3 sm:hidden">
-          {members.slice(0, showCount).map((m) => (
-            <div key={m.id} className="rounded-xl border border-surface-border bg-bg p-4 shadow-card">
+          {sortedMembers.slice(0, showCount).map((m) => (
+            <div key={m.id} className={`rounded-xl border border-surface-border bg-bg p-4 shadow-card ${loadingId === m.id ? 'opacity-60' : ''}`}>
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <button onClick={() => startViewing(m)} className="text-sm font-semibold text-ink truncate hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded">{m.name}</button>
+                  <button onClick={() => startViewing(m)} disabled={loadingId === m.id} className="text-sm font-semibold text-ink truncate hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded disabled:opacity-60">{m.name}</button>
                   <p className="text-xs text-muted">{m.phone}</p>
                 </div>
                 <div className="flex gap-1 shrink-0">
-                  <button onClick={() => startEditing(m)} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Pencil size={14} strokeWidth={1.5} />Edit</button>
-                  <button onClick={() => handleDelete(m.id)} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
+                  <button onClick={() => startEditing(m)} disabled={loadingId === m.id} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px] disabled:opacity-60">
+                    {loadingId === m.id ? <Loader2 size={14} strokeWidth={1.5} className="animate-spin" /> : <Pencil size={14} strokeWidth={1.5} />}Edit
+                  </button>
+                  <button onClick={() => handleDelete(m.id)} disabled={loadingId === m.id} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px] disabled:opacity-60"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
                 </div>
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-2">
-                <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${STATUSES[m.status].bg} ${STATUSES[m.status].text}`}>{STATUSES[m.status].label}</span>
-                <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${GROWTH_STAGES[m.growth_stage].bg} ${GROWTH_STAGES[m.growth_stage].text}`}>{GROWTH_STAGES[m.growth_stage].label}</span>
+                <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUSES[m.status].bg} ${STATUSES[m.status].text}`}>{STATUSES[m.status].label}</span>
+                <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${GROWTH_STAGES[m.growth_stage].bg} ${GROWTH_STAGES[m.growth_stage].text}`}>{GROWTH_STAGES[m.growth_stage].label}</span>
                 <span className="text-xs text-muted">{m.group?.name ?? '—'}</span>
               </div>
               {m.latest_growth_log && (
                 <div className="mt-1.5 flex items-center gap-1.5 text-xs text-muted">
                   {m.latest_growth_log.old_stage ? (
-                    <span className={`rounded-full px-1.5 py-0.5 text-[11px] font-medium ${GROWTH_STAGES[m.latest_growth_log.old_stage].bg} ${GROWTH_STAGES[m.latest_growth_log.old_stage].text}`}>{GROWTH_STAGES[m.latest_growth_log.old_stage].label}</span>
+                    <span className={`rounded-full px-1.5 py-0.5 text-xs font-medium ${GROWTH_STAGES[m.latest_growth_log.old_stage].bg} ${GROWTH_STAGES[m.latest_growth_log.old_stage].text}`}>{GROWTH_STAGES[m.latest_growth_log.old_stage].label}</span>
                   ) : null}
                   <span>→</span>
-                  <span className={`rounded-full px-1.5 py-0.5 text-[11px] font-medium ${GROWTH_STAGES[m.latest_growth_log.new_stage].bg} ${GROWTH_STAGES[m.latest_growth_log.new_stage].text}`}>{GROWTH_STAGES[m.latest_growth_log.new_stage].label}</span>
+                  <span className={`rounded-full px-1.5 py-0.5 text-xs font-medium ${GROWTH_STAGES[m.latest_growth_log.new_stage].bg} ${GROWTH_STAGES[m.latest_growth_log.new_stage].text}`}>{GROWTH_STAGES[m.latest_growth_log.new_stage].label}</span>
                   {m.latest_growth_log.notes && <span className="truncate max-w-[120px]">{m.latest_growth_log.notes}</span>}
                 </div>
               )}
@@ -285,38 +360,40 @@ export function MembersPage({ token }: { token: string }) {
           <table className="w-full text-sm">
             <thead className="border-b border-surface-divider bg-surface">
               <tr>
-                <th className="px-4 py-3 text-left font-medium text-muted">Name</th>
+                <th className="px-4 py-3 text-left font-medium text-muted"><button onClick={() => toggleSort('name')} className="inline-flex items-center gap-1 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded">Name <ArrowUpDown size={12} strokeWidth={1.5} className={sortKey === 'name' ? 'text-primary' : 'text-muted'} /></button></th>
                 <th className="px-4 py-3 text-left font-medium text-muted">Phone</th>
-                <th className="px-4 py-3 text-left font-medium text-muted">Status</th>
-                <th className="px-4 py-3 text-left font-medium text-muted">Stage</th>
-                <th className="px-4 py-3 text-left font-medium text-muted">Group</th>
+                <th className="px-4 py-3 text-left font-medium text-muted"><button onClick={() => toggleSort('status')} className="inline-flex items-center gap-1 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded">Status <ArrowUpDown size={12} strokeWidth={1.5} className={sortKey === 'status' ? 'text-primary' : 'text-muted'} /></button></th>
+                <th className="px-4 py-3 text-left font-medium text-muted"><button onClick={() => toggleSort('growth_stage')} className="inline-flex items-center gap-1 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded">Stage <ArrowUpDown size={12} strokeWidth={1.5} className={sortKey === 'growth_stage' ? 'text-primary' : 'text-muted'} /></button></th>
+                <th className="px-4 py-3 text-left font-medium text-muted"><button onClick={() => toggleSort('group')} className="inline-flex items-center gap-1 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded">Group <ArrowUpDown size={12} strokeWidth={1.5} className={sortKey === 'group' ? 'text-primary' : 'text-muted'} /></button></th>
                 <th className="px-4 py-3 text-right font-medium text-muted">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-surface-divider">
-              {members.slice(0, showCount).map((m) => (
-                <tr key={m.id} className="hover:bg-surface-hover">
-                  <td className="px-4 py-3 min-w-0 max-w-[200px]"><button onClick={() => startViewing(m)} className="text-ink truncate hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded text-sm">{m.name}</button></td>
+              {sortedMembers.slice(0, showCount).map((m) => (
+                <tr key={m.id} className={`hover:bg-surface-hover ${loadingId === m.id ? 'opacity-60' : ''}`}>
+                  <td className="px-4 py-3 min-w-0 max-w-[200px]"><button onClick={() => startViewing(m)} disabled={loadingId === m.id} className="text-ink truncate hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded text-sm disabled:opacity-60">{m.name}</button></td>
                   <td className="px-4 py-3 text-muted">{m.phone}</td>
                   <td className="px-4 py-3">
-                    <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${STATUSES[m.status].bg} ${STATUSES[m.status].text}`}>{STATUSES[m.status].label}</span>
+                    <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUSES[m.status].bg} ${STATUSES[m.status].text}`}>{STATUSES[m.status].label}</span>
                   </td>
                   <td className="px-4 py-3">
-                    <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${GROWTH_STAGES[m.growth_stage].bg} ${GROWTH_STAGES[m.growth_stage].text}`}>{GROWTH_STAGES[m.growth_stage].label}</span>
+                    <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${GROWTH_STAGES[m.growth_stage].bg} ${GROWTH_STAGES[m.growth_stage].text}`}>{GROWTH_STAGES[m.growth_stage].label}</span>
                     {m.latest_growth_log && (
-                      <div className="mt-1 flex items-center gap-1 text-[11px] text-muted">
+                      <div className="mt-1 flex items-center gap-1 text-xs text-muted">
                         {m.latest_growth_log.old_stage ? (
-                          <span className={`rounded-full px-1.5 py-0.5 font-medium ${GROWTH_STAGES[m.latest_growth_log.old_stage].bg} ${GROWTH_STAGES[m.latest_growth_log.old_stage].text}`}>{GROWTH_STAGES[m.latest_growth_log.old_stage].label}</span>
+                          <span className={`rounded-full px-1.5 py-0.5 text-xs font-medium ${GROWTH_STAGES[m.latest_growth_log.old_stage].bg} ${GROWTH_STAGES[m.latest_growth_log.old_stage].text}`}>{GROWTH_STAGES[m.latest_growth_log.old_stage].label}</span>
                         ) : null}
                         <span>→</span>
-                        <span className={`rounded-full px-1.5 py-0.5 font-medium ${GROWTH_STAGES[m.latest_growth_log.new_stage].bg} ${GROWTH_STAGES[m.latest_growth_log.new_stage].text}`}>{GROWTH_STAGES[m.latest_growth_log.new_stage].label}</span>
+                        <span className={`rounded-full px-1.5 py-0.5 text-xs font-medium ${GROWTH_STAGES[m.latest_growth_log.new_stage].bg} ${GROWTH_STAGES[m.latest_growth_log.new_stage].text}`}>{GROWTH_STAGES[m.latest_growth_log.new_stage].label}</span>
                       </div>
                     )}
                   </td>
                   <td className="px-4 py-3 text-muted min-w-0 max-w-[150px] truncate">{m.group?.name ?? '—'}</td>
                   <td className="px-4 py-3 text-right space-x-2">
-                    <button onClick={() => startEditing(m)} className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[28px]"><Pencil size={14} strokeWidth={1.5} />Edit</button>
-                    <button onClick={() => handleDelete(m.id)} className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[28px]"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
+                    <button onClick={() => startEditing(m)} disabled={loadingId === m.id} className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[28px] disabled:opacity-60">
+                      {loadingId === m.id ? <Loader2 size={14} strokeWidth={1.5} className="animate-spin" /> : <Pencil size={14} strokeWidth={1.5} />}Edit
+                    </button>
+                    <button onClick={() => handleDelete(m.id)} disabled={loadingId === m.id} className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[28px] disabled:opacity-60"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
                   </td>
                 </tr>
               ))}

@@ -16,7 +16,8 @@
       "Bash(tasklist *)",
       "Bash(timeout *)",
       "Bash(type *)",
-      "Bash(docker ps *)"
+      "Bash(docker ps *)",
+      "Bash(docker restart *)"
     ]
   },
   "$version": 4
