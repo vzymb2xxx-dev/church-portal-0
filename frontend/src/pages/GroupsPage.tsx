@@ -11,7 +11,7 @@ import {
   STATUSES,
   GROWTH_STAGES,
 } from '../lib/api'
-import { useConfirm, ErrorBanner, FieldError, parseValidationErrors, GroupCardSkeleton, EmptyState } from '../lib/ui'
+import { useConfirm, ErrorBanner, FieldError, parseValidationErrors, GroupCardSkeleton, EmptyState, FormModal } from '../lib/ui'
 import { Plus, Pencil, Trash2, Search, ChevronDown, ChevronUp } from 'lucide-react'
 
 function GroupForm({ group, members, onSave, onCancel, saving }: {
@@ -142,10 +142,9 @@ export function GroupsPage({ token }: { token: string }) {
       </div>
 
       {showForm && (
-        <div className="rounded-xl border border-surface-border bg-bg p-5 shadow-card">
-          <h2 className="mb-4 text-sm font-semibold text-ink">{editing ? 'Edit Group' : 'New Group'}</h2>
+        <FormModal title={editing ? 'Edit Group' : 'New Group'} onClose={() => { setShowForm(false); setEditing(null) }}>
           <GroupForm group={editing} members={members} onSave={handleSave} onCancel={() => { setShowForm(false); setEditing(null) }} saving={saving} />
-        </div>
+        </FormModal>
       )}
 
       {loading ? (

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { fetchDashboard, type DashboardStats, STATUSES, GROWTH_STAGES } from '../lib/api'
 import { ErrorBanner, Skeleton } from '../lib/ui'
+import { StatusDonut, GrowthDonut, TransitionsChart } from '../lib/charts'
 import { Users, LayoutGrid, Star, Activity } from 'lucide-react'
 
 export function Dashboard({ token }: { token: string }) {
@@ -32,7 +33,7 @@ export function Dashboard({ token }: { token: string }) {
     <div className="space-y-6">
       <h1 className="text-xl font-semibold text-ink">Dashboard</h1>
 
-      {/* Compact stat strip — inline labeled values, no oversized numbers */}
+      {/* Compact stat strip */}
       <div className="rounded-xl border border-surface-border bg-bg p-5 shadow-card">
         <div className="flex flex-wrap gap-x-8 gap-y-2">
           <div>
@@ -54,36 +55,22 @@ export function Dashboard({ token }: { token: string }) {
         </div>
       </div>
 
-      {/* Breakdown panels */}
+      {/* Chart panels */}
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="rounded-xl border border-surface-border bg-bg p-5 shadow-card">
-          <h2 className="text-sm font-semibold text-ink">By Status</h2>
-          <ul className="mt-3 space-y-2">
-            {Object.entries(STATUSES).map(([key, { label, bg }]) => (
-              <li key={key} className="flex items-center justify-between gap-3 text-sm">
-                <span className="flex items-center gap-2">
-                  <span className={`inline-block h-2 w-2 rounded-full ${bg}`} />
-                  <span className="text-muted">{label}</span>
-                </span>
-                <span className="font-medium text-ink">{stats.by_status[key] ?? 0}</span>
-              </li>
-            ))}
-          </ul>
+          <h2 className="mb-2 text-sm font-semibold text-ink">By Status</h2>
+          <StatusDonut counts={stats.by_status} />
         </div>
         <div className="rounded-xl border border-surface-border bg-bg p-5 shadow-card">
-          <h2 className="text-sm font-semibold text-ink">Growth Path</h2>
-          <ul className="mt-3 space-y-2">
-            {Object.entries(GROWTH_STAGES).map(([key, { label, bg }]) => (
-              <li key={key} className="flex items-center justify-between gap-3 text-sm">
-                <span className="flex items-center gap-2">
-                  <span className={`inline-block h-2 w-2 rounded-full ${bg}`} />
-                  <span className="text-muted">{label}</span>
-                </span>
-                <span className="font-medium text-ink">{stats.by_growth_stage[key] ?? 0}</span>
-              </li>
-            ))}
-          </ul>
+          <h2 className="mb-2 text-sm font-semibold text-ink">Growth Path</h2>
+          <GrowthDonut counts={stats.by_growth_stage} />
         </div>
+      </div>
+
+      {/* Growth activity chart */}
+      <div className="rounded-xl border border-surface-border bg-bg p-5 shadow-card">
+        <h2 className="mb-2 text-sm font-semibold text-ink">Growth Activity</h2>
+        <TransitionsChart monthly={stats.monthly_transitions} />
       </div>
 
       {/* Recent members */}

@@ -72,6 +72,7 @@ export interface DashboardStats {
   by_status: Record<string, number>
   by_growth_stage: Record<string, number>
   recent_members: Member[]
+  monthly_transitions: Record<string, number>
 }
 
 function headers(token?: string): Record<string, string> {

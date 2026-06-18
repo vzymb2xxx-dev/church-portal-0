@@ -166,6 +166,69 @@ Show the latest transition as a compact one-line hint under the Stage badge:
 - **Lightweight list, heavy detail** — `latestOfMany()` gives quick hints without bloating the index payload; full data loads only when the user asks for it
 - **Seamless edit transition** — "Edit" button in modal reuses the already-loaded full member data, so there's no second fetch
 
+## Form Modals (Edit/Create in `<dialog>`)
+
+The same `<dialog>` + `showModal()` pattern works for edit/create forms. Instead of inline panels above the list, wrap forms in a modal:
+
+### FormModal wrapper component
+
+```tsx
+export function FormModal({ title, onClose, children }: {
+  title: string
+  onClose: () => void
+  children: React.ReactNode
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => { dialogRef.current?.showModal() }, [])
+
+  function handleClose() {
+    dialogRef.current?.close()
+    onClose()
+  }
+
+  return (
+    <dialog ref={dialogRef} onClose={handleClose} aria-label={title}
+      className="rounded-xl border border-surface-border bg-bg p-0 shadow-card backdrop:bg-ink/30 max-w-[480px] w-full m-auto">
+      {/* Header with title + X close button */}
+      <div className="px-6 py-4 flex items-center justify-between border-b border-surface-divider">
+        <h2 className="text-sm font-semibold text-ink">{title}</h2>
+        <button onClick={handleClose} className="rounded-lg p-1.5 text-muted hover:text-ink hover:bg-surface-hover ...">
+          <X size={18} strokeWidth={1.5} />
+        </button>
+      </div>
+      {/* Scrollable content — form + optional growth history */}
+      <div className="px-6 py-4 max-h-[85vh] overflow-y-auto">
+        {children}
+      </div>
+    </dialog>
+  )
+}
+```
+
+Key choices:
+- **`p-0` on dialog** — reset default padding so inner div controls spacing
+- **`border-b` header** — separates title bar from scrollable content
+- **`max-h-[85vh] overflow-y-auto`** — forms + growth history can be long; content scrolls within the dialog
+- **Conditionally render** — `{showForm && <FormModal>...}` ensures fresh mount each time (form state resets naturally since MemberForm/GroupForm initialize from props)
+
+### Usage in page
+
+```tsx
+{showForm && (
+  <FormModal title={editing ? 'Edit Member' : 'New Member'} onClose={() => { setShowForm(false); setEditing(null) }}>
+    <MemberForm ... />
+    {editing?.growth_logs?.length > 0 && (
+      <div className="mt-5 pt-4 border-t border-surface-divider">
+        <GrowthHistory logs={editing.growth_logs} />
+      </div>
+    )}
+  </FormModal>
+)}
+```
+
+The `onClose` handler resets both `showForm` and `editing`, which unmounts the modal and resets form state.
+
 ## Gotchas
 
 ### 1. Laravel `$request->validate()` silently strips unvalidated keys

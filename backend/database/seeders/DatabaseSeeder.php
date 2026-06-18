@@ -19,5 +19,7 @@ class DatabaseSeeder extends Seeder
                 'password' => 'password',
             ],
         );
+
+        $this->call(DemoSeeder::class);
     }
 }

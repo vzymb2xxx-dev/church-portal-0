@@ -337,3 +337,40 @@ export function MemberDetailModal({ member, onClose, onEdit }: {
     </dialog>
   )
 }
+
+/* ─── Form Modal ─── */
+export function FormModal({ title, onClose, children }: {
+  title: string
+  onClose: () => void
+  children: React.ReactNode
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    dialogRef.current?.showModal()
+  }, [])
+
+  function handleClose() {
+    dialogRef.current?.close()
+    onClose()
+  }
+
+  return (
+    <dialog
+      ref={dialogRef}
+      onClose={handleClose}
+      aria-label={title}
+      className="rounded-xl border border-surface-border bg-bg p-0 shadow-card backdrop:bg-ink/30 max-w-[480px] w-full m-auto"
+    >
+      <div className="px-6 py-4 flex items-center justify-between border-b border-surface-divider">
+        <h2 className="text-sm font-semibold text-ink">{title}</h2>
+        <button onClick={handleClose} className="rounded-lg p-1.5 text-muted hover:text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring" aria-label="Close">
+          <X size={18} strokeWidth={1.5} />
+        </button>
+      </div>
+      <div className="px-6 py-4 max-h-[85vh] overflow-y-auto">
+        {children}
+      </div>
+    </dialog>
+  )
+}

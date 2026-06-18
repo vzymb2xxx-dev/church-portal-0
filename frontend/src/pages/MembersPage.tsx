@@ -12,7 +12,7 @@ import {
   STATUSES,
   GROWTH_STAGES,
 } from '../lib/api'
-import { useConfirm, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, GrowthHistory, MemberDetailModal } from '../lib/ui'
+import { useConfirm, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, GrowthHistory, MemberDetailModal, FormModal } from '../lib/ui'
 import { Plus, Pencil, Trash2, Search } from 'lucide-react'
 
 function MemberForm({ member, groups, onSave, onCancel, saving }: {
@@ -228,8 +228,7 @@ export function MembersPage({ token }: { token: string }) {
       </div>
 
       {showForm && (
-        <div className="rounded-xl border border-surface-border bg-bg p-5 shadow-card">
-          <h2 className="mb-4 text-sm font-semibold text-ink">{editing ? 'Edit Member' : 'New Member'}</h2>
+        <FormModal title={editing ? 'Edit Member' : 'New Member'} onClose={() => { setShowForm(false); setEditing(null) }}>
           <MemberForm member={editing} groups={groups} onSave={handleSave} onCancel={() => { setShowForm(false); setEditing(null) }} saving={saving} />
           {editing?.growth_logs && editing.growth_logs.length > 0 && (
             <div className="mt-5 pt-4 border-t border-surface-divider">
@@ -237,7 +236,7 @@ export function MembersPage({ token }: { token: string }) {
               <GrowthHistory logs={editing.growth_logs} />
             </div>
           )}
-        </div>
+        </FormModal>
       )}
 
       {loading ? (
