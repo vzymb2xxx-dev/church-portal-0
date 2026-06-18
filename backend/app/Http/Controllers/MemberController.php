@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\GrowthLog;
 use App\Models\Member;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -10,7 +11,7 @@ class MemberController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $query = Member::with('group')->latest();
+        $query = Member::with(['group', 'latestGrowthLog'])->latest();
 
         if ($request->has('search')) {
             $search = $request->input('search');
@@ -49,7 +50,7 @@ class MemberController extends Controller
 
     public function show(Member $member): JsonResponse
     {
-        return response()->json($member->load('group'));
+        return response()->json($member->load(['group', 'growthLogs.changedBy']));
     }
 
     public function update(Request $request, Member $member): JsonResponse
@@ -61,12 +62,25 @@ class MemberController extends Controller
             'status' => ['sometimes', 'required', 'in:visitor,attendee,member'],
             'group_id' => ['nullable', 'exists:groups,id'],
             'growth_stage' => ['sometimes', 'required', 'in:new,connected,growing,serving,leader_ready'],
+            'growth_stage_note' => ['nullable', 'string'],
             'notes' => ['nullable', 'string'],
         ]);
 
+        if (isset($validated['growth_stage']) && $validated['growth_stage'] !== $member->growth_stage) {
+            GrowthLog::create([
+                'member_id' => $member->id,
+                'old_stage' => $member->growth_stage,
+                'new_stage' => $validated['growth_stage'],
+                'notes' => $validated['growth_stage_note'] ?? null,
+                'changed_by' => $request->user()->id,
+            ]);
+        }
+
+        unset($validated['growth_stage_note']);
+
         $member->update($validated);
 
-        return response()->json($member->load('group'));
+        return response()->json($member->load(['group', 'growthLogs.changedBy']));
     }
 
     public function destroy(Member $member): JsonResponse
@@ -74,5 +88,30 @@ class MemberController extends Controller
         $member->delete();
 
         return response()->json(['message' => 'Member deleted']);
+    }
+
+    public function growthLogs(Member $member): JsonResponse
+    {
+        return response()->json($member->growthLogs()->with('changedBy')->get());
+    }
+
+    public function storeGrowthLog(Request $request, Member $member): JsonResponse
+    {
+        $validated = $request->validate([
+            'new_stage' => ['required', 'in:new,connected,growing,serving,leader_ready'],
+            'notes' => ['nullable', 'string'],
+        ]);
+
+        $log = GrowthLog::create([
+            'member_id' => $member->id,
+            'old_stage' => $member->growth_stage,
+            'new_stage' => $validated['new_stage'],
+            'notes' => $validated['notes'] ?? null,
+            'changed_by' => $request->user()->id,
+        ]);
+
+        $member->update(['growth_stage' => $validated['new_stage']]);
+
+        return response()->json($log->load('changedBy'), 201);
     }
 }

@@ -9,7 +9,13 @@
       "Bash(npm run *)",
       "Bash(node *)",
       "Bash(del *)",
-      "Bash(npm install *)"
+      "Bash(npm install *)",
+      "Agent(Explore)",
+      "Bash(dir *)",
+      "Bash(docker exec *)",
+      "Bash(tasklist *)",
+      "Bash(timeout *)",
+      "Bash(type *)"
     ]
   },
   "$version": 4

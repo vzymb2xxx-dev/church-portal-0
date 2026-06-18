@@ -11,6 +11,17 @@ export interface LoginResponse {
   user: User
 }
 
+export interface GrowthLog {
+  id: number
+  member_id: number
+  old_stage: Member['growth_stage'] | null
+  new_stage: Member['growth_stage']
+  notes: string | null
+  changed_by: User | null
+  created_at: string
+  updated_at: string
+}
+
 export interface Member {
   id: number
   name: string
@@ -21,6 +32,8 @@ export interface Member {
   growth_stage: 'new' | 'connected' | 'growing' | 'serving' | 'leader_ready'
   notes: string | null
   group: Group | null
+  growth_logs: GrowthLog[]
+  latest_growth_log: GrowthLog | null
   created_at: string
   updated_at: string
 }
@@ -32,6 +45,7 @@ export interface MemberPayload {
   status: 'visitor' | 'attendee' | 'member'
   group_id?: number | null
   growth_stage: 'new' | 'connected' | 'growing' | 'serving' | 'leader_ready'
+  growth_stage_note?: string | null
   notes?: string | null
 }
 
@@ -137,6 +151,19 @@ export async function deleteMember(token: string, id: number): Promise<void> {
   await request<{ message: string }>(`/api/members/${id}`, {
     method: 'DELETE',
     headers: headers(token),
+  })
+}
+
+// Growth Logs
+export async function fetchGrowthLogs(token: string, memberId: number): Promise<GrowthLog[]> {
+  return request<GrowthLog[]>(`/api/members/${memberId}/growth-logs`, { headers: headers(token) })
+}
+
+export async function createGrowthLog(token: string, memberId: number, payload: { new_stage: Member['growth_stage']; notes?: string }): Promise<GrowthLog> {
+  return request<GrowthLog>(`/api/members/${memberId}/growth-logs`, {
+    method: 'POST',
+    headers: headers(token),
+    body: JSON.stringify(payload),
   })
 }
 

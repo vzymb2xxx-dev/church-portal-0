@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Member extends Model
 {
@@ -26,5 +27,15 @@ class Member extends Model
     public function coordinatedGroups(): HasMany
     {
         return $this->hasMany(Group::class, 'coordinator_id');
+    }
+
+    public function growthLogs(): HasMany
+    {
+        return $this->hasMany(GrowthLog::class)->latest();
+    }
+
+    public function latestGrowthLog(): HasOne
+    {
+        return $this->hasOne(GrowthLog::class)->latestOfMany();
     }
 }

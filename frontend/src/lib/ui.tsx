@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { AlertCircle, X, Trash2, Sun, Moon, Monitor } from 'lucide-react'
+import { AlertCircle, X, Trash2, Sun, Moon, Monitor, ArrowUpRight, Pencil } from 'lucide-react'
+import { GROWTH_STAGES, STATUSES, type GrowthLog, type Member } from './api'
 
 /* ─── Skeleton ─── */
 export function Skeleton({ className }: { className?: string }) {
@@ -60,7 +61,7 @@ export function ConfirmDialog({ message, onConfirm, onCancel }: {
   }, [])
 
   return (
-    <dialog ref={dialogRef} onClose={onCancel} className="rounded-xl border border-surface-border bg-bg p-6 shadow-card backdrop:bg-ink/30">
+    <dialog ref={dialogRef} onClose={onCancel} aria-label={message} className="rounded-xl border border-surface-border bg-bg p-6 shadow-card backdrop:bg-ink/30 m-auto">
       <p className="text-sm text-ink">{message}</p>
       <div className="mt-4 flex justify-end gap-2">
         <button onClick={onCancel} className="rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">Cancel</button>
@@ -199,5 +200,140 @@ export function ThemeToggle({ theme, cycleTheme }: { theme: Theme; cycleTheme: (
     >
       {icon}
     </button>
+  )
+}
+
+/* ─── Growth History Timeline ─── */
+export function GrowthHistory({ logs }: { logs: GrowthLog[] }) {
+  if (logs.length === 0) {
+    return <p className="text-sm text-muted">No growth history yet.</p>
+  }
+
+  return (
+    <ul className="space-y-3">
+      {logs.map((log) => (
+        <li key={log.id} className="flex items-start gap-3">
+          <span className="mt-0.5 shrink-0 inline-flex items-center justify-center rounded-full h-6 w-6 bg-primary-light text-primary-text">
+            <ArrowUpRight size={14} strokeWidth={1.5} />
+          </span>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 text-sm">
+              {log.old_stage ? (
+                <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${GROWTH_STAGES[log.old_stage].bg} ${GROWTH_STAGES[log.old_stage].text}`}>
+                  {GROWTH_STAGES[log.old_stage].label}
+                </span>
+              ) : (
+                <span className="inline-block rounded-full px-2 py-0.5 text-xs font-medium bg-surface text-muted">None</span>
+              )}
+              <span className="text-muted">→</span>
+              <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${GROWTH_STAGES[log.new_stage].bg} ${GROWTH_STAGES[log.new_stage].text}`}>
+                {GROWTH_STAGES[log.new_stage].label}
+              </span>
+            </div>
+            {log.notes && <p className="mt-0.5 text-xs text-muted">{log.notes}</p>}
+            <p className="mt-0.5 text-xs text-muted">
+              {new Date(log.created_at).toLocaleDateString()}
+              {log.changed_by && ` · by ${log.changed_by.name}`}
+            </p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/* ─── Member Detail Modal ─── */
+export function MemberDetailModal({ member, onClose, onEdit }: {
+  member: Member
+  onClose: () => void
+  onEdit: () => void
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    dialogRef.current?.showModal()
+  }, [])
+
+  function handleClose() {
+    dialogRef.current?.close()
+    onClose()
+  }
+
+  function handleEdit() {
+    dialogRef.current?.close()
+    onEdit()
+  }
+
+  return (
+    <dialog
+      ref={dialogRef}
+      onClose={handleClose}
+      aria-label={`${member.name} details`}
+      className="rounded-xl border border-surface-border bg-bg p-0 shadow-card backdrop:bg-ink/30 max-w-[480px] w-full m-auto"
+    >
+      <div className="px-6 py-5">
+        {/* Header */}
+        <div className="flex items-start justify-between gap-3 mb-4">
+          <div>
+            <h2 className="text-lg font-semibold text-ink">{member.name}</h2>
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUSES[member.status].bg} ${STATUSES[member.status].text}`}>
+                {STATUSES[member.status].label}
+              </span>
+              <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${GROWTH_STAGES[member.growth_stage].bg} ${GROWTH_STAGES[member.growth_stage].text}`}>
+                {GROWTH_STAGES[member.growth_stage].label}
+              </span>
+            </div>
+          </div>
+          <button onClick={handleClose} className="rounded-lg p-1.5 text-muted hover:text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring" aria-label="Close">
+            <X size={20} strokeWidth={1.5} />
+          </button>
+        </div>
+
+        {/* Contact */}
+        <div className="space-y-2 text-sm">
+          <div className="flex items-center gap-2">
+            <span className="text-muted shrink-0 w-14">Phone</span>
+            <span className="text-ink">{member.phone}</span>
+          </div>
+          {member.email && (
+            <div className="flex items-center gap-2">
+              <span className="text-muted shrink-0 w-14">Email</span>
+              <span className="text-ink">{member.email}</span>
+            </div>
+          )}
+          <div className="flex items-center gap-2">
+            <span className="text-muted shrink-0 w-14">Group</span>
+            <span className="text-ink">{member.group?.name ?? '—'}</span>
+          </div>
+        </div>
+
+        {/* Notes */}
+        {member.notes && (
+          <div className="mt-4 pt-4 border-t border-surface-divider">
+            <h3 className="mb-1 text-xs font-semibold text-muted uppercase tracking-wide">Notes</h3>
+            <p className="text-sm text-ink whitespace-pre-wrap">{member.notes}</p>
+          </div>
+        )}
+
+        {/* Growth History */}
+        {member.growth_logs && member.growth_logs.length > 0 && (
+          <div className="mt-4 pt-4 border-t border-surface-divider">
+            <h3 className="mb-3 text-xs font-semibold text-muted uppercase tracking-wide">Growth History</h3>
+            <GrowthHistory logs={member.growth_logs} />
+          </div>
+        )}
+
+        {/* Footer */}
+        <div className="mt-5 pt-4 border-t border-surface-divider flex justify-end gap-2">
+          <button onClick={handleClose} className="rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
+            Close
+          </button>
+          <button onClick={handleEdit} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
+            <Pencil size={14} strokeWidth={1.5} />Edit
+          </button>
+        </div>
+      </div>
+    </dialog>
   )
 }

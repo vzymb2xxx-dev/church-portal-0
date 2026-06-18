@@ -14,5 +14,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'stats']);
 
     Route::apiResource('members', MemberController::class);
+    Route::get('/members/{member}/growth-logs', [MemberController::class, 'growthLogs']);
+    Route::post('/members/{member}/growth-logs', [MemberController::class, 'storeGrowthLog']);
     Route::apiResource('groups', GroupController::class);
 });

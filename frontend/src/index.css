@@ -105,6 +105,15 @@
   --shadow-card: 0 1px 3px oklch(0.950 0.010 40 / 0.08);
 }
 
+/* ─── Reduced motion ─── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 /* System preference: apply dark overrides when system is dark and user hasn't explicitly chosen light */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
