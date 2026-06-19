@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import {
   Chart as ChartJS,
   BarElement,
@@ -16,17 +16,9 @@ const GROWTH_KEYS = Object.keys(GROWTH_STAGES) as (keyof typeof GROWTH_STAGES)[]
 const STATUS_LABELS = STATUS_KEYS.map((k) => STATUSES[k].label)
 const GROWTH_LABELS = GROWTH_KEYS.map((k) => GROWTH_STAGES[k].label)
 
-let colorProbe: HTMLDivElement | null = null
-
 function resolveCSSColor(varName: string): string {
   if (typeof document === 'undefined') return ''
-  if (!colorProbe) {
-    colorProbe = document.createElement('div')
-    colorProbe.style.display = 'none'
-    document.body.appendChild(colorProbe)
-  }
-  colorProbe.style.color = `var(${varName})`
-  return getComputedStyle(colorProbe).color
+  return getComputedStyle(document.documentElement).getPropertyValue(varName).trim()
 }
 
 function themeColors() {
@@ -37,20 +29,6 @@ function themeColors() {
     border: resolveCSSColor('--color-surface-border'),
     divider: resolveCSSColor('--color-surface-divider'),
   }
-}
-
-function useChartTheme() {
-  const themeAttr = typeof document !== 'undefined'
-    ? document.documentElement.getAttribute('data-theme') ?? 'system'
-    : 'system'
-
-  return useMemo(
-    () => ({
-      theme: themeColors(),
-      growthBar: resolveCSSColor('--color-growth-3-bg'),
-    }),
-    [themeAttr],
-  )
 }
 
 function formatMonthKey(key: string): string {
@@ -163,7 +141,8 @@ export function GrowthBreakdown({ counts, labelledBy }: { counts: Record<string,
 
 /* ── Monthly Transitions Bar Chart ── */
 export function TransitionsChart({ monthly, labelledBy }: { monthly: Record<string, number>; labelledBy?: string }) {
-  const { theme: tc, growthBar } = useChartTheme()
+  const tc = themeColors()
+  const growthBar = resolveCSSColor('--color-growth-3-bg')
   const months = Object.keys(monthly)
   const labels = months.map((m) => {
     const [y, mo] = m.split('-')

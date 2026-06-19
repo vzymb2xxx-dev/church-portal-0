@@ -24,7 +24,8 @@
       "computer_use__list_windows",
       "computer_use__get_window_state",
       "Skill(impeccable)",
-      "computer_use__page"
+      "computer_use__page",
+      "Bash(rm *)"
     ]
   },
   "$version": 4

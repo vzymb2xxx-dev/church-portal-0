@@ -61,18 +61,16 @@ export function Dashboard() {
   const activeMembers = stats.by_status.member ?? 0
   const recentCount = stats.recent_members.length
 
-  function buildSummary(s: DashboardStats, active: number, leaders: number, visiting: number): string {
-    const parts: string[] = []
-    parts.push(`${s.total_members} member${s.total_members === 1 ? '' : 's'}`)
-    if (s.total_groups > 0) parts.push(`across ${s.total_groups} group${s.total_groups === 1 ? '' : 's'}`)
-    if (active > 0) parts.push(`${active} active`)
-    if (leaders > 0) parts.push(`${leaders} ready to lead`)
-    if (visiting > 0) parts.push(`${visiting} visiting`)
-    if (parts.length <= 2) return `Your church: ${parts.join(' · ')}.`
-    const head = parts.slice(0, -1).join(', ')
-    const tail = parts[parts.length - 1]
-    return `Your church of ${head}, and ${tail}.`
-  }
+  const summaryParts = [
+    `${stats.total_members} member${stats.total_members === 1 ? '' : 's'}`,
+    ...(stats.total_groups > 0 ? [`across ${stats.total_groups} group${stats.total_groups === 1 ? '' : 's'}`] : []),
+    ...(activeMembers > 0 ? [`${activeMembers} active`] : []),
+    ...(leaderReady > 0 ? [`${leaderReady} ready to lead`] : []),
+    ...(visitors > 0 ? [`${visitors} visiting`] : []),
+  ]
+  const summary = summaryParts.length <= 2
+    ? `Your church: ${summaryParts.join(' · ')}.`
+    : `Your church of ${summaryParts.slice(0, -1).join(', ')}, and ${summaryParts[summaryParts.length - 1]}.`
 
   return (
     <div>
@@ -92,7 +90,7 @@ export function Dashboard() {
       {/* Page heading + warm summary */}
       <div className="mb-10">
         <h1 className="text-xl font-semibold text-ink">Dashboard</h1>
-        <p className="mt-2 text-sm text-muted max-w-prose">{buildSummary(stats, activeMembers, leaderReady, visitors)}</p>
+        <p className="mt-2 text-sm text-muted max-w-prose">{summary}</p>
       </div>
 
       {/* People snapshot — hero section */}

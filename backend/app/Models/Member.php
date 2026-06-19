@@ -27,11 +27,6 @@ class Member extends Model
         return $this->belongsTo(Group::class);
     }
 
-    public function coordinatedGroups(): HasMany
-    {
-        return $this->hasMany(Group::class, 'coordinator_id');
-    }
-
     public function growthLogs(): HasMany
     {
         return $this->hasMany(GrowthLog::class)->latest();

@@ -155,27 +155,10 @@ export async function deleteMember(token: string, id: number): Promise<void> {
   })
 }
 
-// Growth Logs
-export async function fetchGrowthLogs(token: string, memberId: number): Promise<GrowthLog[]> {
-  return request<GrowthLog[]>(`/api/members/${memberId}/growth-logs`, { headers: headers(token) })
-}
-
-export async function createGrowthLog(token: string, memberId: number, payload: { new_stage: Member['growth_stage']; notes?: string }): Promise<GrowthLog> {
-  return request<GrowthLog>(`/api/members/${memberId}/growth-logs`, {
-    method: 'POST',
-    headers: headers(token),
-    body: JSON.stringify(payload),
-  })
-}
-
 // Groups
 export async function fetchGroups(token: string, params?: Record<string, string>): Promise<Group[]> {
   const qs = params ? '?' + new URLSearchParams(params).toString() : ''
   return request<Group[]>(`/api/groups${qs}`, { headers: headers(token) })
-}
-
-export async function fetchGroup(token: string, id: number): Promise<Group> {
-  return request<Group>(`/api/groups/${id}`, { headers: headers(token) })
 }
 
 export async function createGroup(token: string, payload: GroupPayload): Promise<Group> {
@@ -203,16 +186,16 @@ export async function deleteGroup(token: string, id: number): Promise<void> {
 
 export const TOKEN_KEY = 'church_portal_token'
 
-export const STATUSES: Record<Member['status'], { label: string; bg: string; text: string; fill: string }> = {
-  visitor:  { label: 'Visitor',  bg: 'bg-status-1',  text: 'text-status-1-text', fill: 'bg-status-1-text' },
-  attendee: { label: 'Attendee', bg: 'bg-status-2',  text: 'text-status-2-text', fill: 'bg-status-2-text' },
-  member:   { label: 'Member',   bg: 'bg-status-3',  text: 'text-status-3-text', fill: 'bg-status-3-text' },
+export const STATUSES: Record<Member['status'], { label: string; bg: string; text: string }> = {
+  visitor:  { label: 'Visitor',  bg: 'bg-status-1',  text: 'text-status-1-text' },
+  attendee: { label: 'Attendee', bg: 'bg-status-2',  text: 'text-status-2-text' },
+  member:   { label: 'Member',   bg: 'bg-status-3',  text: 'text-status-3-text' },
 }
 
-export const GROWTH_STAGES: Record<Member['growth_stage'], { label: string; bg: string; text: string; fill: string }> = {
-  new:           { label: 'New',           bg: 'bg-growth-1', text: 'text-growth-1-text', fill: 'bg-growth-1-text' },
-  connected:     { label: 'Connected',     bg: 'bg-growth-2', text: 'text-growth-2-text', fill: 'bg-growth-2-text' },
-  growing:       { label: 'Growing',       bg: 'bg-growth-3', text: 'text-growth-3-text', fill: 'bg-growth-3-text' },
-  serving:       { label: 'Serving',       bg: 'bg-growth-4', text: 'text-growth-4-text', fill: 'bg-growth-4-text' },
-  leader_ready:  { label: 'Leader-ready',  bg: 'bg-growth-5', text: 'text-growth-5-text', fill: 'bg-growth-5-text' },
+export const GROWTH_STAGES: Record<Member['growth_stage'], { label: string; bg: string; text: string }> = {
+  new:           { label: 'New',           bg: 'bg-growth-1', text: 'text-growth-1-text' },
+  connected:     { label: 'Connected',     bg: 'bg-growth-2', text: 'text-growth-2-text' },
+  growing:       { label: 'Growing',       bg: 'bg-growth-3', text: 'text-growth-3-text' },
+  serving:       { label: 'Serving',       bg: 'bg-growth-4', text: 'text-growth-4-text' },
+  leader_ready:  { label: 'Leader-ready',  bg: 'bg-growth-5', text: 'text-growth-5-text' },
 }
