@@ -73,6 +73,7 @@ function Shell({ user, token, onLogout }: { user: User; token: string; onLogout:
 
   const { theme, cycleTheme } = useTheme()
   const themeIcon = theme === 'dark' ? <Moon size={16} strokeWidth={1.5} /> : theme === 'light' ? <Sun size={16} strokeWidth={1.5} /> : <Monitor size={16} strokeWidth={1.5} />
+  const themeNextLabel = theme === 'light' ? 'Switch to dark' : theme === 'dark' ? 'Switch to system' : 'Switch to light'
 
   return (
     <div className="min-h-screen bg-surface pb-16 md:pb-0">
@@ -83,13 +84,13 @@ function Shell({ user, token, onLogout }: { user: User; token: string; onLogout:
             <NavLink to="/dashboard" className="text-base font-bold text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded-lg">
               Church Portal
             </NavLink>
-            <nav className="flex gap-1">
+            <nav aria-label="Main navigation" className="flex gap-1">
               {navItems.map((item) => (
                 <NavLink
                   key={item.path}
                   to={item.path}
                   className={({ isActive }) =>
-                    `inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${isActive ? 'bg-primary-light text-primary-text' : 'text-muted hover:bg-surface-hover'}`
+                    `inline-flex items-center gap-1.5 rounded-lg px-3 py-2.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${isActive ? 'bg-primary-light text-primary-text' : 'text-muted hover:bg-surface-hover'}`
                   }
                 >
                   {item.icon}
@@ -101,7 +102,7 @@ function Shell({ user, token, onLogout }: { user: User; token: string; onLogout:
           <div className="flex items-center gap-4">
             <ThemeToggle theme={theme} cycleTheme={cycleTheme} />
             <span className="text-sm text-muted">{user.name}</span>
-            <button type="button" onClick={onLogout} className="inline-flex items-center gap-1.5 rounded-lg border border-surface-border px-3 py-1.5 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><LogOut size={18} strokeWidth={1.5} />Log out</button>
+            <button type="button" onClick={onLogout} className="inline-flex items-center gap-1.5 rounded-lg border border-surface-border px-3 py-2.5 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><LogOut size={18} strokeWidth={1.5} />Log out</button>
           </div>
         </div>
       </header>
@@ -110,8 +111,8 @@ function Shell({ user, token, onLogout }: { user: User; token: string; onLogout:
       <header className="md:hidden border-b border-surface-border bg-bg px-4 py-3 flex items-center justify-between">
         <NavLink to="/dashboard" className="text-base font-bold text-primary">Church Portal</NavLink>
         <div className="flex items-center gap-3">
-          <button type="button" onClick={cycleTheme} aria-label="Toggle theme" className="rounded-lg p-2 text-muted hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">{themeIcon}</button>
-          <button type="button" onClick={onLogout} aria-label="Log out" className="rounded-lg p-2 text-muted hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><LogOut size={20} strokeWidth={1.5} /></button>
+          <button type="button" onClick={cycleTheme} aria-label={themeNextLabel} title={themeNextLabel} className="rounded-lg p-2.5 text-muted hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">{themeIcon}</button>
+          <button type="button" onClick={onLogout} aria-label="Log out" className="rounded-lg p-2.5 text-muted hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><LogOut size={20} strokeWidth={1.5} /></button>
         </div>
       </header>
 
@@ -120,7 +121,7 @@ function Shell({ user, token, onLogout }: { user: User; token: string; onLogout:
       </main>
 
       {/* Mobile bottom tab bar */}
-      <nav className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-surface-border bg-bg flex justify-around py-1 safe-area-pb">
+      <nav aria-label="Mobile navigation" className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-surface-border bg-bg flex justify-around py-1 safe-area-pb">
         {navItems.map((item) => (
           <NavLink
             key={item.path}

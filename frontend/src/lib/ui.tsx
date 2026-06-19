@@ -30,7 +30,7 @@ export function GrowthPathPopover({ currentStage }: { currentStage: Member['grow
       <button
         ref={triggerRef}
         onClick={() => setOpen((prev) => !prev)}
-        className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${GROWTH_STAGES[currentStage].bg} ${GROWTH_STAGES[currentStage].text}`}
+        className={`inline-block rounded-full px-3 py-1 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${GROWTH_STAGES[currentStage].bg} ${GROWTH_STAGES[currentStage].text}`}
         aria-expanded={open}
         aria-haspopup="true"
         aria-label={`${GROWTH_STAGES[currentStage].label} — view growth path`}
@@ -104,7 +104,7 @@ export function EmptyState({ title, description, actionLabel, onAction }: {
 }) {
   return (
     <div className="rounded-xl border border-surface-border bg-bg p-8 shadow-card text-center">
-      <h3 className="text-sm font-semibold text-ink">{title}</h3>
+      <h2 className="text-sm font-semibold text-ink">{title}</h2>
       <p className="mt-1 text-sm text-muted">{description}</p>
       <button onClick={onAction} className="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">{actionLabel}</button>
     </div>
@@ -128,7 +128,7 @@ export function ConfirmDialog({ message, onConfirm, onCancel }: {
       <p className="text-sm text-ink">{message}</p>
       <div className="mt-4 flex justify-end gap-2">
         <button onClick={onCancel} className="rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">Cancel</button>
-        <button onClick={onConfirm} className="inline-flex items-center gap-1.5 rounded-lg bg-error px-4 py-2 text-sm font-medium text-bg hover:bg-error/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Trash2 size={16} strokeWidth={1.5} />Delete</button>
+        <button onClick={onConfirm} className="inline-flex items-center gap-1.5 rounded-lg bg-error px-4 py-2 text-sm font-medium text-bg hover:bg-error-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Trash2 size={16} strokeWidth={1.5} />Delete</button>
       </div>
     </dialog>
   )

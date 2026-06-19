@@ -188,7 +188,7 @@ export function GroupsPage() {
         <EmptyState title="No groups yet" description="Create your first small group to organize members into communities." actionLabel="Add Group" onAction={() => { setEditing(null); setShowForm(true) }} />
       ) : groups.length === 0 ? (
         <div className="rounded-xl border border-surface-border bg-bg p-8 shadow-card text-center">
-          <h3 className="text-sm font-semibold text-ink">No groups match your search</h3>
+          <h2 className="text-sm font-semibold text-ink">No groups match your search</h2>
           <p className="mt-1 text-sm text-muted">Try a different search term to find what you're looking for.</p>
           <button onClick={clearSearch} className="mt-4 rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">Clear search</button>
         </div>
@@ -213,28 +213,41 @@ export function GroupsPage() {
               </div>
               {expanded === g.id && g.members.length > 0 && (
                 <div className="border-t border-surface-divider px-5 py-3">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="text-muted">
-                        <th className="pb-2 text-left font-medium">Name</th>
-                        <th className="pb-2 text-left font-medium">Status</th>
-                        <th className="pb-2 text-left font-medium">Stage</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-surface-divider">
-                      {g.members.map((m) => (
-                        <tr key={m.id}>
-                          <td className="py-2 text-ink">{m.name}</td>
-                          <td className="py-2">
-                            <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUSES[m.status].bg} ${STATUSES[m.status].text}`}>{STATUSES[m.status].label}</span>
-                          </td>
-                          <td className="py-2">
-                            <GrowthPathPopover currentStage={m.growth_stage} />
-                          </td>
+                  {/* Mobile card list */}
+                  <div className="space-y-2 sm:hidden">
+                    {g.members.map((m) => (
+                      <div key={m.id} className="flex items-center gap-2">
+                        <span className="text-sm font-medium text-ink">{m.name}</span>
+                        <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUSES[m.status].bg} ${STATUSES[m.status].text}`}>{STATUSES[m.status].label}</span>
+                        <GrowthPathPopover currentStage={m.growth_stage} />
+                      </div>
+                    ))}
+                  </div>
+                  {/* Desktop table */}
+                  <div className="hidden sm:block overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="text-muted">
+                          <th scope="col" className="pb-2 text-left font-medium">Name</th>
+                          <th scope="col" className="pb-2 text-left font-medium">Status</th>
+                          <th scope="col" className="pb-2 text-left font-medium">Stage</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody className="divide-y divide-surface-divider">
+                        {g.members.map((m) => (
+                          <tr key={m.id}>
+                            <td className="py-2 text-ink">{m.name}</td>
+                            <td className="py-2">
+                              <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUSES[m.status].bg} ${STATUSES[m.status].text}`}>{STATUSES[m.status].label}</span>
+                            </td>
+                            <td className="py-2">
+                              <GrowthPathPopover currentStage={m.growth_stage} />
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               )}
               {expanded === g.id && g.members.length === 0 && (

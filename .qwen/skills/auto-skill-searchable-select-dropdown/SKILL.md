@@ -1,6 +1,6 @@
 ---
 name: searchable-select-dropdown
-description: Build a searchable select dropdown with autocomplete input + visible dropdown list, limited height, and paginated scroll — for selecting members/items in forms used by non-technical users (pastors, elderly). Replaces native <datalist> and <select> which lack scroll limits and visible filtered lists.
+description: Build a searchable select dropdown with autocomplete input + visible dropdown list, limited height, paginated scroll, and full WAI-ARIA combobox pattern — for selecting members/items in forms used by non-technical users.
 source: auto-skill
 extracted_at: '2026-06-19T06:00:26.568Z'
 ---
@@ -17,14 +17,14 @@ extracted_at: '2026-06-19T06:00:26.568Z'
 
 ### Component: SearchableSelect
 
-A self-contained inline component (~60 lines) inside the page file. No separate file until reused in 3+ pages.
+A self-contained inline component (~70 lines) inside the page file. No separate file until reused in 3+ pages.
 
 **Props:**
 - `items: Array<{ id: number; name: string }>` — the full list
 - `value: number | null` — selected item id
 - `onChange: (id: number | null) => void` — callback
 - `label: string` — field label
-- `placeholder?: string` — default "Search or type name…"
+- `inputId: string` — **required** — id for the input, used for label htmlFor, aria-controls, and listbox id linkage
 - `pageSize?: number` — default 15, items shown per "page" in the dropdown
 
 **State:**
@@ -41,24 +41,46 @@ A self-contained inline component (~60 lines) inside the page file. No separate 
 6. Click item → set `value`, set `search` to item name, close dropdown
 7. Clear button (X icon) → reset value to null, clear search, close dropdown
 8. Click outside / Escape → close dropdown (no selection change)
-9. Keyboard: ArrowDown/Up navigate visible items, Enter selects, Escape closes
+
+**WAI-ARIA combobox pattern (REQUIRED):**
+The input must have:
+- `role="combobox"`
+- `aria-expanded={open}`
+- `aria-controls={`${inputId}-listbox`}`
+- `aria-autocomplete="list"`
+
+The dropdown list must have:
+- `id={`${inputId}-listbox`}`
+- `role="listbox"`
+- `aria-label={label}`
+
+Each option must have:
+- `role="option"`
+- `aria-selected={item.id === value}`
 
 **Rendering:**
 ```
-<div class="relative">
-  <input ... />  + clear X button if value is set
-  {open && (
-    <div class="absolute z-50 w-full max-h-[15rem] overflow-y-auto rounded-lg border ... bg-bg shadow">
-      {pageItems.map(item => (
-        <button class="w-full text-left px-3 py-2 text-sm hover:bg-surface-hover ...">
+<div ref={ref} class="relative">
+  <label htmlFor={inputId}>{label}</label>
+  <div class="relative">
+    <input
+      id={inputId}
+      role="combobox"
+      aria-expanded={open}
+      aria-controls={`${inputId}-listbox`}
+      aria-autocomplete="list"
+      placeholder="Search or type name…"
+    />
+    {value && <button aria-label="Clear selection">X</button>}
+  </div>
+  {open && filtered.length > 0 && (
+    <div id={`${inputId}-listbox`} role="listbox" aria-label={label}>
+      {visible.map(item => (
+        <button role="option" aria-selected={item.id === value}>
           {item.name}
         </button>
       ))}
-      {hasMore && (
-        <button onClick={() => setOffset(prev => prev + pageSize)} class="w-full px-3 py-2 text-xs text-muted ...">
-          Load more…
-        </button>
-      )}
+      {hasMore && <button>Load more…</button>}
     </div>
   )}
 </div>
@@ -74,10 +96,11 @@ A self-contained inline component (~60 lines) inside the page file. No separate 
 Replace the `<select>` or `<datalist>` member field with:
 ```tsx
 <SearchableSelect
-  items={members}
+  items={members.map(m => ({ id: m.id, name: m.name }))}
   value={memberId}
   onChange={setMemberId}
   label="Member"
+  inputId="giving-member"
 />
 ```
 
@@ -99,3 +122,4 @@ When a user asks for a specific UX pattern for non-technical users, build it. Po
 - No virtualized list (react-window) — max ~200 items in the church portal, slice+scroll handles it fine
 - No debounce on the search — it's a local filter on an already-loaded array, not an API call
 - No multi-select — every current use case is single-select
+- No `placeholder` prop — hardcode "Search or type name…" inline; one caller, no variation

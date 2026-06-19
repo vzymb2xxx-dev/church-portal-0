@@ -20,12 +20,12 @@ const TYPE_LABELS: Record<GivingRecord['type'], string> = {
 
 const PAGE_SIZE = 15
 
-function SearchableSelect({ items, value, onChange, label, placeholder }: {
+function SearchableSelect({ items, value, onChange, label, inputId }: {
   items: Array<{ id: number; name: string }>
   value: number | null
   onChange: (id: number | null) => void
   label: string
-  placeholder?: string
+  inputId: string
 }) {
   const [search, setSearch] = useState('')
   const [offset, setOffset] = useState(0)
@@ -64,14 +64,19 @@ function SearchableSelect({ items, value, onChange, label, placeholder }: {
 
   return (
     <div ref={ref} className="relative">
-      <label className="mb-1 block text-sm font-medium text-ink">{label}</label>
+      <label htmlFor={inputId} className="mb-1 block text-sm font-medium text-ink">{label}</label>
       <div className="relative">
         <input
+          id={inputId}
           type="text"
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={`${inputId}-listbox`}
+          aria-autocomplete="list"
           value={selected && !open ? selected.name : search}
           onChange={e => { setSearch(e.target.value); setOpen(true); onChange(items.find(m => m.name === e.target.value)?.id ?? null) }}
           onFocus={() => setOpen(true)}
-          placeholder={placeholder ?? 'Search or type name…'}
+          placeholder="Search or type name…"
           className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring"
         />
         {value && (
@@ -81,13 +86,15 @@ function SearchableSelect({ items, value, onChange, label, placeholder }: {
         )}
       </div>
       {open && filtered.length > 0 && (
-        <div className="absolute z-50 mt-1 w-full max-h-[15rem] overflow-y-auto rounded-lg border border-input-border bg-bg shadow-lg">
+        <div id={`${inputId}-listbox`} role="listbox" aria-label={label} className="absolute z-50 mt-1 w-full max-h-[15rem] overflow-y-auto rounded-lg border border-input-border bg-bg shadow-lg">
           {visible.map(item => (
             <button
               key={item.id}
               type="button"
+              role="option"
+              aria-selected={item.id === value}
               onClick={() => pick(item.id)}
-              className={`w-full text-left px-3 py-2 text-sm hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${item.id === value ? 'bg-primary-light text-primary-text font-medium' : 'text-ink'}`}
+              className={`w-full text-left px-3 py-2.5 text-sm hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${item.id === value ? 'bg-primary-light text-primary-text font-medium' : 'text-ink'}`}
             >
               {item.name}
             </button>
@@ -96,7 +103,7 @@ function SearchableSelect({ items, value, onChange, label, placeholder }: {
             <button
               type="button"
               onClick={() => setOffset(prev => prev + PAGE_SIZE)}
-              className="w-full px-3 py-2 text-xs text-muted hover:text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
+              className="w-full px-3 py-2.5 text-xs text-muted hover:text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
             >
               Load more…
             </button>
@@ -152,20 +159,20 @@ function GivingForm({ record, members, onSave, onCancel, saving, onDirtyChange }
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="giving-tithe" className="mb-1 block text-sm font-medium text-ink">Tithe</label>
-          <input id="giving-tithe" type="number" step="0.01" min="0" placeholder="0.00" value={titheAmount} onChange={(e) => setTitheAmount(e.target.value)} className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
+          <input id="giving-tithe" type="number" step="0.01" min="0" placeholder="0.00" value={titheAmount} onChange={(e) => setTitheAmount(e.target.value)} aria-describedby={fieldErrors.tithe_amount ? 'giving-tithe-error' : undefined} className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
           <FieldError message={fieldErrors.tithe_amount} id="giving-tithe-error" />
         </div>
         <div>
           <label htmlFor="giving-offering" className="mb-1 block text-sm font-medium text-ink">Offering</label>
-          <input id="giving-offering" type="number" step="0.01" min="0" placeholder="0.00" value={offeringAmount} onChange={(e) => setOfferingAmount(e.target.value)} className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
+          <input id="giving-offering" type="number" step="0.01" min="0" placeholder="0.00" value={offeringAmount} onChange={(e) => setOfferingAmount(e.target.value)} aria-describedby={fieldErrors.offering_amount ? 'giving-offering-error' : undefined} className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
           <FieldError message={fieldErrors.offering_amount} id="giving-offering-error" />
         </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <SearchableSelect items={members.map(m => ({ id: m.id, name: m.name }))} value={memberId} onChange={setMemberId} label="Member" />
+        <SearchableSelect items={members.map(m => ({ id: m.id, name: m.name }))} value={memberId} onChange={setMemberId} label="Member" inputId="giving-member" />
         <div>
           <label htmlFor="giving-date" className="mb-1 block text-sm font-medium text-ink">Date</label>
-          <input id="giving-date" type="date" value={givenAt} onChange={(e) => setGivenAt(e.target.value)} className={`w-full rounded-lg border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring ${fieldErrors.given_at ? 'border-error' : 'border-input-border'}`} required />
+          <input id="giving-date" type="date" value={givenAt} onChange={(e) => setGivenAt(e.target.value)} aria-describedby={fieldErrors.given_at ? 'giving-date-error' : undefined} className={`w-full rounded-lg border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring ${fieldErrors.given_at ? 'border-error' : 'border-input-border'}`} required />
           <FieldError message={fieldErrors.given_at} id="giving-date-error" />
         </div>
       </div>
@@ -283,7 +290,7 @@ export function GivingPage() {
           <Search size={16} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
           <input id="giving-search" type="search" placeholder="Search by member name…" value={search} onChange={(e) => setSearch(e.target.value)} className="w-full rounded-lg border border-input-border bg-bg pl-9 pr-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
         </div>
-        <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} aria-label="Filter by type" className="rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring">
+        <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} aria-label="Filter by type" className="rounded-lg border border-input-border bg-bg px-3 py-2.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring">
           <option value="">All types</option>
           <option value="tithe">Tithe</option>
           <option value="offering">Offering</option>
@@ -302,38 +309,62 @@ export function GivingPage() {
         <EmptyState title="No giving records yet" description="Start tracking tithes and offerings to monitor church stewardship." actionLabel="Add Record" onAction={() => { setEditing(null); setShowForm(true) }} />
       ) : records.length === 0 ? (
         <div className="rounded-xl border border-surface-border bg-bg p-8 shadow-card text-center">
-          <h3 className="text-sm font-semibold text-ink">No records match your search</h3>
+          <h2 className="text-sm font-semibold text-ink">No records match your search</h2>
           <p className="mt-1 text-sm text-muted">Try a different search or clear filters.</p>
           <button onClick={() => { setSearch(''); setTypeFilter('') }} className="mt-4 rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">Clear all</button>
         </div>
       ) : (
-        <div className="rounded-xl border border-surface-border bg-bg shadow-card overflow-hidden">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-surface-divider text-muted">
-                <th className="px-4 py-3 text-left font-medium">Date</th>
-                <th className="px-4 py-3 text-left font-medium">Type</th>
-                <th className="px-4 py-3 text-left font-medium">Member</th>
-                <th className="px-4 py-3 text-right font-medium">Amount</th>
-                <th className="px-4 py-3 text-right font-medium">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-surface-divider">
-              {records.map((r) => (
-                <tr key={r.id}>
-                  <td className="px-4 py-3 text-ink">{r.given_at}</td>
-                  <td className="px-4 py-3"><span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${r.type === 'tithe' ? 'bg-primary-light text-primary-text' : 'bg-accent-light text-accent-text'}`}>{TYPE_LABELS[r.type]}</span></td>
-                  <td className="px-4 py-3 min-w-0">{r.member?.name ?? <span className="text-muted italic">Anonymous</span>}</td>
-                  <td className="px-4 py-3 text-right font-medium text-ink">{Number(r.amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
-                  <td className="px-4 py-3 text-right space-x-2">
+        <>
+          {/* Mobile card list */}
+          <div className="space-y-3 sm:hidden">
+            {records.map((r) => (
+              <div key={r.id} className="rounded-xl border border-surface-border bg-bg p-4 shadow-card">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-ink">{r.member?.name ?? <span className="text-muted italic">Anonymous</span>}</p>
+                    <p className="text-xs text-muted">{r.given_at}</p>
+                  </div>
+                  <div className="flex gap-1 shrink-0">
                     <button onClick={() => { setEditing(r); setShowForm(true) }} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Pencil size={14} strokeWidth={1.5} />Edit</button>
                     <button onClick={() => handleDelete(r.id)} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
-                  </td>
+                  </div>
+                </div>
+                <div className="mt-2 flex items-center gap-2">
+                  <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${r.type === 'tithe' ? 'bg-primary-light text-primary-text' : 'bg-accent-light text-accent-text'}`}>{TYPE_LABELS[r.type]}</span>
+                  <span className="text-sm font-semibold text-ink">{Number(r.amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+          {/* Desktop table */}
+          <div className="hidden sm:block overflow-x-auto rounded-xl border border-surface-border bg-bg shadow-card">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-surface-divider text-muted">
+                  <th scope="col" className="px-4 py-3 text-left font-medium">Date</th>
+                  <th scope="col" className="px-4 py-3 text-left font-medium">Type</th>
+                  <th scope="col" className="px-4 py-3 text-left font-medium">Member</th>
+                  <th scope="col" className="px-4 py-3 text-right font-medium">Amount</th>
+                  <th scope="col" className="px-4 py-3 text-right font-medium">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-surface-divider">
+                {records.map((r) => (
+                  <tr key={r.id}>
+                    <td className="px-4 py-3 text-ink">{r.given_at}</td>
+                    <td className="px-4 py-3"><span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${r.type === 'tithe' ? 'bg-primary-light text-primary-text' : 'bg-accent-light text-accent-text'}`}>{TYPE_LABELS[r.type]}</span></td>
+                    <td className="px-4 py-3 min-w-0">{r.member?.name ?? <span className="text-muted italic">Anonymous</span>}</td>
+                    <td className="px-4 py-3 text-right font-medium text-ink">{Number(r.amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
+                    <td className="px-4 py-3 text-right space-x-2">
+                      <button onClick={() => { setEditing(r); setShowForm(true) }} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Pencil size={14} strokeWidth={1.5} />Edit</button>
+                      <button onClick={() => handleDelete(r.id)} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </div>
   )
