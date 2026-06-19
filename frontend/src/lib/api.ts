@@ -203,16 +203,16 @@ export async function deleteGroup(token: string, id: number): Promise<void> {
 
 export const TOKEN_KEY = 'church_portal_token'
 
-export const STATUSES: Record<Member['status'], { label: string; bg: string; text: string }> = {
-  visitor:  { label: 'Visitor',  bg: 'bg-status-1',  text: 'text-status-1-text' },
-  attendee: { label: 'Attendee', bg: 'bg-status-2',  text: 'text-status-2-text' },
-  member:   { label: 'Member',   bg: 'bg-status-3',  text: 'text-status-3-text' },
+export const STATUSES: Record<Member['status'], { label: string; bg: string; text: string; fill: string }> = {
+  visitor:  { label: 'Visitor',  bg: 'bg-status-1',  text: 'text-status-1-text', fill: 'bg-status-1-text' },
+  attendee: { label: 'Attendee', bg: 'bg-status-2',  text: 'text-status-2-text', fill: 'bg-status-2-text' },
+  member:   { label: 'Member',   bg: 'bg-status-3',  text: 'text-status-3-text', fill: 'bg-status-3-text' },
 }
 
-export const GROWTH_STAGES: Record<Member['growth_stage'], { label: string; bg: string; text: string }> = {
-  new:           { label: 'New',           bg: 'bg-growth-1', text: 'text-growth-1-text' },
-  connected:     { label: 'Connected',     bg: 'bg-growth-2', text: 'text-growth-2-text' },
-  growing:       { label: 'Growing',       bg: 'bg-growth-3', text: 'text-growth-3-text' },
-  serving:       { label: 'Serving',       bg: 'bg-growth-4', text: 'text-growth-4-text' },
-  leader_ready:  { label: 'Leader-ready',  bg: 'bg-growth-5', text: 'text-growth-5-text' },
+export const GROWTH_STAGES: Record<Member['growth_stage'], { label: string; bg: string; text: string; fill: string }> = {
+  new:           { label: 'New',           bg: 'bg-growth-1', text: 'text-growth-1-text', fill: 'bg-growth-1-text' },
+  connected:     { label: 'Connected',     bg: 'bg-growth-2', text: 'text-growth-2-text', fill: 'bg-growth-2-text' },
+  growing:       { label: 'Growing',       bg: 'bg-growth-3', text: 'text-growth-3-text', fill: 'bg-growth-3-text' },
+  serving:       { label: 'Serving',       bg: 'bg-growth-4', text: 'text-growth-4-text', fill: 'bg-growth-4-text' },
+  leader_ready:  { label: 'Leader-ready',  bg: 'bg-growth-5', text: 'text-growth-5-text', fill: 'bg-growth-5-text' },
 }

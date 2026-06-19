@@ -1,43 +1,32 @@
-import { Doughnut, Bar } from 'react-chartjs-2'
+import { useMemo, type ReactNode } from 'react'
 import {
   Chart as ChartJS,
-  ArcElement,
   BarElement,
   CategoryScale,
   LinearScale,
   Tooltip,
-  Legend,
 } from 'chart.js'
+import { Bar } from 'react-chartjs-2'
 import { STATUSES, GROWTH_STAGES } from './api'
 
-ChartJS.register(ArcElement, BarElement, CategoryScale, LinearScale, Tooltip, Legend)
+ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip)
 
-const STATUS_LABELS = Object.entries(STATUSES).map(([, { label }]) => label)
-const GROWTH_LABELS = Object.entries(GROWTH_STAGES).map(([, { label }]) => label)
+const STATUS_KEYS = Object.keys(STATUSES) as (keyof typeof STATUSES)[]
+const GROWTH_KEYS = Object.keys(GROWTH_STAGES) as (keyof typeof GROWTH_STAGES)[]
+const STATUS_LABELS = STATUS_KEYS.map((k) => STATUSES[k].label)
+const GROWTH_LABELS = GROWTH_KEYS.map((k) => GROWTH_STAGES[k].label)
 
-/* ── Resolve CSS custom property (OKLCH) to computed rgb() string ──
-   getComputedStyle().getPropertyValue() on custom properties returns
-   the raw OKLCH string — Chart.js can't parse that. By applying the
-   var() to a real CSS property (color) on a temp element, the browser
-   computes it to an rgb() value that Chart.js accepts.
-*/
+let colorProbe: HTMLDivElement | null = null
+
 function resolveCSSColor(varName: string): string {
-  const el = document.createElement('div')
-  el.style.color = `var(${varName})`
-  el.style.display = 'none'
-  document.body.appendChild(el)
-  const computed = getComputedStyle(el).color
-  document.body.removeChild(el)
-  return computed
-}
-
-/* ── Badge bg colors resolved from OKLCH tokens (theme-aware) ── */
-function statusColors() {
-  return Object.keys(STATUSES).map((_k, i) => resolveCSSColor(`--color-status-${i + 1}-bg`))
-}
-
-function growthColors() {
-  return Object.keys(GROWTH_STAGES).map((_k, i) => resolveCSSColor(`--color-growth-${i + 1}-bg`))
+  if (typeof document === 'undefined') return ''
+  if (!colorProbe) {
+    colorProbe = document.createElement('div')
+    colorProbe.style.display = 'none'
+    document.body.appendChild(colorProbe)
+  }
+  colorProbe.style.color = `var(${varName})`
+  return getComputedStyle(colorProbe).color
 }
 
 function themeColors() {
@@ -50,84 +39,151 @@ function themeColors() {
   }
 }
 
-/* ── Shared donut options ── */
-function donutOptions(tc: ReturnType<typeof themeColors>) {
-  return {
-    responsive: true,
-    maintainAspectRatio: true,
-    cutout: '65%',
-    plugins: {
-      legend: {
-        position: 'bottom' as const,
-        labels: {
-          boxWidth: 12,
-          boxHeight: 12,
-          borderRadius: 3,
-          useBorderRadius: true,
-          padding: 12,
-          font: { size: 12, family: 'inherit' },
-          color: tc.muted,
-        },
-      },
-      tooltip: {
-        backgroundColor: tc.bg,
-        titleColor: tc.ink,
-        bodyColor: tc.ink,
-        borderColor: tc.border,
-        borderWidth: 1,
-        cornerRadius: 8,
-        padding: 8,
-        bodyFont: { size: 12, family: 'inherit' },
-      },
-    },
-  }
+function useChartTheme() {
+  const themeAttr = typeof document !== 'undefined'
+    ? document.documentElement.getAttribute('data-theme') ?? 'system'
+    : 'system'
+
+  return useMemo(
+    () => ({
+      theme: themeColors(),
+      growthBar: resolveCSSColor('--color-growth-3-bg'),
+    }),
+    [themeAttr],
+  )
 }
 
-/* ── Status Donut ── */
-export function StatusDonut({ counts }: { counts: Record<string, number> }) {
-  const tc = themeColors()
-  const data = {
-    labels: STATUS_LABELS,
-    datasets: [{
-      data: Object.keys(STATUSES).map((k) => counts[k] ?? 0),
-      backgroundColor: statusColors(),
-      borderWidth: 0,
-      borderRadius: 4,
-    }],
-  }
-  return <Doughnut data={data} options={donutOptions(tc)} />
+function formatMonthKey(key: string): string {
+  const [y, mo] = key.split('-')
+  return new Date(Number(y), Number(mo) - 1, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
 }
 
-/* ── Growth Donut ── */
-export function GrowthDonut({ counts }: { counts: Record<string, number> }) {
-  const tc = themeColors()
-  const data = {
-    labels: GROWTH_LABELS,
-    datasets: [{
-      data: Object.keys(GROWTH_STAGES).map((k) => counts[k] ?? 0),
-      backgroundColor: growthColors(),
-      borderWidth: 0,
-      borderRadius: 4,
-    }],
-  }
-  return <Doughnut data={data} options={donutOptions(tc)} />
+function ChartFigure({ caption, labelledBy, children, table }: {
+  caption: string
+  labelledBy?: string
+  children: ReactNode
+  table: ReactNode
+}) {
+  return (
+    <figure aria-labelledby={labelledBy} aria-label={labelledBy ? undefined : caption}>
+      <div>{children}</div>
+      <figcaption className="sr-only">{caption}</figcaption>
+      {table}
+    </figure>
+  )
+}
+
+function CountTable({ caption, rows }: { caption: string; rows: { label: string; count: number }[] }) {
+  return (
+    <table className="sr-only">
+      <caption>{caption}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Category</th>
+          <th scope="col">Count</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row.label}>
+            <td>{row.label}</td>
+            <td>{row.count}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
+/* ── Shared bar list component ── */
+function BarList({ items, labelledBy }: {
+  items: { label: string; count: number; bgVar: string; textVar: string }[]
+  labelledBy?: string
+}) {
+  const max = Math.max(...items.map((i) => i.count), 1)
+  const rows = items.map((i) => ({ label: i.label, count: i.count }))
+  const summary = rows.map((r) => `${r.label}: ${r.count}`).join(', ')
+
+  return (
+    <ChartFigure
+      caption={`${labelledBy ? 'Breakdown' : 'Distribution'}. ${summary}.`}
+      labelledBy={labelledBy}
+      table={<CountTable caption={labelledBy ?? 'Distribution'} rows={rows} />}
+    >
+      <ul className="space-y-2.5" role="list" aria-label={labelledBy}>
+        {items.map((item) => (
+          <li key={item.label} className="flex items-center gap-3">
+            <span
+              className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${item.bgVar} ${item.textVar}`}
+            >
+              {item.label}
+            </span>
+            <div className="flex-1 min-w-[4rem]">
+              <div
+                className={`rounded h-2 ${item.bgVar}`}
+                style={{ width: `${Math.max((item.count / max) * 100, 2)}%` }}
+                role="meter"
+                aria-valuenow={item.count}
+                aria-valuemin={0}
+                aria-valuemax={max}
+                aria-label={`${item.label}: ${item.count}`}
+              />
+            </div>
+            <span className="shrink-0 text-sm font-semibold text-ink tabular-nums w-8 text-right">{item.count}</span>
+          </li>
+        ))}
+      </ul>
+    </ChartFigure>
+  )
+}
+
+/* ── Status Breakdown ── */
+export function StatusBreakdown({ counts, labelledBy }: { counts: Record<string, number>; labelledBy?: string }) {
+  const items = STATUS_KEYS.map((k, i) => ({
+    label: STATUS_LABELS[i],
+    count: counts[k] ?? 0,
+    bgVar: STATUSES[k].bg,
+    textVar: STATUSES[k].text,
+  }))
+
+  return <BarList items={items} labelledBy={labelledBy} />
+}
+
+/* ── Growth Breakdown ── */
+export function GrowthBreakdown({ counts, labelledBy }: { counts: Record<string, number>; labelledBy?: string }) {
+  const items = GROWTH_KEYS.map((k, i) => ({
+    label: GROWTH_LABELS[i],
+    count: counts[k] ?? 0,
+    bgVar: GROWTH_STAGES[k].bg,
+    textVar: GROWTH_STAGES[k].text,
+  }))
+
+  return <BarList items={items} labelledBy={labelledBy} />
 }
 
 /* ── Monthly Transitions Bar Chart ── */
-export function TransitionsChart({ monthly }: { monthly: Record<string, number> }) {
-  const tc = themeColors()
+export function TransitionsChart({ monthly, labelledBy }: { monthly: Record<string, number>; labelledBy?: string }) {
+  const { theme: tc, growthBar } = useChartTheme()
   const months = Object.keys(monthly)
   const labels = months.map((m) => {
     const [y, mo] = m.split('-')
     return new Date(Number(y), Number(mo) - 1, 1).toLocaleDateString(undefined, { month: 'short' })
   })
+  const rows = months.map((m) => ({
+    label: formatMonthKey(m),
+    count: monthly[m] ?? 0,
+  }))
+  const total = rows.reduce((sum, r) => sum + r.count, 0)
+  const summary = rows.length === 0
+    ? 'No stage transitions recorded.'
+    : `${total} total stage transition${total === 1 ? '' : 's'}. ${rows.map((r) => `${r.label}: ${r.count}`).join(', ')}.`
 
   const data = {
     labels,
     datasets: [{
       label: 'Stage transitions',
       data: Object.values(monthly),
-      backgroundColor: resolveCSSColor('--color-growth-3-bg'),
+      backgroundColor: growthBar,
       borderWidth: 0,
       borderRadius: 6,
       barPercentage: 0.7,
@@ -165,5 +221,13 @@ export function TransitionsChart({ monthly }: { monthly: Record<string, number> 
     },
   }
 
-  return <Bar data={data} options={options} />
+  return (
+    <ChartFigure
+      caption={`Growth activity by month. ${summary}`}
+      labelledBy={labelledBy}
+      table={<CountTable caption="Stage transitions by month" rows={rows} />}
+    >
+      <Bar data={data} options={options} />
+    </ChartFigure>
+  )
 }

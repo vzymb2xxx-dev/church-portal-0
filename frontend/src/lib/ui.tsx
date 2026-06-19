@@ -1,6 +1,69 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { AlertCircle, X, Trash2, Sun, Moon, Monitor, ArrowUpRight, Pencil, CheckCircle, Undo2 } from 'lucide-react'
+import { AlertCircle, X, Trash2, Sun, Moon, Monitor, ArrowUpRight, Pencil, CheckCircle, Undo2, ChevronRight } from 'lucide-react'
 import { GROWTH_STAGES, STATUSES, type GrowthLog, type Member } from './api'
+
+const GROWTH_KEYS = Object.keys(GROWTH_STAGES) as Member['growth_stage'][]
+
+/* ─── Growth Path Popover ─── */
+export function GrowthPathPopover({ currentStage }: { currentStage: Member['growth_stage'] }) {
+  const [open, setOpen] = useState(false)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') { setOpen(false); triggerRef.current?.focus() }
+    }
+    function handleOutside(e: MouseEvent) {
+      if (panelRef.current && !panelRef.current.contains(e.target as Node) && triggerRef.current && !triggerRef.current.contains(e.target as Node)) {
+        setOpen(false)
+      }
+    }
+    document.addEventListener('keydown', handleKeyDown)
+    document.addEventListener('mousedown', handleOutside)
+    return () => { document.removeEventListener('keydown', handleKeyDown); document.removeEventListener('mousedown', handleOutside) }
+  }, [open])
+
+  return (
+    <span className="relative inline-flex" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+      <button
+        ref={triggerRef}
+        onClick={() => setOpen((prev) => !prev)}
+        className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${GROWTH_STAGES[currentStage].bg} ${GROWTH_STAGES[currentStage].text}`}
+        aria-expanded={open}
+        aria-haspopup="true"
+        aria-label={`${GROWTH_STAGES[currentStage].label} — view growth path`}
+      >
+        {GROWTH_STAGES[currentStage].label}
+      </button>
+      {open && (
+        <div
+          ref={panelRef}
+          role="tooltip"
+          className="absolute left-1/2 -translate-x-1/2 top-full mt-2 z-50 rounded-xl border border-surface-border bg-bg px-4 py-3 shadow-card w-auto"
+        >
+          <p className="text-xs font-semibold text-ink mb-2">Growth path</p>
+          <ol className="flex items-center gap-1">
+            {GROWTH_KEYS.map((key, i) => (
+              <li key={key} className="flex items-center gap-1">
+                <span
+                  className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ${key === currentStage ? `${GROWTH_STAGES[key].bg} ${GROWTH_STAGES[key].text} ring-2 ring-input-focus-ring` : 'bg-surface text-muted'}`}
+                  aria-current={key === currentStage ? 'step' : undefined}
+                >
+                  {GROWTH_STAGES[key].label}
+                </span>
+                {i < GROWTH_KEYS.length - 1 && (
+                  <ChevronRight size={12} strokeWidth={1.5} className="text-muted shrink-0" aria-hidden="true" />
+                )}
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+    </span>
+  )
+}
 
 /* ─── Skeleton ─── */
 export function Skeleton({ className }: { className?: string }) {
@@ -391,7 +454,7 @@ export function MemberDetailModal({ member, onClose, onEdit }: {
         {/* Notes */}
         {member.notes && (
           <div className="mt-4 pt-4 border-t border-surface-divider">
-            <h3 className="mb-1 text-xs font-semibold text-muted uppercase tracking-wide">Notes</h3>
+            <h3 className="mb-1 text-sm font-semibold text-ink">Notes</h3>
             <p className="text-sm text-ink whitespace-pre-wrap">{member.notes}</p>
           </div>
         )}
@@ -399,7 +462,7 @@ export function MemberDetailModal({ member, onClose, onEdit }: {
         {/* Growth History */}
         {member.growth_logs && member.growth_logs.length > 0 && (
           <div className="mt-4 pt-4 border-t border-surface-divider">
-            <h3 className="mb-3 text-xs font-semibold text-muted uppercase tracking-wide">Growth History</h3>
+            <h3 className="mb-3 text-sm font-semibold text-ink">Growth History</h3>
             <GrowthHistory logs={member.growth_logs} />
           </div>
         )}
@@ -476,7 +539,7 @@ export function FormModal({ title, onClose, dirty, children }: {
           <p className="text-sm text-ink">You have unsaved changes. Discard them?</p>
           <div className="mt-3 flex justify-end gap-2">
             <button onClick={() => setShowDiscard(false)} className="rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">Keep editing</button>
-            <button onClick={forceClose} className="rounded-lg bg-error px-4 py-2 text-sm font-medium text-bg hover:bg-error/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">Discard</button>
+            <button onClick={forceClose} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">Discard changes</button>
           </div>
         </div>
       )}

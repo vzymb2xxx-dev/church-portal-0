@@ -40,7 +40,7 @@ function LoginPage({ onLogin }: { onLogin: (token: string, user: User) => void }
         <div className="mb-8 text-center">
           <p className="text-base font-semibold text-primary">Church Portal</p>
           <h1 className="mt-2 text-2xl font-semibold text-ink">Sign in</h1>
-          <p className="mt-1 text-sm text-muted">Manage members and small groups</p>
+          <p className="mt-1 text-sm text-muted">Welcome back — manage your church community here</p>
         </div>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>

@@ -10,9 +10,8 @@ import {
   type GroupPayload,
   type Member,
   STATUSES,
-  GROWTH_STAGES,
 } from '../lib/api'
-import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, GroupCardSkeleton, EmptyState, FormModal } from '../lib/ui'
+import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, GroupCardSkeleton, EmptyState, FormModal, GrowthPathPopover } from '../lib/ui'
 import { Plus, Pencil, Trash2, Search, ChevronDown, ChevronUp } from 'lucide-react'
 
 function GroupForm({ group, members, onSave, onCancel, saving, onDirtyChange }: {
@@ -169,8 +168,9 @@ export function GroupsPage() {
 
       <div className="flex flex-wrap gap-2">
         <div className="min-w-[10rem] flex-1 relative">
-          <Search size={16} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-          <input type="text" placeholder="Search by group name…" value={search} onChange={(e) => setSearch(e.target.value)} className="w-full rounded-lg border border-input-border bg-bg pl-9 pr-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
+          <label htmlFor="groups-search" className="sr-only">Search groups</label>
+          <Search size={16} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
+          <input id="groups-search" type="search" placeholder="Search by group name…" value={search} onChange={(e) => setSearch(e.target.value)} className="w-full rounded-lg border border-input-border bg-bg pl-9 pr-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
         </div>
       </div>
 
@@ -229,7 +229,7 @@ export function GroupsPage() {
                             <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUSES[m.status].bg} ${STATUSES[m.status].text}`}>{STATUSES[m.status].label}</span>
                           </td>
                           <td className="py-2">
-                            <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${GROWTH_STAGES[m.growth_stage].bg} ${GROWTH_STAGES[m.growth_stage].text}`}>{GROWTH_STAGES[m.growth_stage].label}</span>
+                            <GrowthPathPopover currentStage={m.growth_stage} />
                           </td>
                         </tr>
                       ))}

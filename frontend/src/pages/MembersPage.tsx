@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { useOutletContext } from 'react-router-dom'
+import { useOutletContext, useLocation, useNavigate } from 'react-router-dom'
 import {
   fetchMembers,
   fetchMember,
@@ -13,8 +13,8 @@ import {
   STATUSES,
   GROWTH_STAGES,
 } from '../lib/api'
-import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, GrowthHistory, MemberDetailModal, FormModal } from '../lib/ui'
-import { Plus, Pencil, Trash2, Search, ArrowUpDown, Loader2 } from 'lucide-react'
+import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, GrowthHistory, MemberDetailModal, FormModal, GrowthPathPopover } from '../lib/ui'
+import { Plus, Pencil, Trash2, Search, ArrowUpDown, Loader2, X } from 'lucide-react'
 
 type SortKey = 'name' | 'status' | 'growth_stage' | 'group'
 type SortDir = 'asc' | 'desc'
@@ -106,7 +106,8 @@ function MemberForm({ member, groups, onSave, onCancel, saving, onDirtyChange }:
       </div>
       {stageChanged && (
         <div>
-          <label htmlFor="member-stage-note" className="mb-1 block text-sm font-medium text-primary-text">Why this stage change?</label>
+          <label htmlFor="member-stage-note" className="mb-1 block text-sm font-medium text-primary-text">What changed in their journey?</label>
+          <p className="text-xs text-muted mb-1.5">You moved this person from {GROWTH_STAGES[member!.growth_stage].label} to {GROWTH_STAGES[form.growth_stage].label}. A brief note helps others understand the change.</p>
           <textarea id="member-stage-note" value={form.growth_stage_note ?? ''} onChange={(e) => setForm({ ...form, growth_stage_note: e.target.value || null })} rows={2} placeholder="e.g. Completed foundation class, stepped into leadership…" className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
         </div>
       )}
@@ -124,6 +125,8 @@ function MemberForm({ member, groups, onSave, onCancel, saving, onDirtyChange }:
 
 export function MembersPage() {
   const { token } = useOutletContext<{ token: string }>()
+  const location = useLocation()
+  const navigate = useNavigate()
   const [members, setMembers] = useState<Member[]>([])
   const [groups, setGroups] = useState<Group[]>([])
   const [search, setSearch] = useState('')
@@ -169,6 +172,35 @@ export function MembersPage() {
     const timer = setTimeout(() => setDebouncedSearch(search), 300)
     return () => clearTimeout(timer)
   }, [search])
+
+  useEffect(() => {
+    const state = location.state as { openMemberId?: number; openForEdit?: boolean } | null
+    if (!state?.openMemberId) return
+
+    const memberId = state.openMemberId
+    const forEdit = state.openForEdit ?? false
+    navigate(location.pathname, { replace: true, state: null })
+
+    fetchMember(token, memberId)
+      .then((full) => {
+        if (forEdit) {
+          setEditing(full)
+          setFormDirty(false)
+          setShowForm(true)
+        } else {
+          setViewing(full)
+          setShowDetail(true)
+        }
+      })
+      .catch((err) => {
+        setError(err instanceof Error ? err.message : 'Failed to load member')
+      })
+  }, [location.state, location.pathname, navigate, token])
+
+  function sortAria(key: SortKey): 'none' | 'ascending' | 'descending' {
+    if (sortKey !== key) return 'none'
+    return sortDir === 'asc' ? 'ascending' : 'descending'
+  }
 
   function toggleSort(key: SortKey) {
     if (sortKey === key) {
@@ -283,18 +315,52 @@ export function MembersPage() {
 
       <div className="flex flex-wrap gap-2">
         <div className="min-w-[10rem] flex-1 relative">
-          <Search size={16} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-          <input type="text" placeholder="Search name, phone, email…" value={search} onChange={(e) => setSearch(e.target.value)} className="w-full rounded-lg border border-input-border bg-bg pl-9 pr-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
+          <label htmlFor="members-search" className="sr-only">Search members</label>
+          <Search size={16} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
+          <input id="members-search" type="search" placeholder="Search name, phone, email…" value={search} onChange={(e) => setSearch(e.target.value)} className={`w-full rounded-lg border bg-bg pl-9 pr-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring ${search ? 'border-primary' : 'border-input-border'}`} />
         </div>
-        <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className="rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring">
-          <option value="">All statuses</option>
-          {Object.entries(STATUSES).map(([k, { label }]) => <option key={k} value={k}>{label}</option>)}
-        </select>
-        <select value={filterStage} onChange={(e) => setFilterStage(e.target.value)} className="rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring">
-          <option value="">All stages</option>
-          {Object.entries(GROWTH_STAGES).map(([k, { label }]) => <option key={k} value={k}>{label}</option>)}
-        </select>
+        <div>
+          <label htmlFor="members-filter-status" className="sr-only">Filter by status</label>
+          <select id="members-filter-status" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className={`rounded-lg border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring ${filterStatus ? 'border-primary' : 'border-input-border'}`}>
+            <option value="">All statuses</option>
+            {Object.entries(STATUSES).map(([k, { label }]) => <option key={k} value={k}>{label}</option>)}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="members-filter-stage" className="sr-only">Filter by growth stage</label>
+          <select id="members-filter-stage" value={filterStage} onChange={(e) => setFilterStage(e.target.value)} className={`rounded-lg border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring ${filterStage ? 'border-primary' : 'border-input-border'}`}>
+            <option value="">All stages</option>
+            {Object.entries(GROWTH_STAGES).map(([k, { label }]) => <option key={k} value={k}>{label}</option>)}
+          </select>
+        </div>
       </div>
+
+      {(debouncedSearch || filterStatus || filterStage) && members.length > 0 && (
+        <div className="flex items-center gap-2 text-sm">
+          <span className="text-muted">{members.length} result{members.length === 1 ? '' : 's'}</span>
+          <div className="flex flex-wrap gap-1.5">
+            {debouncedSearch && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-primary-light px-2.5 py-0.5 text-xs font-medium text-primary-text">
+                Search: {debouncedSearch}
+                <button onClick={() => setSearch('')} className="hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded" aria-label="Clear search"><X size={12} strokeWidth={1.5} /></button>
+              </span>
+            )}
+            {filterStatus && (
+              <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUSES[filterStatus as Member['status']].bg} ${STATUSES[filterStatus as Member['status']].text}`}>
+                {STATUSES[filterStatus as Member['status']].label}
+                <button onClick={() => setFilterStatus('')} className="hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded" aria-label="Clear status filter"><X size={12} strokeWidth={1.5} /></button>
+              </span>
+            )}
+            {filterStage && (
+              <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${GROWTH_STAGES[filterStage as Member['growth_stage']].bg} ${GROWTH_STAGES[filterStage as Member['growth_stage']].text}`}>
+                {GROWTH_STAGES[filterStage as Member['growth_stage']].label}
+                <button onClick={() => setFilterStage('')} className="hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded" aria-label="Clear stage filter"><X size={12} strokeWidth={1.5} /></button>
+              </span>
+            )}
+          </div>
+          <button onClick={clearFilters} className="text-xs text-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded underline">Clear all</button>
+        </div>
+      )}
 
       {showForm && (
         <FormModal title={editing ? 'Edit Member' : 'New Member'} onClose={() => { setShowForm(false); setEditing(null); setFormDirty(false) }} dirty={formDirty}>
@@ -327,7 +393,7 @@ export function MembersPage() {
             <div key={m.id} className={`rounded-xl border border-surface-border bg-bg p-4 shadow-card ${loadingId === m.id ? 'opacity-60' : ''}`}>
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <button onClick={() => startViewing(m)} disabled={loadingId === m.id} className="text-sm font-semibold text-ink truncate hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded disabled:opacity-60">{m.name}</button>
+                  <button onClick={() => startViewing(m)} disabled={loadingId === m.id} className="text-sm font-medium text-primary-text truncate hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded disabled:opacity-60">{m.name}</button>
                   <p className="text-xs text-muted">{m.phone}</p>
                 </div>
                 <div className="flex gap-1 shrink-0">
@@ -339,7 +405,7 @@ export function MembersPage() {
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUSES[m.status].bg} ${STATUSES[m.status].text}`}>{STATUSES[m.status].label}</span>
-                <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${GROWTH_STAGES[m.growth_stage].bg} ${GROWTH_STAGES[m.growth_stage].text}`}>{GROWTH_STAGES[m.growth_stage].label}</span>
+                <GrowthPathPopover currentStage={m.growth_stage} />
                 <span className="text-xs text-muted">{m.group?.name ?? '—'}</span>
               </div>
               {m.latest_growth_log && (
@@ -360,24 +426,24 @@ export function MembersPage() {
           <table className="w-full text-sm">
             <thead className="border-b border-surface-divider bg-surface">
               <tr>
-                <th className="px-4 py-3 text-left font-medium text-muted"><button onClick={() => toggleSort('name')} className="inline-flex items-center gap-1 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded">Name <ArrowUpDown size={12} strokeWidth={1.5} className={sortKey === 'name' ? 'text-primary' : 'text-muted'} /></button></th>
+                <th className="px-4 py-3 text-left font-medium text-muted" aria-sort={sortAria('name')}><button onClick={() => toggleSort('name')} className="inline-flex items-center gap-1 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded">Name <ArrowUpDown size={12} strokeWidth={1.5} className={sortKey === 'name' ? 'text-primary' : 'text-muted'} /></button></th>
                 <th className="px-4 py-3 text-left font-medium text-muted">Phone</th>
-                <th className="px-4 py-3 text-left font-medium text-muted"><button onClick={() => toggleSort('status')} className="inline-flex items-center gap-1 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded">Status <ArrowUpDown size={12} strokeWidth={1.5} className={sortKey === 'status' ? 'text-primary' : 'text-muted'} /></button></th>
-                <th className="px-4 py-3 text-left font-medium text-muted"><button onClick={() => toggleSort('growth_stage')} className="inline-flex items-center gap-1 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded">Stage <ArrowUpDown size={12} strokeWidth={1.5} className={sortKey === 'growth_stage' ? 'text-primary' : 'text-muted'} /></button></th>
-                <th className="px-4 py-3 text-left font-medium text-muted"><button onClick={() => toggleSort('group')} className="inline-flex items-center gap-1 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded">Group <ArrowUpDown size={12} strokeWidth={1.5} className={sortKey === 'group' ? 'text-primary' : 'text-muted'} /></button></th>
+                <th className="px-4 py-3 text-left font-medium text-muted" aria-sort={sortAria('status')}><button onClick={() => toggleSort('status')} className="inline-flex items-center gap-1 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded">Status <ArrowUpDown size={12} strokeWidth={1.5} className={sortKey === 'status' ? 'text-primary' : 'text-muted'} /></button></th>
+                <th className="px-4 py-3 text-left font-medium text-muted" aria-sort={sortAria('growth_stage')}><button onClick={() => toggleSort('growth_stage')} className="inline-flex items-center gap-1 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded">Stage <ArrowUpDown size={12} strokeWidth={1.5} className={sortKey === 'growth_stage' ? 'text-primary' : 'text-muted'} /></button></th>
+                <th className="px-4 py-3 text-left font-medium text-muted" aria-sort={sortAria('group')}><button onClick={() => toggleSort('group')} className="inline-flex items-center gap-1 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded">Group <ArrowUpDown size={12} strokeWidth={1.5} className={sortKey === 'group' ? 'text-primary' : 'text-muted'} /></button></th>
                 <th className="px-4 py-3 text-right font-medium text-muted">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-surface-divider">
               {sortedMembers.slice(0, showCount).map((m) => (
                 <tr key={m.id} className={`hover:bg-surface-hover ${loadingId === m.id ? 'opacity-60' : ''}`}>
-                  <td className="px-4 py-3 min-w-0 max-w-[200px]"><button onClick={() => startViewing(m)} disabled={loadingId === m.id} className="text-ink truncate hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded text-sm disabled:opacity-60">{m.name}</button></td>
+                  <td className="px-4 py-3 min-w-0 max-w-[200px]"><button onClick={() => startViewing(m)} disabled={loadingId === m.id} className="text-primary-text truncate hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded text-sm font-medium disabled:opacity-60">{m.name}</button></td>
                   <td className="px-4 py-3 text-muted">{m.phone}</td>
                   <td className="px-4 py-3">
                     <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUSES[m.status].bg} ${STATUSES[m.status].text}`}>{STATUSES[m.status].label}</span>
                   </td>
                   <td className="px-4 py-3">
-                    <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${GROWTH_STAGES[m.growth_stage].bg} ${GROWTH_STAGES[m.growth_stage].text}`}>{GROWTH_STAGES[m.growth_stage].label}</span>
+                    <GrowthPathPopover currentStage={m.growth_stage} />
                     {m.latest_growth_log && (
                       <div className="mt-1 flex items-center gap-1 text-xs text-muted">
                         {m.latest_growth_log.old_stage ? (
@@ -390,10 +456,10 @@ export function MembersPage() {
                   </td>
                   <td className="px-4 py-3 text-muted min-w-0 max-w-[150px] truncate">{m.group?.name ?? '—'}</td>
                   <td className="px-4 py-3 text-right space-x-2">
-                    <button onClick={() => startEditing(m)} disabled={loadingId === m.id} className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[28px] disabled:opacity-60">
+                    <button onClick={() => startEditing(m)} disabled={loadingId === m.id} className="inline-flex items-center gap-1 rounded px-3 py-1.5 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[32px] disabled:opacity-60">
                       {loadingId === m.id ? <Loader2 size={14} strokeWidth={1.5} className="animate-spin" /> : <Pencil size={14} strokeWidth={1.5} />}Edit
                     </button>
-                    <button onClick={() => handleDelete(m.id)} disabled={loadingId === m.id} className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[28px] disabled:opacity-60"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
+                    <button onClick={() => handleDelete(m.id)} disabled={loadingId === m.id} className="inline-flex items-center gap-1 rounded px-3 py-1.5 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[32px] disabled:opacity-60"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
                   </td>
                 </tr>
               ))}

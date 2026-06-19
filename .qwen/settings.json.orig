@@ -17,7 +17,13 @@
       "Bash(timeout *)",
       "Bash(type *)",
       "Bash(docker ps *)",
-      "Bash(docker restart *)"
+      "Bash(docker restart *)",
+      "Bash(set *)",
+      "Bash(netstat *)",
+      "computer_use__start_session",
+      "computer_use__list_windows",
+      "computer_use__get_window_state",
+      "Skill(impeccable)"
     ]
   },
   "$version": 4
