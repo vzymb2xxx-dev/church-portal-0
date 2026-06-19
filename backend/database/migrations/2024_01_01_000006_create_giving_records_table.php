@@ -1,0 +1,27 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('giving_records', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('member_id')->nullable()->constrained()->nullOnDelete();
+            $table->enum('type', ['tithe', 'offering']);
+            $table->decimal('amount', 12, 2);
+            $table->date('given_at');
+            $table->text('notes')->nullable();
+            $table->foreignId('recorded_by')->constrained('users')->cascadeOnDelete();
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('giving_records');
+    }
+};

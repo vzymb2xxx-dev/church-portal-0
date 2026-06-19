@@ -10,7 +10,8 @@ import {
 import { Dashboard } from './pages/Dashboard'
 import { MembersPage } from './pages/MembersPage'
 import { GroupsPage } from './pages/GroupsPage'
-import { LayoutDashboard, Users, LayoutGrid, LogOut, LogIn } from 'lucide-react'
+import { GivingPage } from './pages/GivingPage'
+import { LayoutDashboard, Users, LayoutGrid, HandCoins, LogOut, LogIn, Moon, Sun, Monitor } from 'lucide-react'
 import { useTheme, ThemeToggle } from './lib/ui'
 
 function LoginPage({ onLogin }: { onLogin: (token: string, user: User) => void }) {
@@ -64,16 +65,19 @@ function LoginPage({ onLogin }: { onLogin: (token: string, user: User) => void }
 
 function Shell({ user, token, onLogout }: { user: User; token: string; onLogout: () => void }) {
   const navItems = [
-    { path: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard size={18} strokeWidth={1.5} /> },
-    { path: '/members', label: 'Members', icon: <Users size={18} strokeWidth={1.5} /> },
-    { path: '/groups', label: 'Groups', icon: <LayoutGrid size={18} strokeWidth={1.5} /> },
+    { path: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard size={20} strokeWidth={1.5} /> },
+    { path: '/members', label: 'Members', icon: <Users size={20} strokeWidth={1.5} /> },
+    { path: '/groups', label: 'Groups', icon: <LayoutGrid size={20} strokeWidth={1.5} /> },
+    { path: '/giving', label: 'Giving', icon: <HandCoins size={20} strokeWidth={1.5} /> },
   ]
 
   const { theme, cycleTheme } = useTheme()
+  const themeIcon = theme === 'dark' ? <Moon size={16} strokeWidth={1.5} /> : theme === 'light' ? <Sun size={16} strokeWidth={1.5} /> : <Monitor size={16} strokeWidth={1.5} />
 
   return (
-    <div className="min-h-screen bg-surface">
-      <header className="border-b border-surface-border bg-bg">
+    <div className="min-h-screen bg-surface pb-16 md:pb-0">
+      {/* Desktop header */}
+      <header className="hidden md:block border-b border-surface-border bg-bg">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
           <div className="flex items-center gap-6">
             <NavLink to="/dashboard" className="text-base font-bold text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded-lg">
@@ -101,9 +105,35 @@ function Shell({ user, token, onLogout }: { user: User; token: string; onLogout:
           </div>
         </div>
       </header>
+
+      {/* Mobile top bar */}
+      <header className="md:hidden border-b border-surface-border bg-bg px-4 py-3 flex items-center justify-between">
+        <NavLink to="/dashboard" className="text-base font-bold text-primary">Church Portal</NavLink>
+        <div className="flex items-center gap-3">
+          <button type="button" onClick={cycleTheme} aria-label="Toggle theme" className="rounded-lg p-2 text-muted hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">{themeIcon}</button>
+          <button type="button" onClick={onLogout} aria-label="Log out" className="rounded-lg p-2 text-muted hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><LogOut size={20} strokeWidth={1.5} /></button>
+        </div>
+      </header>
+
       <main className="mx-auto max-w-6xl px-4 py-6">
         <Outlet context={{ token }} />
       </main>
+
+      {/* Mobile bottom tab bar */}
+      <nav className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-surface-border bg-bg flex justify-around py-1 safe-area-pb">
+        {navItems.map((item) => (
+          <NavLink
+            key={item.path}
+            to={item.path}
+            className={({ isActive }) =>
+              `flex flex-col items-center gap-0.5 px-3 py-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${isActive ? 'text-primary-text' : 'text-muted'}`
+            }
+          >
+            {item.icon}
+            {item.label}
+          </NavLink>
+        ))}
+      </nav>
     </div>
   )
 }
@@ -144,6 +174,7 @@ export default function App() {
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/members" element={<MembersPage />} />
           <Route path="/groups" element={<GroupsPage />} />
+          <Route path="/giving" element={<GivingPage />} />
         </Route>
       </Routes>
     </BrowserRouter>

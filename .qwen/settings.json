@@ -25,7 +25,11 @@
       "computer_use__get_window_state",
       "Skill(impeccable)",
       "computer_use__page",
-      "Bash(rm *)"
+      "Bash(rm *)",
+      "mcp__lean-ctx__ctx_tree",
+      "mcp__lean-ctx__ctx_search",
+      "mcp__lean-ctx__ctx_read",
+      "Skill(searchable-select-dropdown)"
     ]
   },
   "$version": 4

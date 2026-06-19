@@ -176,6 +176,11 @@ body {
   @apply m-0 min-h-screen bg-bg text-ink antialiased;
 }
 
+/* ponytail: safe-area-inset-bottom for iOS home indicator */
+.safe-area-pb {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
 /* ─── Toast animation ─── */
 @keyframes slideIn {
   from { transform: translateY(12px); opacity: 0; }

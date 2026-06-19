@@ -24,7 +24,13 @@ For each suspected finding, **grep for usage before declaring it dead**:
 | Category | How to verify |
 |----------|--------------|
 | **Unused model relationship** | Grep the relationship name across all controllers, seeders, and frontend code. If zero callers outside the model definition itself → `delete:` |
+| **Dead filter params in controllers** | Grep each `where`/`whereHas` clause's param name in frontend `.tsx` files. If the frontend never sends that query param → `yagni:` — those 2–6 lines are dead logic. Common in CRUD controllers that over-specify filtering upfront. |
+| **HasFactory with no factory** | Check if a `database/factories/XFactory.php` file exists for the model. If no factory file and no test uses `Model::factory()` → `delete:` the trait + import. Seeders that use factories only matter if the factory actually exists. |
+| **Over-strict decimal validation** | `decimal:0,2` rejects whole numbers (e.g. `100` needs `100.00`). Frontend sends integers too. Use `numeric` + `min:0.01` instead → `shrink:` |
+| **Unnecessary data reshaping** | `items.map(m => ({ id: m.id, name: m.name }))` before passing to a component — if the source type already has `.id` + `.name`, accept the source type directly. Creates a new array every render. → `shrink:` |
 | **Unused API function** | Grep the function name in `.tsx` files. If only imported but never called, or never imported at all → `delete:` |
+| **Single-use component prop** | If an inline component has a prop that only one caller uses, and it always defaults to the same hardcoded value → `yagni:` — remove the prop, hardcode the value. Props on inline components are flexibility nobody asked for. |
+| **Wrapper function that only delegates** | `function clear() { pick(null) }` called once — just inline `pick(null)` at the onClick → `shrink:` |
 | **Unused dependency** | Grep for the package's imports across source files. If the only usage is scaffold defaults (e.g., `Notifiable` on User, `welcome.blade.php` CSS) → `native:` or `delete:` |
 | **Duplicate build pipeline** | Compare backend and frontend `package.json` deps. If backend is API-only but has Vite/Tailwind/laravel-vite-plugin → `delete:` the whole backend frontend scaffold |
 | **Unused pivot table/migration** | Grep the pivot table name and the relationship that uses it. If zero rows seeded and zero callers → `delete:` |
@@ -44,3 +50,5 @@ For each suspected finding, **grep for usage before declaring it dead**:
 - **`fill` key in lookup maps**: When charts migrate from Chart.js to CSS-only bars (BarList), the `fill` property becomes dead. Check which chart components actually consume each key.
 - **bootstrap/app.php route registration**: When deleting `routes/web.php` or `routes/console.php`, you must also remove the corresponding `web:` / `commands:` entries from `withRouting()` in `bootstrap/app.php`. Leaving stale file references causes a boot crash.
 - **composer.json scripts**: When removing the backend Vite scaffold, also remove `npm install` / `npm run build` from the `setup` script and `npm run dev` / vite color from the `dev` script — otherwise `composer run dev` will fail trying to run a missing npm.
+- **Laravel `decimal:X,Y` validation**: Rejects values with fewer decimal places than Y. If the frontend number input sends `100` (no decimals), `decimal:0,2` rejects it. Use `numeric` + `min` instead. This is a correctness issue masquerading as validation strictness.
+- **Controller filter over-specification**: When building CRUD controllers, it's easy to add `from`, `to`, `member_id`, etc. filters "just in case." If the frontend only uses `search` + `type` (or equivalent), those extra filters are dead logic. Check the frontend's `fetch*` call params before declaring every controller filter as necessary.

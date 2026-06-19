@@ -12,4 +12,8 @@ export default defineConfig({
       },
     },
   },
+  preview: {
+    host: true,
+    allowedHosts: true  // boolean true = allow all hosts
+  }
 })

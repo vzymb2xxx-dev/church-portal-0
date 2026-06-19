@@ -1,0 +1,36 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class GivingRecord extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'member_id',
+        'type',
+        'amount',
+        'given_at',
+        'notes',
+        'recorded_by',
+    ];
+
+    protected $casts = [
+        'amount' => 'decimal:2',
+        'given_at' => 'date',
+    ];
+
+    public function member(): BelongsTo
+    {
+        return $this->belongsTo(Member::class);
+    }
+
+    public function recorder(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'recorded_by');
+    }
+}

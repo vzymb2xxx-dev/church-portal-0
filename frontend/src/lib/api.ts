@@ -66,6 +66,26 @@ export interface GroupPayload {
   description?: string | null
 }
 
+export interface GivingRecord {
+  id: number
+  member_id: number | null
+  type: 'tithe' | 'offering'
+  amount: number
+  given_at: string
+  notes: string | null
+  member: Pick<Member, 'id' | 'name'> | null
+  created_at: string
+  updated_at: string
+}
+
+export interface GivingRecordPayload {
+  member_id?: number | null
+  type: 'tithe' | 'offering'
+  amount: number
+  given_at: string
+  notes?: string | null
+}
+
 export interface DashboardStats {
   total_members: number
   total_groups: number
@@ -179,6 +199,35 @@ export async function updateGroup(token: string, id: number, payload: Partial<Gr
 
 export async function deleteGroup(token: string, id: number): Promise<void> {
   await request<{ message: string }>(`/api/groups/${id}`, {
+    method: 'DELETE',
+    headers: headers(token),
+  })
+}
+
+// Giving records
+export async function fetchGivingRecords(token: string, params?: Record<string, string>): Promise<GivingRecord[]> {
+  const qs = params ? '?' + new URLSearchParams(params).toString() : ''
+  return request<GivingRecord[]>(`/api/giving-records${qs}`, { headers: headers(token) })
+}
+
+export async function createGivingRecord(token: string, payload: GivingRecordPayload): Promise<GivingRecord> {
+  return request<GivingRecord>('/api/giving-records', {
+    method: 'POST',
+    headers: headers(token),
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function updateGivingRecord(token: string, id: number, payload: Partial<GivingRecordPayload>): Promise<GivingRecord> {
+  return request<GivingRecord>(`/api/giving-records/${id}`, {
+    method: 'PUT',
+    headers: headers(token),
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function deleteGivingRecord(token: string, id: number): Promise<void> {
+  await request<{ message: string }>(`/api/giving-records/${id}`, {
     method: 'DELETE',
     headers: headers(token),
   })
