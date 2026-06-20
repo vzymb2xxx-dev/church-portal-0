@@ -18,6 +18,7 @@ class Member extends Model
         'email',
         'status',
         'group_id',
+        'leader_id',
         'growth_stage',
         'notes',
     ];
@@ -25,6 +26,16 @@ class Member extends Model
     public function group(): BelongsTo
     {
         return $this->belongsTo(Group::class);
+    }
+
+    public function leader(): BelongsTo
+    {
+        return $this->belongsTo(Member::class, 'leader_id');
+    }
+
+    public function disciples(): HasMany
+    {
+        return $this->hasMany(Member::class, 'leader_id');
     }
 
     public function growthLogs(): HasMany

@@ -29,9 +29,12 @@ export interface Member {
   email: string | null
   status: 'visitor' | 'attendee' | 'member'
   group_id: number | null
+  leader_id: number | null
   growth_stage: 'new' | 'connected' | 'growing' | 'serving' | 'leader_ready'
   notes: string | null
   group: Group | null
+  leader: Pick<Member, 'id' | 'name'> | null
+  disciples: Pick<Member, 'id' | 'name'>[]
   growth_logs: GrowthLog[]
   latest_growth_log: GrowthLog | null
   created_at: string
@@ -44,6 +47,7 @@ export interface MemberPayload {
   email?: string | null
   status: 'visitor' | 'attendee' | 'member'
   group_id?: number | null
+  leader_id?: number | null
   growth_stage: 'new' | 'connected' | 'growing' | 'serving' | 'leader_ready'
   growth_stage_note?: string | null
   notes?: string | null

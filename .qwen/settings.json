@@ -32,7 +32,10 @@
       "Skill(searchable-select-dropdown)",
       "WebFetch(github.com)",
       "WebFetch(boneyard.vercel.app)",
-      "WebFetch(raw.githubusercontent.com)"
+      "WebFetch(raw.githubusercontent.com)",
+      "Bash(git *)",
+      "Bash(npm uninstall *)",
+      "Bash(tsc *)"
     ]
   },
   "$version": 4

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { AlertCircle, X, Trash2, Sun, Moon, Monitor, ArrowUpRight, Pencil, CheckCircle, Undo2, ChevronRight } from 'lucide-react'
+import { AlertCircle, X, Trash2, Sun, Moon, Monitor, ArrowUpRight, Pencil, CheckCircle, Undo2, ChevronRight, ArrowUpDown } from 'lucide-react'
 import { GROWTH_STAGES, STATUSES, type GrowthLog, type Member } from './api'
 
 const GROWTH_KEYS = Object.keys(GROWTH_STAGES) as Member['growth_stage'][]
@@ -449,6 +449,18 @@ export function MemberDetailModal({ member, onClose, onEdit }: {
             <span className="text-muted shrink-0 w-14">Group</span>
             <span className="text-ink">{member.group?.name ?? '—'}</span>
           </div>
+          {member.leader && (
+            <div className="flex items-center gap-2">
+              <span className="text-muted shrink-0 w-14">Leader</span>
+              <span className="text-ink">{member.leader.name}</span>
+            </div>
+          )}
+          {member.disciples && member.disciples.length > 0 && (
+            <div className="flex items-center gap-2">
+              <span className="text-muted shrink-0 w-14">Disciples</span>
+              <span className="text-ink">{member.disciples.length} — {member.disciples.map(d => d.name).join(', ')}</span>
+            </div>
+          )}
         </div>
 
         {/* Notes */}
@@ -545,4 +557,121 @@ export function FormModal({ title, onClose, dirty, children }: {
       )}
     </dialog>
   )
+}
+
+/* ─── Searchable Select ─── */
+const SELECT_PAGE_SIZE = 15
+
+export function SearchableSelect({ items, value, onChange, label, inputId }: {
+  items: Array<{ id: number; name: string }>
+  value: number | null
+  onChange: (id: number | null) => void
+  label: string
+  inputId: string
+}) {
+  const [search, setSearch] = useState('')
+  const [offset, setOffset] = useState(0)
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+
+  const selected = items.find(i => i.id === value)
+  const filtered = search
+    ? items.filter(i => i.name.toLowerCase().includes(search.toLowerCase()))
+    : items
+
+  useEffect(() => {
+    function outside(e: MouseEvent) { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false) }
+    document.addEventListener('mousedown', outside)
+    return () => document.removeEventListener('mousedown', outside)
+  }, [])
+
+  useEffect(() => { setOffset(0) }, [search])
+
+  function pick(id: number | null) {
+    onChange(id)
+    setSearch(id ? (items.find(i => i.id === id)?.name ?? '') : '')
+    setOpen(false)
+  }
+
+  const visible = filtered.slice(offset, offset + SELECT_PAGE_SIZE)
+  const hasMore = filtered.length > offset + SELECT_PAGE_SIZE
+
+  useEffect(() => {
+    if (value && !search) setSearch(items.find(i => i.id === value)?.name ?? '')
+  }, [value]) // ponytail: intentional — items is stable after initial fetch
+
+  return (
+    <div ref={ref} className="relative">
+      <label htmlFor={inputId} className="mb-1 block text-sm font-medium text-ink">{label}</label>
+      <div className="relative">
+        <input
+          id={inputId}
+          type="text"
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={`${inputId}-listbox`}
+          aria-autocomplete="list"
+          value={selected && !open ? selected.name : search}
+          onChange={e => { setSearch(e.target.value); setOpen(true); onChange(items.find(m => m.name === e.target.value)?.id ?? null) }}
+          onFocus={() => setOpen(true)}
+          placeholder="Search or type name…"
+          className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring"
+        />
+        {value && (
+          <button type="button" onClick={() => pick(null)} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring" aria-label="Clear selection">
+            <X size={16} strokeWidth={1.5} />
+          </button>
+        )}
+      </div>
+      {open && filtered.length > 0 && (
+        <div id={`${inputId}-listbox`} role="listbox" aria-label={label} className="absolute z-50 mt-1 w-full max-h-[15rem] overflow-y-auto rounded-lg border border-input-border bg-bg shadow-lg">
+          {visible.map(item => (
+            <button
+              key={item.id}
+              type="button"
+              role="option"
+              aria-selected={item.id === value}
+              onClick={() => pick(item.id)}
+              className={`w-full text-left px-3 py-2.5 text-sm hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${item.id === value ? 'bg-primary-light text-primary-text font-medium' : 'text-ink'}`}
+            >
+              {item.name}
+            </button>
+          ))}
+          {hasMore && (
+            <button
+              type="button"
+              onClick={() => setOffset(prev => prev + SELECT_PAGE_SIZE)}
+              className="w-full px-3 py-2.5 text-xs text-muted hover:text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
+            >
+              Load more…
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/* ─── Sortable Table Header ─── */
+export function SortHeader({ label, sortBy, sortKey, sortDir, onSort }: {
+  label: string
+  sortBy: string
+  sortKey: string
+  sortDir: 'asc' | 'desc'
+  onSort: (key: string) => void
+}) {
+  const active = sortKey === sortBy
+  const ariaDir = !active ? 'none' : sortDir === 'asc' ? 'ascending' : 'descending'
+  return (
+    <th scope="col" className="px-4 py-3 text-left font-medium text-muted" aria-sort={ariaDir}>
+      <button onClick={() => onSort(sortBy)} className="inline-flex items-center gap-1 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded">
+        {label} <ArrowUpDown size={12} strokeWidth={1.5} className={active ? 'text-primary' : 'text-muted'} />
+      </button>
+    </th>
+  )
+}
+
+/* ─── Format ISO date to locale string ─── */
+export function fmtDate(iso: string) {
+  return new Date(iso + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 }

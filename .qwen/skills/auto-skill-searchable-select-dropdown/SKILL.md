@@ -116,9 +116,17 @@ The user explicitly requested a visible dropdown with scroll limits. `<datalist>
 
 When a user asks for a specific UX pattern for non-technical users, build it. Ponytail rule: "User insists on the full version → build it, no re-arguing." Accessibility/usability for real users is NOT the place to be lazy.
 
+## Current status
+
+SearchableSelect is now a shared export in `lib/ui.tsx` — import it directly:
+```tsx
+import { SearchableSelect } from '../lib/ui'
+```
+
+No separate file needed; it lives alongside other shared UI components (Skeleton, EmptyState, FormModal, etc.). The "3+ callers" threshold was met when GivingPage + MembersPage both needed it, and the user requested extraction.
+
 ## What NOT to add
 
-- No separate SearchableSelect component file until used in 3+ forms (Groups coordinator, Attendance member, etc.)
 - No virtualized list (react-window) — max ~200 items in the church portal, slice+scroll handles it fine
 - No debounce on the search — it's a local filter on an already-loaded array, not an API call
 - No multi-select — every current use case is single-select

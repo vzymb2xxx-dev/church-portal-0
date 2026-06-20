@@ -31,7 +31,10 @@
       "mcp__lean-ctx__ctx_read",
       "Skill(searchable-select-dropdown)",
       "WebFetch(github.com)",
-      "WebFetch(boneyard.vercel.app)"
+      "WebFetch(boneyard.vercel.app)",
+      "WebFetch(raw.githubusercontent.com)",
+      "Bash(git *)",
+      "Bash(npm uninstall *)"
     ]
   },
   "$version": 4

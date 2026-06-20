@@ -11,7 +11,7 @@ class MemberController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $query = Member::with(['group', 'latestGrowthLog'])->latest();
+        $query = Member::with(['group', 'leader', 'latestGrowthLog'])->latest();
 
         if ($request->has('search')) {
             $search = $request->input('search');
@@ -39,18 +39,23 @@ class MemberController extends Controller
             'email' => ['nullable', 'email', 'max:255'],
             'status' => ['required', 'in:visitor,attendee,member'],
             'group_id' => ['nullable', 'exists:groups,id'],
+            'leader_id' => ['nullable', 'exists:members,id'],
             'growth_stage' => ['required', 'in:new,connected,growing,serving,leader_ready'],
             'notes' => ['nullable', 'string'],
         ]);
 
+        if (!empty($validated['leader_id']) && (int) $validated['leader_id'] === 0) {
+            $validated['leader_id'] = null;
+        }
+
         $member = Member::create($validated);
 
-        return response()->json($member->load('group'), 201);
+        return response()->json($member->load(['group', 'leader']), 201);
     }
 
     public function show(Member $member): JsonResponse
     {
-        return response()->json($member->load(['group', 'growthLogs.changedBy']));
+        return response()->json($member->load(['group', 'leader', 'disciples', 'growthLogs.changedBy']));
     }
 
     public function update(Request $request, Member $member): JsonResponse
@@ -61,6 +66,9 @@ class MemberController extends Controller
             'email' => ['nullable', 'email', 'max:255'],
             'status' => ['sometimes', 'required', 'in:visitor,attendee,member'],
             'group_id' => ['nullable', 'exists:groups,id'],
+            'leader_id' => ['nullable', 'exists:members,id', function ($attr, $val, $fail) use ($member) {
+                if ((int) $val === $member->id) $fail('A member cannot be their own leader.');
+            }],
             'growth_stage' => ['sometimes', 'required', 'in:new,connected,growing,serving,leader_ready'],
             'growth_stage_note' => ['nullable', 'string'],
             'notes' => ['nullable', 'string'],
@@ -80,7 +88,7 @@ class MemberController extends Controller
 
         $member->update($validated);
 
-        return response()->json($member->load(['group', 'growthLogs.changedBy']));
+        return response()->json($member->load(['group', 'leader', 'disciples', 'growthLogs.changedBy']));
     }
 
     public function destroy(Member $member): JsonResponse
