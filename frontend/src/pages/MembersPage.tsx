@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useOutletContext, useLocation, useNavigate } from 'react-router-dom'
+import { Skeleton } from 'boneyard-js/react'
 import {
   fetchMembers,
   fetchMember,
