@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import {
   fetchGroups,
-  fetchMembers,
   createGroup,
   updateGroup,
   deleteGroup,
@@ -75,9 +74,8 @@ function GroupForm({ group, members, onSave, onCancel, saving, onDirtyChange }: 
 }
 
 export function GroupsPage() {
-  const { token } = useOutletContext<{ token: string }>()
+  const { token, members } = useOutletContext<{ token: string; members: Member[] }>()
   const [groups, setGroups] = useState<Group[]>([])
-  const [members, setMembers] = useState<Member[]>([])
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [showForm, setShowForm] = useState(false)
@@ -103,7 +101,6 @@ export function GroupsPage() {
   }, [token, debouncedSearch])
 
   useEffect(() => { load() }, [load])
-  useEffect(() => { fetchMembers(token).then(setMembers).catch(() => setMembers([])) }, [token])
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search), 300)

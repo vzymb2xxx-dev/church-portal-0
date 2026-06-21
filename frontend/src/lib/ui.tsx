@@ -264,7 +264,7 @@ export function useUndoToast() {
   }
 
   const undoToastElement = pending ? (
-    <div className="fixed bottom-4 right-4 z-50" aria-live="assertive">
+    <div className="fixed bottom-16 right-4 z-50" aria-live="assertive">
       <div className="inline-flex items-center gap-3 rounded-lg bg-ink px-4 py-3 text-sm font-medium text-bg shadow-card animate-[slideIn_200ms_ease-out-quart]">
         <span>{pending.message}</span>
         <button onClick={handleUndo} className="inline-flex items-center gap-1 rounded px-2 py-1 text-sm font-semibold text-primary-light hover:text-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
@@ -507,6 +507,19 @@ export function FormModal({ title, onClose, dirty, children }: {
     dialogRef.current?.showModal()
   }, [])
 
+  // Intercept Escape before the dialog closes — cancel event is cancellable, close event is not
+  useEffect(() => {
+    if (!dirty) return
+    const el = dialogRef.current
+    if (!el) return
+    function onCancel(e: Event) {
+      e.preventDefault()
+      setShowDiscard(true)
+    }
+    el.addEventListener('cancel', onCancel)
+    return () => el.removeEventListener('cancel', onCancel)
+  }, [dirty])
+
   function tryClose() {
     if (dirty) {
       setShowDiscard(true)
@@ -525,15 +538,7 @@ export function FormModal({ title, onClose, dirty, children }: {
   return (
     <dialog
       ref={dialogRef}
-      onClose={(e) => {
-        if (dirty && !showDiscard) {
-          e.preventDefault()
-          dialogRef.current?.showModal()
-          setShowDiscard(true)
-          return
-        }
-        if (!showDiscard) onClose()
-      }}
+      onClose={() => { if (!showDiscard) onClose() }}
       aria-label={title}
       className="rounded-xl border border-surface-border bg-bg p-0 shadow-card backdrop:bg-ink/30 max-w-[480px] w-full m-auto"
     >

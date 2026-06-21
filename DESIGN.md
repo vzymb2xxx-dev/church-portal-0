@@ -15,7 +15,7 @@ Restrained — tinted neutrals + one saturated accent ≤10%. Product default. T
 | ink    | oklch(0.22 0.030 40)  | #352e29 | Body text, labels, headings                 |
 | primary| oklch(0.50 0.151 40)  | #b85c38 | Primary buttons, active nav, brand mark, links |
 | accent | oklch(0.52 0.120 165) | #2d8a6e | Growth-stage badges, success states, secondary highlights |
-| muted  | oklch(0.55 0.020 40)  | #847a73 | Secondary text, placeholder, timestamps     |
+| muted  | oklch(0.500 0.022 40)  | #756b63 | Secondary text, placeholder, timestamps     |
 
 ### Semantic overrides
 

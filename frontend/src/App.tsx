@@ -1,11 +1,13 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, NavLink, Outlet } from 'react-router-dom'
 import {
   TOKEN_KEY,
   fetchUser,
+  fetchMembers,
   login,
   logout,
   type User,
+  type Member,
 } from './lib/api'
 import { Dashboard } from './pages/Dashboard'
 import { MembersPage } from './pages/MembersPage'
@@ -64,6 +66,13 @@ function LoginPage({ onLogin }: { onLogin: (token: string, user: User) => void }
 }
 
 function Shell({ user, token, onLogout }: { user: User; token: string; onLogout: () => void }) {
+  const [members, setMembers] = useState<Member[]>([])
+  const refreshMembers = useCallback(() => {
+    fetchMembers(token).then(setMembers).catch(() => setMembers([]))
+  }, [token])
+
+  useEffect(() => { refreshMembers() }, [refreshMembers])
+
   const navItems = [
     { path: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard size={20} strokeWidth={1.5} /> },
     { path: '/members', label: 'Members', icon: <Users size={20} strokeWidth={1.5} /> },
@@ -117,7 +126,7 @@ function Shell({ user, token, onLogout }: { user: User; token: string; onLogout:
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-6">
-        <Outlet context={{ token }} />
+        <Outlet context={{ token, members, refreshMembers }} />
       </main>
 
       {/* Mobile bottom tab bar */}

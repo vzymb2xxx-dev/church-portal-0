@@ -1,6 +1,6 @@
 ---
 name: react-router-outlet-context-auth
-description: Migrate from useState routing to React Router with Outlet context for sharing auth token across nested route components — no prop drilling needed.
+description: Migrate from useState routing to React Router with Outlet context for sharing auth token and common data (members list etc.) across nested route components — no prop drilling needed.
 source: auto-skill
 extracted_at: '2026-06-18T07:39:15.976Z'
 ---
@@ -130,7 +130,54 @@ function Shell({ user, token, onLogout }) {
 
 Each page manages its own `useToast()` — toasts render inside the page's DOM tree with `fixed` positioning, so they float correctly regardless of which route is active.
 
-### 5. Navigation changes
+### 5. Sharing common data across pages via Outlet context
+
+When multiple pages independently fetch the same data (e.g., a member list used by Groups and Giving forms), the fetch runs on every navigation — wasting network requests and causing loading states. Lift the shared data to Outlet context so it's fetched once and persists across page switches:
+
+```tsx
+// Shell: add shared data state + refresh callback
+function Shell({ user, token, onLogout }: { user: User; token: string; onLogout: () => void }) {
+  const [members, setMembers] = useState<Member[]>([])
+  const refreshMembers = useCallback(() => {
+    fetchMembers(token).then(setMembers).catch(() => setMembers([]))
+  }, [token])
+
+  useEffect(() => { refreshMembers() }, [refreshMembers])
+
+  return (
+    <div>
+      <header>...</header>
+      <main><Outlet context={{ token, members, refreshMembers }} /></main>
+    </div>
+  )
+}
+```
+
+```tsx
+// Page: use context instead of fetching independently
+export function GivingPage() {
+  const { token, members } = useOutletContext<{ token: string; members: Member[] }>()
+  // No more: const [members, setMembers] = useState<Member[]>([])
+  // No more: useEffect(() => { fetchMembers(token).then(setMembers) }, [token])
+}
+```
+
+**When to lift vs. keep local**:
+- **Lift** when: the data is used by 2+ pages; the data changes rarely; the data is needed for form selects (member dropdowns) where stale data is acceptable
+- **Keep local** when: the data is page-specific (e.g., a filtered member list); the data changes frequently and stale data would cause errors; the fetch has page-specific params (search, filters)
+
+**Refreshing after mutations**: If a page creates/deletes a member, call `refreshMembers()` from context to update the shared list. This ensures all pages see fresh data after mutations without each page refetching independently.
+
+```tsx
+const { token, members, refreshMembers } = useOutletContext<{ token: string; members: Member[]; refreshMembers: () => void }>()
+
+async function handleSave(payload: MemberPayload) {
+  await createMember(token, payload)
+  refreshMembers()  // update shared member list for other pages
+}
+```
+
+### 6. Navigation changes
 
 Before:
 ```tsx
@@ -146,7 +193,7 @@ After:
 
 NavLink auto-detects active state from the URL. No `setPage` needed. No `page` state variable needed. URLs change on navigation, enabling browser history, bookmarking, and back/forward.
 
-### 6. Login page redirect
+### 7. Login page redirect
 
 After login, the user lands on `/` which `<Navigate to="/dashboard" replace />` redirects to the dashboard. The `replace` flag prevents `/` from appearing in browser history — back button goes to the previous external site, not to a blank `/` route.
 

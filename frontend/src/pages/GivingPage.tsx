@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import {
   fetchGivingRecords,
-  fetchMembers,
   createGivingRecord,
   updateGivingRecord,
   deleteGivingRecord,
@@ -18,9 +17,9 @@ const TYPE_LABELS: Record<GivingRecord['type'], string> = {
   offering: 'Offering',
 }
 
-const TYPE_COLORS: Record<GivingRecord['type'], string> = {
-  tithe: 'bg-primary-light text-primary-text',
-  offering: 'bg-accent-light text-accent-text',
+const TYPE_COLORS: Record<GivingRecord['type'], { bg: string; text: string; hover: string }> = {
+  tithe: { bg: 'bg-primary-light', text: 'text-primary-text', hover: 'hover:text-primary-hover' },
+  offering: { bg: 'bg-accent-light', text: 'text-accent-text', hover: 'hover:text-accent-hover' },
 }
 
 type SortKey = 'given_at' | 'type' | 'member' | 'amount'
@@ -103,9 +102,8 @@ function GivingForm({ record, members, onSave, onCancel, saving, onDirtyChange }
 const fmtAmt = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 2 })
 
 export function GivingPage() {
-  const { token } = useOutletContext<{ token: string }>()
+  const { token, members } = useOutletContext<{ token: string; members: Member[] }>()
   const [records, setRecords] = useState<GivingRecord[]>([])
-  const [members, setMembers] = useState<Member[]>([])
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [typeFilter, setTypeFilter] = useState('')
@@ -135,7 +133,6 @@ export function GivingPage() {
   }, [token, debouncedSearch, typeFilter])
 
   useEffect(() => { load() }, [load])
-  useEffect(() => { fetchMembers(token).then(setMembers).catch(() => setMembers([])) }, [token])
 
   useEffect(() => { setShowCount(50) }, [debouncedSearch, typeFilter])
 
@@ -238,21 +235,21 @@ export function GivingPage() {
         <div className="rounded-xl border border-surface-border bg-primary-light px-4 py-3 flex items-center gap-2">
           <HandCoins size={18} strokeWidth={1.5} className="text-primary-text" />
           <span className="text-sm font-medium text-primary-text">Total: {fmtAmt(totalAmount)}</span>
-          {activeFilters && <span className="text-xs text-muted">(filtered)</span>}
+          {activeFilters && <span className="text-xs text-muted" aria-label="Total reflects filtered results only">(filtered)</span>}
         </div>
       )}
 
       {error && <ErrorBanner message={error} onDismiss={() => setError('')} />}
 
       <div className="flex flex-wrap gap-2">
-        <div className="min-w-[10rem] flex-1 relative">
+        <div className="min-w-0 flex-1 relative">
           <label htmlFor="giving-search" className="sr-only">Search records</label>
           <Search size={16} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
           <input id="giving-search" type="search" placeholder="Search by member name…" value={search} onChange={(e) => setSearch(e.target.value)} className={`w-full rounded-lg border bg-bg pl-9 pr-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring ${search ? 'border-primary' : 'border-input-border'}`} />
         </div>
         <div>
           <label htmlFor="giving-filter-type" className="sr-only">Filter by type</label>
-          <select id="giving-filter-type" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} className={`rounded-lg border bg-bg px-3 py-2.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring ${typeFilter ? 'border-primary' : 'border-input-border'}`}>
+          <select id="giving-filter-type" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} aria-label={`Filter by type — currently: ${typeFilter ? TYPE_LABELS[typeFilter as GivingRecord['type']] : 'all types'}`} className={`rounded-lg border bg-bg px-3 py-2.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring ${typeFilter ? 'border-primary' : 'border-input-border'}`}>
             <option value="">All types</option>
             <option value="tithe">Tithe</option>
             <option value="offering">Offering</option>
@@ -271,9 +268,9 @@ export function GivingPage() {
               </span>
             )}
             {typeFilter && (
-              <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${TYPE_COLORS[typeFilter as GivingRecord['type']]}`}>
+              <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${TYPE_COLORS[typeFilter as GivingRecord['type']].bg} ${TYPE_COLORS[typeFilter as GivingRecord['type']].text}`}>
                 {TYPE_LABELS[typeFilter as GivingRecord['type']]}
-                <button onClick={() => setTypeFilter('')} className="hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded" aria-label="Clear type filter"><X size={12} strokeWidth={1.5} /></button>
+                <button onClick={() => setTypeFilter('')} className={`${TYPE_COLORS[typeFilter as GivingRecord['type']].hover} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded`} aria-label="Clear type filter"><X size={12} strokeWidth={1.5} /></button>
               </span>
             )}
           </div>
@@ -292,11 +289,7 @@ export function GivingPage() {
       ) : records.length === 0 && !activeFilters ? (
         <EmptyState title="No giving records yet" description="Start tracking tithes and offerings to monitor church stewardship." actionLabel="Add Record" onAction={() => { setEditing(null); setShowForm(true) }} />
       ) : records.length === 0 ? (
-        <div className="rounded-xl border border-surface-border bg-bg p-8 shadow-card text-center">
-          <h2 className="text-sm font-semibold text-ink">No records match your search</h2>
-          <p className="mt-1 text-sm text-muted">Try a different search or clear filters.</p>
-          <button onClick={clearFilters} className="mt-4 rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">Clear all</button>
-        </div>
+        <EmptyState title="No records match your search" description="Try a different search or clear filters." actionLabel="Clear all" onAction={clearFilters} />
       ) : (
         <>
           {/* Mobile card list */}
@@ -314,13 +307,13 @@ export function GivingPage() {
                   </div>
                 </div>
                 <div className="mt-2 flex items-center gap-2">
-                  <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${TYPE_COLORS[r.type]}`}>{TYPE_LABELS[r.type]}</span>
+                  <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${TYPE_COLORS[r.type].bg} ${TYPE_COLORS[r.type].text}`}>{TYPE_LABELS[r.type]}</span>
                   <span className="text-sm font-semibold text-ink">{fmtAmt(Number(r.amount))}</span>
                 </div>
               </div>
             ))}
             {hasMore && (
-              <button onClick={() => setShowCount(prev => prev + 50)} className="w-full rounded-lg border border-surface-border px-4 py-2 text-sm text-muted hover:text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
+              <button onClick={() => setShowCount(prev => prev + 50)} className="w-full rounded-lg border border-surface-border px-4 py-2 text-sm text-muted hover:text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]">
                 Load more ({sortedRecords.length - showCount} remaining)
               </button>
             )}
@@ -341,7 +334,7 @@ export function GivingPage() {
                 {visibleRecords.map((r) => (
                   <tr key={r.id}>
                     <td className="px-4 py-3 text-ink">{fmtDate(r.given_at)}</td>
-                    <td className="px-4 py-3"><span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${TYPE_COLORS[r.type]}`}>{TYPE_LABELS[r.type]}</span></td>
+                    <td className="px-4 py-3"><span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${TYPE_COLORS[r.type].bg} ${TYPE_COLORS[r.type].text}`}>{TYPE_LABELS[r.type]}</span></td>
                     <td className="px-4 py-3 min-w-0">{r.member?.name ?? <span className="text-muted italic">Anonymous</span>}</td>
                     <td className="px-4 py-3 text-right font-medium text-ink">{fmtAmt(Number(r.amount))}</td>
                     <td className="px-4 py-3 text-right space-x-2">

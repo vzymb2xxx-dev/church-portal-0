@@ -131,25 +131,72 @@ if (editing) {
 }
 ```
 
-## 9. OKLCH contrast on tinted surfaces (the muted-text trap)
+## 9. OKLCH contrast on tinted surfaces (the muted-text and -text token trap)
 
-When using OKLCH custom properties with tinted neutral surfaces, `muted` text that passes 4.5:1 on pure white (`bg-bg`, L=1.0) can fail on tinted card backgrounds (`bg-surface`, L=0.96). This is a systematic trap because most contrast checkers test against pure white or pure black, but real UIs use tinted surfaces for cards, panels, headers, and table row backgrounds.
+When using OKLCH custom properties with tinted neutral surfaces, text tokens can fail WCAG AA 4.5:1 on backgrounds they commonly appear on. This is a systematic trap because most contrast checkers test against pure white or pure black, but real UIs use tinted surfaces for cards, panels, badges, and table row backgrounds.
 
-**The math**: `muted` at oklch(0.550 0.020 40) ≈ #847a73 gives ~7.7:1 on white (L=1.0) — passes easily. But against `bg-surface` at oklch(0.960 0.010 40) ≈ #f7f4f2, contrast drops to ~4.5:1 (borderline) or lower on `bg-surface-hover` (L=0.94). On darker tinted surfaces, it fails WCAG AA.
+### The trap applies to ALL `-text` tokens, not just muted
 
-**Compound with small font**: Badge text at `text-xs` (12px) or `text-[11px]` requires ≥4.5:1 (it's not "large text"). When muted-colored badge text sits on a tinted badge background (e.g., `bg-growth-1-bg` at L=0.96), contrast can drop to ~3:1 — a clear failure.
+Every semantic `-text` token (muted, primary-text, accent-text, error-text, warning-text, success-text) appears on its corresponding `-light` background. When `-text` L≈0.450 and `-light` L≈0.950, contrast is typically ~4.1:1 — **fails WCAG AA 4.5:1** for normal text (14px non-bold). This pattern repeats across all color families:
 
-**How to verify**: For every text color token, calculate contrast against **all surface tokens it appears on** (bg, surface, surface-hover, any badge-bg), not just pure white. Use the OKLCH L values as a quick heuristic: if the L difference between text and background is < 0.35, contrast is likely < 4.5:1.
+| Token pair | L values | Hex-based contrast | WCAG AA? |
+|---|---|---|---|
+| muted on white | 0.580 on 1.000 | **4.19:1** | ❌ |
+| muted on surface | 0.580 on 0.960 | **3.83:1** | ❌ |
+| primary-text on primary-light | 0.450 on 0.950 | **4.15:1** | ❌ |
+| accent-text on accent-light | 0.450 on 0.950 | **3.84:1** | ❌ |
+| error-text on error-light | 0.450 on 0.950 | **5.83:1** | ✅ (error has higher chroma) |
 
-**Fix**: Raise muted L to 0.58–0.60 in OKLCH for reliable ≥4.5:1 on tinted surfaces down to L=0.94. For badge text, use minimum 12px font size and ensure ≥4.5:1 on every badge-bg it appears on. Remove `text-[11px]` from inline hints entirely.
+### Verified fix values (hex-based luminance calculation)
+
+**Critical**: OKLCH-to-hex converters are unreliable. Use hex-based luminance calculation for contrast verification. The Node.js formula:
+
+```javascript
+function lum(hex) {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+  const [R, G, B] = [r, g, b].map(v => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4))
+  return 0.2126 * R + 0.7152 * G + 0.0722 * B
+}
+function contrast(l1, l2) { return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05) }
+```
+
+Verified target L values for ≥4.5:1 on ALL surfaces (white + surface + their -light bg):
+
+| Token | Target L | On white | On surface (0.96) | On its -light (0.95) |
+|---|---|---|---|---|
+| muted | **0.500** | 5.20:1 ✅ | 4.75:1 ✅ | — |
+| primary-text | **0.380** | — | — | 5.08:1 ✅ |
+| accent-text | **0.380** | — | — | 5.44:1 ✅ |
+| error-text | 0.450 (unchanged) | — | — | 5.83:1 ✅ |
 
 ```css
-/* BEFORE: muted passes on white but fails on tinted surfaces */
---color-muted: oklch(0.550 0.020 40);
+/* BEFORE: -text tokens at L=0.450 fail 4.5:1 on their -light backgrounds */
+--color-muted: oklch(0.580 0.022 40);        /* 4.19:1 on white ❌ */
+--color-primary-text: oklch(0.450 0.130 40);  /* 4.15:1 on primary-light ❌ */
+--color-accent-text: oklch(0.450 0.110 165);  /* 3.84:1 on accent-light ❌ */
 
-/* AFTER: muted passes on all common surfaces */
---color-muted: oklch(0.580 0.020 40);  /* ~5.2:1 on bg-surface */
+/* AFTER: darkened -text tokens pass 4.5:1 on all backgrounds */
+--color-muted: oklch(0.500 0.022 40);         /* 5.20:1 on white, 4.75:1 on surface ✅ */
+--color-primary-text: oklch(0.380 0.130 40);  /* 5.08:1 on primary-light ✅ */
+--color-accent-text: oklch(0.380 0.110 165);  /* 5.44:1 on accent-light ✅ */
 ```
+
+### Dark mode -text tokens also need adjustment
+
+In dark mode, `-text` tokens at L=0.650 are borderline (~4.24:1 on dark bg). Bump to L≈0.680 for reliable ≥4.5:1:
+
+```css
+[data-theme='dark'] {
+  --color-primary-text: oklch(0.680 0.151 40);  /* was 0.650, now ≥4.5:1 */
+  --color-accent-text: oklch(0.680 0.120 165);   /* was 0.650, now ≥4.5:1 */
+}
+```
+
+### How to verify: check ALL surfaces, not just white
+
+For every text color token, calculate contrast against **all surface tokens it appears on** (bg, surface, surface-hover, any badge-bg, its -light bg), not just pure white. Use the OKLCH L values as a quick heuristic: if the L difference between text and background is < 0.40, contrast is likely < 4.5:1.
+
+**Compound with small font**: Badge text at `text-xs` (12px) requires ≥4.5:1 (it's not "large text"). When colored badge text sits on a tinted badge background, contrast can drop further. Ensure ≥4.5:1 on every badge-bg it appears on.
 
 ```tsx
 /* BEFORE: unreadable growth-log pill on member table row */
@@ -209,6 +256,66 @@ This applies to: filter badge dismiss buttons, member name links, sort active-st
 
 **Why `text-primary-hover` and not `text-primary`**: In dark mode, `--color-primary-hover` overrides to oklch(0.550) while `--color-primary` stays at oklch(0.500). The 0.05 L difference yields ~4.5:1 vs ~2.6:1 on dark bg. In light mode, both look nearly identical (0.450 vs 0.500).
 
+## 18. <dialog> dirty-escape: use cancel event, not onClose preventDefault
+
+When a `<dialog>` modal has unsaved changes and should prevent Escape from closing it, the naive approach is to call `e.preventDefault()` on the `close` event. **This does not work** — the `close` event on `<dialog>` is NOT cancellable. `preventDefault()` is silently ignored, the dialog closes, and the workaround of re-calling `showModal()` causes a visible flash (dialog closes then re-opens).
+
+The correct fix: intercept the `cancel` event, which fires BEFORE `close` and IS cancellable:
+
+```tsx
+// BEFORE: broken — close event is not cancellable, causes flash
+<dialog
+  ref={dialogRef}
+  onClose={(e) => {
+    if (dirty) {
+      e.preventDefault()          // ❌ does nothing — close is not cancellable
+      dialogRef.current?.showModal() // ❌ causes visual flash
+      setShowDiscard(true)
+      return
+    }
+    onClose()
+  }}
+>
+
+// AFTER: cancel event is cancellable, prevents close cleanly
+useEffect(() => {
+  if (!dirty) return
+  const el = dialogRef.current
+  if (!el) return
+  function onCancel(e: Event) {
+    e.preventDefault()     // ✅ cancel IS cancellable — stops Escape
+    setShowDiscard(true)
+  }
+  el.addEventListener('cancel', onCancel)
+  return () => el.removeEventListener('cancel', onCancel)
+}, [dirty])
+
+<dialog
+  ref={dialogRef}
+  onClose={() => { if (!showDiscard) onClose() }}
+>
+```
+
+**Key detail**: The `cancel` listener must be conditional on `dirty` — when the form is clean, Escape should close normally. Use a `useEffect` that adds/removes the listener based on the `dirty` flag. The `onClose` handler is simplified: it just calls `onClose()` unless the discard confirmation panel is already showing.
+
+**Why this matters**: The flash from close→reopen is especially visible with backdrop transitions, and it breaks the user's expectation that Escape is cleanly blocked. On slow devices or with complex modals, the flash can be distracting enough to confuse users about whether the form was actually discarded.
+
+## 19. Toast stacking — prevent overlap when undo + success toast appear simultaneously
+
+When an undo toast (optimistic delete) and a regular success toast can appear at the same time, both render at `fixed bottom-4 right-4 z-50` and overlap. Stack them vertically:
+
+```tsx
+// Regular toast (useToast) — stays at bottom
+<div className="fixed bottom-4 right-4 z-50" aria-live="polite">
+
+// Undo toast (useUndoToast) — moves up to avoid overlap
+<div className="fixed bottom-16 right-4 z-50" aria-live="assertive">
+```
+
+**Key detail**: The undo toast is more important (requires user action), so it gets the higher position. Regular toasts (informational) sit below. The `bottom-16` (4rem) gives enough clearance for the undo toast's height (~3rem).
+
+**Also**: The undo toast uses `aria-live="assertive"` because it announces a destructive action the user can undo — it must interrupt. The regular toast uses `aria-live="polite"` because it's informational — it waits for a pause.
+
 ## Pattern Summary
 
 | Pattern | Fix | Where it appears |
@@ -227,6 +334,8 @@ This applies to: filter badge dismiss buttons, member name links, sort active-st
 | hover:text-primary dark-mode regression | Replace `hover:text-primary` with `hover:text-primary-hover` on interactive text | MembersPage filter badges, member name links |
 | Desktop table touch targets too small | Change `min-h-[32px]` to `min-h-[44px]` on desktop table action buttons | MembersPage, GivingPage table buttons |
 | Desktop nav touch targets too small | Change `py-1.5` to `py-2.5` on desktop header nav links and logout | App.tsx desktop header |
+| <dialog> dirty-escape flash | Use `cancel` event (cancellable) instead of `onClose` preventDefault (not cancellable) | ui.tsx FormModal |
+| Undo + success toast overlap | Stack undo toast at `bottom-16`, regular toast at `bottom-4` | ui.tsx useUndoToast |
 
 ## 12. Custom combobox ARIA (SearchableSelect / autocomplete dropdowns)
 
