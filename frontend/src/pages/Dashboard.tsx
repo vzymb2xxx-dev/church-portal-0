@@ -29,6 +29,8 @@ import {
   HandCoins,
   CalendarDays,
   TrendingUp,
+  TrendingDown,
+  Minus,
   Activity,
   Clock,
   Scale,
@@ -76,6 +78,13 @@ function KpiCard({
     : trend?.dir === 'down'
     ? 'text-error'
     : 'text-muted'
+  const trendIcon = trend
+    ? trend.dir === 'up'
+      ? <TrendingUp size={11} strokeWidth={2} />
+      : trend.dir === 'down'
+      ? <TrendingDown size={11} strokeWidth={2} />
+      : <Minus size={11} strokeWidth={2} />
+    : null
 
   return (
     <div className="rounded-xl border border-surface-border bg-bg p-5 shadow-card flex gap-4 items-start">
@@ -83,12 +92,12 @@ function KpiCard({
         {icon}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-xs text-muted font-medium uppercase tracking-wide">{label}</p>
+        <p className="text-xs text-muted font-medium">{label}</p>
         <p className="mt-1 text-2xl font-bold text-ink tabular-nums leading-none">{value}</p>
         {sub && <p className="mt-1 text-xs text-muted truncate">{sub}</p>}
         {trend && (
-          <p className={`mt-1 text-xs font-medium ${trendColor} flex items-center gap-0.5`}>
-            <TrendingUp size={11} strokeWidth={2} />
+          <p className={`mt-1 text-xs font-medium ${trendColor} flex items-center gap-0.5`} aria-label={`Trend: ${trend.label}`}>
+            {trendIcon}
             {trend.label}
           </p>
         )}
@@ -97,11 +106,11 @@ function KpiCard({
   )
 }
 
-function SectionHeader({ title, icon, badge }: { title: string; icon: React.ReactNode; badge?: string }) {
+function SectionHeader({ title, icon, badge, id }: { title: string; icon: React.ReactNode; badge?: string; id?: string }) {
   return (
     <div className="flex items-center gap-2 mb-4">
       <span className="text-primary">{icon}</span>
-      <h2 className="text-sm font-semibold text-ink">{title}</h2>
+      <h2 id={id} className="text-sm font-semibold text-ink">{title}</h2>
       {badge && (
         <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-primary-light px-2 py-0.5 text-xs font-medium text-primary-text">
           {badge}
@@ -114,7 +123,7 @@ function SectionHeader({ title, icon, badge }: { title: string; icon: React.Reac
 function ChartCard({ title, children, span2 = false }: { title: string; children: React.ReactNode; span2?: boolean }) {
   return (
     <div className={`rounded-xl border border-surface-border bg-bg p-5 shadow-card ${span2 ? 'lg:col-span-2' : ''}`}>
-      <p className="text-xs font-semibold text-muted uppercase tracking-wide mb-3">{title}</p>
+      <p className="text-xs font-medium text-muted mb-3">{title}</p>
       {children}
     </div>
   )
@@ -256,20 +265,29 @@ export function Dashboard() {
   return (
     <div className="space-y-10">
       {/* ── Page Header ── */}
-      <div className="flex items-start justify-between">
+      <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-ink">Church Feasibility Dashboard</h1>
+          <h1 className="text-xl font-bold text-ink">Dashboard</h1>
           <p className="mt-1 text-sm text-muted max-w-prose">
-            A comprehensive view across technical, financial, economical, environmental, and legal dimensions.
+            Your church at a glance — members, giving, and upcoming events.
           </p>
         </div>
-        <button
-          onClick={() => navigate('/members', { state: { openForCreate: true } })}
-          className="hidden sm:inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
-        >
-          <Users size={14} strokeWidth={2} />
-          Add member
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            onClick={() => navigate('/members', { state: { openForCreate: true } })}
+            aria-label="Add member"
+            className="sm:hidden inline-flex items-center justify-center rounded-lg bg-primary p-2 text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
+          >
+            <Users size={16} strokeWidth={2} />
+          </button>
+          <button
+            onClick={() => navigate('/members', { state: { openForCreate: true } })}
+            className="hidden sm:inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
+          >
+            <Users size={14} strokeWidth={2} />
+            Add member
+          </button>
+        </div>
       </div>
 
       {/* ── KPI Cards ── */}
@@ -309,6 +327,7 @@ export function Dashboard() {
       {/* ── Technical ── */}
       <section aria-labelledby="section-technical">
         <SectionHeader
+          id="section-technical"
           title="Technical Analysis"
           icon={<Activity size={15} strokeWidth={2} />}
           badge={`${totalMembers} members`}
@@ -349,9 +368,10 @@ export function Dashboard() {
         {stats.recent_members.length > 0 && (
           <div className="mt-4 rounded-xl border border-surface-border bg-bg shadow-card">
             <div className="flex items-center justify-between px-5 py-3 border-b border-surface-divider">
-              <p className="text-xs font-semibold text-muted uppercase tracking-wide">Recent members</p>
+              <p className="text-xs font-medium text-muted">Recent members</p>
               <button
                 onClick={() => navigate('/members')}
+                aria-label="View all members"
                 className="inline-flex items-center gap-0.5 text-xs text-primary hover:text-primary-hover font-medium"
               >
                 View all <ArrowUpRight size={12} strokeWidth={2} />
@@ -362,6 +382,7 @@ export function Dashboard() {
                 <li key={m.id}>
                   <button
                     onClick={() => navigate('/members')}
+                    aria-label={`View member ${m.name}`}
                     className="w-full flex items-center justify-between px-5 py-3 hover:bg-surface-hover text-left transition"
                   >
                     <div>
@@ -385,6 +406,7 @@ export function Dashboard() {
       {/* ── Financial ── */}
       <section aria-labelledby="section-financial">
         <SectionHeader
+          id="section-financial"
           title="Financial Analysis"
           icon={<HandCoins size={15} strokeWidth={2} />}
           badge={financialMetrics ? format(financialMetrics.totalGiving) : undefined}
@@ -392,19 +414,19 @@ export function Dashboard() {
         {financialMetrics ? (
           <>
             {/* Financial KPIs */}
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
               <div className="rounded-xl border border-surface-border bg-bg p-4 shadow-card">
-                <p className="text-xs text-muted font-medium uppercase tracking-wide">Total giving</p>
+                <p className="text-xs text-muted font-medium">Total giving</p>
                 <p className="mt-1 text-xl font-bold text-ink">{format(financialMetrics.totalGiving)}</p>
                 <p className="text-xs text-muted mt-1">{givingRecords.length} records</p>
               </div>
               <div className="rounded-xl border border-surface-border bg-bg p-4 shadow-card">
-                <p className="text-xs text-muted font-medium uppercase tracking-wide">Avg per record</p>
+                <p className="text-xs text-muted font-medium">Avg per record</p>
                 <p className="mt-1 text-xl font-bold text-ink">{format(financialMetrics.avgPerRecord)}</p>
                 <p className="text-xs text-muted mt-1">across all types</p>
               </div>
               <div className="rounded-xl border border-surface-border bg-bg p-4 shadow-card">
-                <p className="text-xs text-muted font-medium uppercase tracking-wide">Unique givers</p>
+                <p className="text-xs text-muted font-medium">Unique givers</p>
                 <p className="mt-1 text-xl font-bold text-ink">{financialMetrics.uniqueGivers}</p>
                 <p className="text-xs text-muted mt-1">
                   {totalMembers > 0
@@ -456,6 +478,7 @@ export function Dashboard() {
       {/* ── Economical ── */}
       <section aria-labelledby="section-economical">
         <SectionHeader
+          id="section-economical"
           title="Economical Analysis"
           icon={<TrendingUp size={15} strokeWidth={2} />}
         />
@@ -465,14 +488,14 @@ export function Dashboard() {
               <AttendanceGivingChart data={economicalMetrics.attendanceGivingData} />
             </ChartCard>
             <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="rounded-xl border border-surface-border bg-bg p-4 shadow-card">
-                  <p className="text-xs text-muted font-medium uppercase tracking-wide">Avg attendance</p>
+                  <p className="text-xs text-muted font-medium">Avg attendance</p>
                   <p className="mt-1 text-xl font-bold text-ink">{economicalMetrics.avgAttendance}</p>
                   <p className="text-xs text-muted mt-1">per event</p>
                 </div>
                 <div className="rounded-xl border border-surface-border bg-bg p-4 shadow-card">
-                  <p className="text-xs text-muted font-medium uppercase tracking-wide">Event giving total</p>
+                  <p className="text-xs text-muted font-medium">Event giving total</p>
                   <p className="mt-1 text-xl font-bold text-ink">{format(economicalMetrics.totalGivingFromEvents)}</p>
                   <p className="text-xs text-muted mt-1">across {events.length} events</p>
                 </div>
@@ -503,6 +526,7 @@ export function Dashboard() {
       {/* ── Environmental ── */}
       <section aria-labelledby="section-environmental">
         <SectionHeader
+          id="section-environmental"
           title="Environmental Analysis"
           icon={<Leaf size={15} strokeWidth={2} />}
         />
@@ -528,6 +552,7 @@ export function Dashboard() {
       {/* ── Legal ── */}
       <section aria-labelledby="section-legal">
         <SectionHeader
+          id="section-legal"
           title="Legal & Compliance"
           icon={<Scale size={15} strokeWidth={2} />}
         />

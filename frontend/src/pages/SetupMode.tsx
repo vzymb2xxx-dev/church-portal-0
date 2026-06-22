@@ -11,6 +11,7 @@ import {
   useTheme,
   ThemeToggle,
   ErrorBanner,
+  AccentPicker,
 } from '../lib/ui'
 import {
   Building,
@@ -99,7 +100,7 @@ export function SetupMode({ token, onSetupComplete }: SetupModeProps) {
 
   const stepClasses = (s: number) => {
     if (step === s) return 'border-primary text-primary font-semibold'
-    if (step > s) return 'border-success text-success bg-success/10'
+    if (step > s) return 'border-success text-success-text bg-success-light'
     return 'border-surface-border text-muted'
   }
 
@@ -110,7 +111,7 @@ export function SetupMode({ token, onSetupComplete }: SetupModeProps) {
         <ThemeToggle theme={theme} cycleTheme={cycleTheme} />
       </div>
 
-      <div className="w-full max-w-2xl rounded-2xl border border-surface-border bg-bg p-8 shadow-card relative overflow-hidden transition-all">
+      <div className="w-full max-w-2xl rounded-2xl border border-surface-border bg-bg p-6 sm:p-8 shadow-card relative overflow-hidden transition-all">
         {/* Decorative corner indicator */}
         <div className="absolute top-0 right-0 h-24 w-24 bg-primary-light/30 rounded-bl-full pointer-events-none transition-colors" />
 
@@ -127,26 +128,28 @@ export function SetupMode({ token, onSetupComplete }: SetupModeProps) {
         </div>
 
         {/* Progress Bar */}
-        <div className="mb-8 grid grid-cols-3 gap-2 text-center text-xs font-medium text-muted">
-          <div className="flex flex-col items-center gap-2">
-            <span className={`flex h-8 w-8 items-center justify-center rounded-full border-2 text-sm transition-all duration-300 ${stepClasses(1)}`}>
-              {step > 1 ? <CheckCircle2 size={16} /> : 1}
-            </span>
-            <span className={step === 1 ? 'text-ink font-semibold' : ''}>Church Identity</span>
-          </div>
-          <div className="flex flex-col items-center gap-2">
-            <span className={`flex h-8 w-8 items-center justify-center rounded-full border-2 text-sm transition-all duration-300 ${stepClasses(2)}`}>
-              {step > 2 ? <CheckCircle2 size={16} /> : 2}
-            </span>
-            <span className={step === 2 ? 'text-ink font-semibold' : ''}>Senior Leader</span>
-          </div>
-          <div className="flex flex-col items-center gap-2">
-            <span className={`flex h-8 w-8 items-center justify-center rounded-full border-2 text-sm transition-all duration-300 ${stepClasses(3)}`}>
-              3
-            </span>
-            <span className={step === 3 ? 'text-ink font-semibold' : ''}>First Group</span>
-          </div>
-        </div>
+        <nav aria-label="Progress" className="mb-8">
+          <ol className="grid grid-cols-3 gap-2 text-center text-xs font-medium text-muted list-none p-0 m-0">
+            <li className="flex flex-col items-center gap-2" aria-current={step === 1 ? 'step' : undefined}>
+              <span className={`flex h-8 w-8 items-center justify-center rounded-full border-2 text-sm transition-all duration-300 ${stepClasses(1)}`}>
+                {step > 1 ? <CheckCircle2 size={16} /> : 1}
+              </span>
+              <span className={step === 1 ? 'text-ink font-semibold' : ''}>Church Identity</span>
+            </li>
+            <li className="flex flex-col items-center gap-2" aria-current={step === 2 ? 'step' : undefined}>
+              <span className={`flex h-8 w-8 items-center justify-center rounded-full border-2 text-sm transition-all duration-300 ${stepClasses(2)}`}>
+                {step > 2 ? <CheckCircle2 size={16} /> : 2}
+              </span>
+              <span className={step === 2 ? 'text-ink font-semibold' : ''}>Senior Leader</span>
+            </li>
+            <li className="flex flex-col items-center gap-2" aria-current={step === 3 ? 'step' : undefined}>
+              <span className={`flex h-8 w-8 items-center justify-center rounded-full border-2 text-sm transition-all duration-300 ${stepClasses(3)}`}>
+                3
+              </span>
+              <span className={step === 3 ? 'text-ink font-semibold' : ''}>First Group</span>
+            </li>
+          </ol>
+        </nav>
 
         {/* Error Message */}
         {error && (
@@ -193,21 +196,8 @@ export function SetupMode({ token, onSetupComplete }: SetupModeProps) {
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1 block text-sm font-medium text-ink">Theme Accent</label>
-                    <div className="flex gap-2">
-                      {accents.map((a) => (
-                        <button
-                          key={a.id}
-                          type="button"
-                          onClick={() => setAccent(a.id)}
-                          aria-label={`Select ${a.label} accent color`}
-                          className={`h-8 w-8 rounded-full border-2 transition ${
-                            accent === a.id ? 'border-primary ring-2 ring-primary-light ring-offset-2 ring-offset-bgScale' : 'border-transparent'
-                          }`}
-                          style={{ backgroundColor: a.color }}
-                        />
-                      ))}
-                    </div>
+                    <label className="mb-3 block text-sm font-medium text-ink">Theme Accent</label>
+                    <AccentPicker accent={accent} setAccent={setAccent} accents={accents} />
                   </div>
                 </div>
               </div>
@@ -295,7 +285,7 @@ export function SetupMode({ token, onSetupComplete }: SetupModeProps) {
                     value={groupDesc}
                     onChange={(e) => setGroupDesc(e.target.value)}
                     placeholder="Brief description of when this group meets, its purpose, etc."
-                    className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring min-h-[80px] resize-y"
+                    className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring min-h-[80px] resize-y max-h-[160px]"
                   />
                 </div>
               </div>
@@ -312,7 +302,7 @@ export function SetupMode({ token, onSetupComplete }: SetupModeProps) {
                 type="button"
                 onClick={handleLoadDemoData}
                 disabled={loading}
-                className="inline-flex items-center gap-1.5 text-xs text-primary hover:text-primary-hover font-semibold transition focus-visible:outline-none disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 text-xs text-primary hover:text-primary-hover font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded-lg disabled:opacity-60"
               >
                 <Sparkles size={14} />
                 Quick-start: Load Demo Data
@@ -320,13 +310,13 @@ export function SetupMode({ token, onSetupComplete }: SetupModeProps) {
             )}
           </div>
 
-          <div className="flex justify-end gap-3 ml-auto">
+          <div className="flex justify-end gap-3 ml-auto w-full sm:w-auto">
             {step > 1 && (
               <button
                 type="button"
                 onClick={() => setStep((s) => (s - 1) as any)}
                 disabled={loading}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-surface-border px-4 py-2 text-sm font-medium text-ink hover:bg-surface-hover transition focus-visible:outline-none disabled:opacity-60"
+                className="inline-flex items-center justify-center min-h-[44px] gap-1.5 rounded-lg border border-surface-border px-4 py-2 text-sm font-medium text-ink hover:bg-surface-hover transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-60"
               >
                 Back
               </button>
@@ -341,7 +331,7 @@ export function SetupMode({ token, onSetupComplete }: SetupModeProps) {
                   (step === 1 && !churchName) ||
                   (step === 2 && (!leaderName || !leaderPhone))
                 }
-                className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-5 py-2 text-sm font-medium text-bg hover:bg-primary-hover transition focus-visible:outline-none disabled:opacity-60"
+                className="inline-flex items-center justify-center min-h-[44px] gap-1.5 rounded-lg bg-primary px-5 py-2 text-sm font-medium text-bg hover:bg-primary-hover transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-60"
               >
                 Next
                 <ArrowRight size={16} />
@@ -351,7 +341,7 @@ export function SetupMode({ token, onSetupComplete }: SetupModeProps) {
                 type="button"
                 onClick={handleFinishSetup}
                 disabled={loading || !groupName}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-6 py-2.5 text-sm font-medium text-bg hover:bg-primary-hover transition focus-visible:outline-none disabled:opacity-60"
+                className="inline-flex items-center justify-center min-h-[44px] gap-1.5 rounded-lg bg-primary px-6 py-2.5 text-sm font-medium text-bg hover:bg-primary-hover transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-60"
               >
                 {loading ? (
                   <>

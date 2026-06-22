@@ -83,7 +83,7 @@ System sans-serif stack: `ui-sans-serif, system-ui, -apple-system, BlinkMacSyste
 - Page padding: 1rem horizontal, 1.5rem vertical
 - Card padding: 1.25rem
 - Grid gap: 1rem (cards), 1.5rem (detail panels)
-- Sidebar/nav: none yet (top nav only)
+- Sidebar/nav: none (top nav only); Settings moved out of primary nav into user info pill (desktop header right)
 - Responsive: structural breakpoints only (sm: 640px, lg: 1024px)
 
 ## Components

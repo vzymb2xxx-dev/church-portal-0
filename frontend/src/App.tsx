@@ -20,7 +20,7 @@ import { GroupsPage } from './pages/GroupsPage'
 import { GivingPage } from './pages/GivingPage'
 import { EventsPage } from './pages/EventsPage'
 import { SettingsPage } from './pages/SettingsPage'
-import { LayoutDashboard, Users, LayoutGrid, HandCoins, CalendarDays, Settings, LogOut, LogIn, Moon, Sun, Monitor } from 'lucide-react'
+import { LayoutDashboard, Users, LayoutGrid, HandCoins, CalendarDays, Settings, LogOut, LogIn } from 'lucide-react'
 import { useTheme, useAccent, ThemeToggle, CurrencyProvider } from './lib/ui'
 
 function LoginPage({ onLogin }: { onLogin: (token: string, user: User) => void }) {
@@ -90,13 +90,10 @@ function Shell({ user, token, settings, setSettings, onLogout }: { user: User; t
     { path: '/groups', label: 'Groups', icon: <LayoutGrid size={20} strokeWidth={1.5} /> },
     { path: '/giving', label: 'Giving', icon: <HandCoins size={20} strokeWidth={1.5} /> },
     { path: '/events', label: 'Events', icon: <CalendarDays size={20} strokeWidth={1.5} /> },
-    { path: '/settings', label: 'Settings', icon: <Settings size={20} strokeWidth={1.5} /> },
   ]
 
   const { theme, cycleTheme } = useTheme()
   useAccent() // apply persisted accent on mount
-  const themeIcon = theme === 'dark' ? <Moon size={16} strokeWidth={1.5} /> : theme === 'light' ? <Sun size={16} strokeWidth={1.5} /> : <Monitor size={16} strokeWidth={1.5} />
-  const themeNextLabel = theme === 'light' ? 'Switch to dark' : theme === 'dark' ? 'Switch to system' : 'Switch to light'
 
   return (
     <div className="min-h-screen bg-surface pb-16 md:pb-0">
@@ -122,10 +119,31 @@ function Shell({ user, token, settings, setSettings, onLogout }: { user: User; t
               ))}
             </nav>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             <ThemeToggle theme={theme} cycleTheme={cycleTheme} />
-            <span className="text-sm text-muted">{user.name}</span>
-            <button type="button" onClick={onLogout} className="inline-flex items-center gap-1.5 rounded-lg border border-surface-border px-3 py-2.5 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><LogOut size={18} strokeWidth={1.5} />Log out</button>
+            {/* User info group */}
+            <div className="flex items-center gap-1 rounded-xl border border-surface-border bg-surface px-1 py-1">
+              <span className="pl-2 pr-1 text-sm font-medium text-ink">{user.name}</span>
+              <NavLink
+                to="/settings"
+                title="Settings"
+                aria-label="Settings"
+                className={({ isActive }) =>
+                  `rounded-lg p-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${isActive ? 'text-primary' : 'text-muted hover:text-ink hover:bg-surface-hover'}`
+                }
+              >
+                <Settings size={16} strokeWidth={1.5} />
+              </NavLink>
+              <button
+                type="button"
+                onClick={onLogout}
+                title="Log out"
+                aria-label="Log out"
+                className="rounded-lg p-2 text-muted transition hover:text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
+              >
+                <LogOut size={16} strokeWidth={1.5} />
+              </button>
+            </div>
           </div>
         </div>
       </header>
@@ -133,8 +151,8 @@ function Shell({ user, token, settings, setSettings, onLogout }: { user: User; t
       {/* Mobile top bar */}
       <header className="md:hidden border-b border-surface-border bg-bg px-4 py-3 flex items-center justify-between">
         <NavLink to="/dashboard" className="text-base font-bold text-primary">{settings.church_name || 'Church Portal'}</NavLink>
-        <div className="flex items-center gap-3">
-          <button type="button" onClick={cycleTheme} aria-label={themeNextLabel} title={themeNextLabel} className="rounded-lg p-2.5 text-muted hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">{themeIcon}</button>
+        <div className="flex items-center gap-2">
+          <ThemeToggle theme={theme} cycleTheme={cycleTheme} />
           <button type="button" onClick={onLogout} aria-label="Log out" className="rounded-lg p-2.5 text-muted hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><LogOut size={20} strokeWidth={1.5} /></button>
         </div>
       </header>
@@ -157,6 +175,15 @@ function Shell({ user, token, settings, setSettings, onLogout }: { user: User; t
             {item.label}
           </NavLink>
         ))}
+        <NavLink
+          to="/settings"
+          className={({ isActive }) =>
+            `flex flex-col items-center gap-0.5 px-3 py-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${isActive ? 'text-primary-text' : 'text-muted'}`
+          }
+        >
+          <Settings size={20} strokeWidth={1.5} />
+          Settings
+        </NavLink>
       </nav>
     </div>
   )
