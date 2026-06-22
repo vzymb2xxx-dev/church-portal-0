@@ -11,7 +11,7 @@ import {
   type Member,
   type Event as ApiEvent,
 } from '../lib/api'
-import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, FormModal, SearchableSelect, SortHeader, fmtDate } from '../lib/ui'
+import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, FormModal, SearchableSelect, SortHeader, fmtDate, Table, TableHead } from '../lib/ui'
 import { Plus, Pencil, Trash2, Search, HandCoins, X, CalendarDays } from 'lucide-react'
 
 const GIVING_TYPES = ['tithe', 'offering', 'pledge', 'donation', 'others'] as const
@@ -482,19 +482,16 @@ export function GivingPage() {
   const totalAmount = records.reduce((sum, r) => sum + Number(r.amount), 0)
   const activeFilters = typeFilter || debouncedSearch
 
-  // Auto-load more on scroll
-  const scrollRef = useRef<HTMLDivElement>(null)
+  // Auto-load more on window scroll
   useEffect(() => {
     if (!hasMore) return
     function onScroll() {
-      const el = scrollRef.current
-      if (!el) return
-      if (el.scrollTop + el.clientHeight >= el.scrollHeight - 40) setShowCount(prev => prev + 50)
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 100) {
+        setShowCount(prev => prev + 50)
+      }
     }
-    const el = scrollRef.current
-    if (!el) return
-    el.addEventListener('scroll', onScroll)
-    return () => el.removeEventListener('scroll', onScroll)
+    window.addEventListener('scroll', onScroll)
+    return () => window.removeEventListener('scroll', onScroll)
   }, [hasMore])
 
   async function handleSave(payloads: GivingRecordPayload[]) {
@@ -618,7 +615,7 @@ export function GivingPage() {
       )}
 
       {loading ? (
-        <MemberTableSkeleton />
+        <div className="overflow-x-auto rounded-xl border border-surface-border bg-bg shadow-card"><MemberTableSkeleton /></div>
       ) : records.length === 0 && !activeFilters ? (
         <EmptyState title="No giving records yet" description="Start tracking tithes and offerings to monitor church stewardship." actionLabel="Add Record" onAction={() => { setEditing(null); setShowForm(true) }} />
       ) : records.length === 0 ? (
@@ -652,41 +649,39 @@ export function GivingPage() {
             )}
           </div>
           {/* Desktop table */}
-          <div ref={scrollRef} className="hidden sm:block overflow-x-auto rounded-xl border border-surface-border bg-bg shadow-card max-h-[70vh] overflow-y-auto">
-            <table className="w-full text-sm">
-              <thead className="border-b border-surface-divider bg-surface sticky top-0">
-                <tr>
-                  <SortHeader label="Date" sortBy="given_at" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
-                  <SortHeader label="Type" sortBy="type" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
-                  <SortHeader label="Member" sortBy="member" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
-                  <SortHeader label="Amount" sortBy="amount" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
-                  <th scope="col" className="px-4 py-3 text-right font-medium text-muted">Actions</th>
+          <Table>
+            <TableHead>
+              <tr>
+                <SortHeader label="Date" sortBy="given_at" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
+                <SortHeader label="Type" sortBy="type" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
+                <SortHeader label="Member" sortBy="member" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
+                <SortHeader label="Amount" sortBy="amount" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
+                <th scope="col" className="px-4 py-3 text-right font-medium text-muted">Actions</th>
+              </tr>
+            </TableHead>
+            <tbody className="divide-y divide-surface-divider">
+              {visibleRecords.map((r) => (
+                <tr 
+                  key={r.id}
+                  onClick={() => setDetailRecord(r)}
+                  className="group cursor-pointer hover:bg-surface-hover transition-colors"
+                >
+                  <td className="px-4 py-3 text-ink">{fmtDate(r.given_at)}</td>
+                  <td className="px-4 py-3"><span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${TYPE_COLORS[r.type as GivingType].bg} ${TYPE_COLORS[r.type as GivingType].text}`}>{TYPE_LABELS[r.type as GivingType]}</span></td>
+                  <td className="px-4 py-3 min-w-0">
+                    <span className="text-sm font-medium text-ink group-hover:text-primary transition-colors">
+                      {r.member?.name ?? <span className="text-muted italic">Anonymous</span>}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-right font-medium text-ink">${fmtAmt(Number(r.amount))}</td>
+                  <td className="px-4 py-3 text-right space-x-2" onClick={(evt) => evt.stopPropagation()}>
+                    <button onClick={() => { setEditing(r); setShowForm(true) }} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Pencil size={14} strokeWidth={1.5} />Edit</button>
+                    <button onClick={() => handleDelete(r.id)} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-surface-divider">
-                {visibleRecords.map((r) => (
-                  <tr 
-                    key={r.id}
-                    onClick={() => setDetailRecord(r)}
-                    className="group cursor-pointer hover:bg-surface-hover transition-colors"
-                  >
-                    <td className="px-4 py-3 text-ink">{fmtDate(r.given_at)}</td>
-                    <td className="px-4 py-3"><span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${TYPE_COLORS[r.type as GivingType].bg} ${TYPE_COLORS[r.type as GivingType].text}`}>{TYPE_LABELS[r.type as GivingType]}</span></td>
-                    <td className="px-4 py-3 min-w-0">
-                      <span className="text-sm font-medium text-ink group-hover:text-primary transition-colors">
-                        {r.member?.name ?? <span className="text-muted italic">Anonymous</span>}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-right font-medium text-ink">${fmtAmt(Number(r.amount))}</td>
-                    <td className="px-4 py-3 text-right space-x-2" onClick={(evt) => evt.stopPropagation()}>
-                      <button onClick={() => { setEditing(r); setShowForm(true) }} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Pencil size={14} strokeWidth={1.5} />Edit</button>
-                      <button onClick={() => handleDelete(r.id)} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </Table>
         </>
       )}
     </div>

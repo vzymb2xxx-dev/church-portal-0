@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback, forwardRef } from 'react'
 import { AlertCircle, X, Trash2, Sun, Moon, Monitor, ArrowUpRight, Pencil, CheckCircle, Undo2, ChevronRight, ArrowUpDown } from 'lucide-react'
 import { GROWTH_STAGES, STATUSES, type GrowthLog, type Member } from './api'
 
@@ -791,3 +791,35 @@ export function fmtDate(iso: string | null | undefined) {
   const d = new Date(iso.includes('T') ? iso : iso + 'T00:00:00')
   return isNaN(d.getTime()) ? '—' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 }
+
+/* ─── Reusable Table & Head ─── */
+interface TableProps extends React.HTMLAttributes<HTMLDivElement> {
+  maxHeightClassName?: string
+  children: React.ReactNode
+}
+
+export const Table = forwardRef<HTMLDivElement, TableProps>(
+  ({ children, maxHeightClassName, className, ...props }, ref) => {
+    return (
+      <div
+        ref={ref}
+        className={`hidden sm:block overflow-x-auto rounded-xl border border-surface-border bg-bg shadow-card ${maxHeightClassName ?? ''} ${className ?? ''}`}
+        {...props}
+      >
+        <table className="w-full text-sm">
+          {children}
+        </table>
+      </div>
+    )
+  }
+)
+Table.displayName = 'Table'
+
+export function TableHead({ children, sticky }: { children: React.ReactNode; sticky?: boolean }) {
+  return (
+    <thead className={`border-b border-surface-divider bg-surface ${sticky ? 'sticky top-0 z-10' : ''}`}>
+      {children}
+    </thead>
+  )
+}
+
