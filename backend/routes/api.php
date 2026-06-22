@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\EventController;
 use App\Http\Controllers\GivingRecordController;
 use App\Http\Controllers\GroupController;
 use App\Http\Controllers\MemberController;
@@ -18,5 +19,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/members/{member}/growth-logs', [MemberController::class, 'growthLogs']);
     Route::post('/members/{member}/growth-logs', [MemberController::class, 'storeGrowthLog']);
     Route::apiResource('groups', GroupController::class);
+    Route::apiResource('events', EventController::class);
+    Route::post('/events/{event}/attendance', [EventController::class, 'syncAttendance']);
     Route::apiResource('giving-records', GivingRecordController::class);
 });

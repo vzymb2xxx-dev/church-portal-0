@@ -4,19 +4,20 @@ import {
   fetchGroups,
   createGroup,
   updateGroup,
+  updateMember,
   deleteGroup,
   type Group,
   type GroupPayload,
   type Member,
   STATUSES,
 } from '../lib/api'
-import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, GroupCardSkeleton, EmptyState, FormModal, GrowthPathPopover } from '../lib/ui'
-import { Plus, Pencil, Trash2, Search, ChevronDown, ChevronUp } from 'lucide-react'
+import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, GroupCardSkeleton, EmptyState, FormModal } from '../lib/ui'
+import { Plus, Pencil, Trash2, Search, X, Check } from 'lucide-react'
 
 function GroupForm({ group, members, onSave, onCancel, saving, onDirtyChange }: {
   group?: Group | null
   members: Member[]
-  onSave: (payload: GroupPayload) => Promise<void>
+  onSave: (payload: GroupPayload, memberIds: number[]) => Promise<void>
   onCancel: () => void
   saving: boolean
   onDirtyChange?: (dirty: boolean) => void
@@ -26,19 +27,36 @@ function GroupForm({ group, members, onSave, onCancel, saving, onDirtyChange }: 
     coordinator_id: group?.coordinator_id ?? null,
     description: group?.description ?? '',
   })
+  const [selectedMemberIds, setSelectedMemberIds] = useState<Set<number>>(
+    new Set(group?.members.map(m => m.id) ?? [])
+  )
+  const [memberSearch, setMemberSearch] = useState('')
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
-  const initialRef = useRef(JSON.stringify(form))
+  const initialRef = useRef(JSON.stringify({ form, memberIds: [...(group?.members.map(m => m.id) ?? [])].sort() }))
 
   useEffect(() => {
-    const isDirty = JSON.stringify(form) !== initialRef.current
-    onDirtyChange?.(isDirty)
-  }, [form, onDirtyChange])
+    const current = JSON.stringify({ form, memberIds: [...selectedMemberIds].sort() })
+    onDirtyChange?.(current !== initialRef.current)
+  }, [form, selectedMemberIds, onDirtyChange])
+
+  function toggleMember(id: number) {
+    setSelectedMemberIds(prev => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  const filteredMembers = memberSearch
+    ? members.filter(m => m.name.toLowerCase().includes(memberSearch.toLowerCase()))
+    : members
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setFieldErrors({})
     try {
-      await onSave(form)
+      await onSave(form, [...selectedMemberIds])
     } catch (err) {
       setFieldErrors(parseValidationErrors(err))
     }
@@ -63,13 +81,142 @@ function GroupForm({ group, members, onSave, onCancel, saving, onDirtyChange }: 
       </div>
       <div>
         <label htmlFor="group-desc" className="mb-1 block text-sm font-medium text-ink">Description</label>
-        <textarea id="group-desc" value={form.description ?? ''} onChange={(e) => setForm({ ...form, description: e.target.value || null })} rows={3} className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
+        <textarea id="group-desc" value={form.description ?? ''} onChange={(e) => setForm({ ...form, description: e.target.value || null })} rows={2} className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
       </div>
+
+      {/* Member checklist */}
+      <div>
+        <div className="flex items-center justify-between mb-1.5">
+          <label className="text-sm font-medium text-ink">Members <span className="text-xs text-muted font-normal">({selectedMemberIds.size} selected)</span></label>
+        </div>
+        {members.length > 6 && (
+          <div className="relative mb-1.5">
+            <Search size={13} strokeWidth={1.5} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
+            <input
+              id="group-member-search"
+              type="search"
+              placeholder="Filter members…"
+              value={memberSearch}
+              onChange={(e) => setMemberSearch(e.target.value)}
+              className="w-full rounded-lg border border-input-border bg-bg pl-8 pr-3 py-1.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring"
+            />
+          </div>
+        )}
+        <div className="max-h-[12rem] overflow-y-auto rounded-xl border border-surface-border" role="group" aria-label="Member selection">
+          {filteredMembers.length === 0 ? (
+            <p className="px-3 py-4 text-sm text-muted text-center">
+              {members.length === 0 ? 'No members available' : 'No members match your search'}
+            </p>
+          ) : filteredMembers.map(m => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => toggleMember(m.id)}
+              aria-pressed={selectedMemberIds.has(m.id)}
+              className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm text-left transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${
+                selectedMemberIds.has(m.id) ? 'bg-primary-light text-primary-text font-medium' : 'text-ink'
+              }`}
+            >
+              <span className={`w-4 h-4 rounded border-2 flex items-center justify-center shrink-0 transition ${
+                selectedMemberIds.has(m.id) ? 'border-primary bg-primary' : 'border-input-border'
+              }`}>
+                {selectedMemberIds.has(m.id) && <Check size={10} strokeWidth={2.5} className="text-bg" />}
+              </span>
+              <span className="min-w-0 truncate">{m.name}</span>
+              <span className={`ml-auto text-xs shrink-0 rounded-full px-1.5 py-0.5 font-medium ${STATUSES[m.status].bg} ${STATUSES[m.status].text}`}>
+                {STATUSES[m.status].label}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div className="flex justify-end gap-2">
         <button type="button" onClick={onCancel} disabled={saving} className="rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60">Cancel</button>
-        <button type="submit" disabled={saving} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60">{saving ? 'Saving…' : group ? 'Update' : 'Add Group'}</button>
+        <button type="submit" disabled={saving} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60">{saving ? 'Saving…' : group ? 'Update Group' : 'Add Group'}</button>
       </div>
     </form>
+  )
+}
+
+function GroupDetailModal({ group, onClose, onEdit }: { group: Group; onClose: () => void; onEdit: () => void }) {
+  const dialogRef = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    dialogRef.current?.showModal()
+  }, [])
+
+  function handleClose() {
+    dialogRef.current?.close()
+    onClose()
+  }
+
+  function handleEdit() {
+    dialogRef.current?.close()
+    onEdit()
+  }
+
+  return (
+    <dialog ref={dialogRef} onClose={handleClose} aria-label="Group details" className="rounded-xl border border-surface-border bg-bg p-0 shadow-card backdrop:bg-ink/30 max-w-[560px] w-full m-auto">
+      <div className="px-6 py-5">
+        <div className="flex items-start justify-between gap-3 mb-4">
+          <div>
+            <h2 className="text-lg font-semibold text-ink">{group.name}</h2>
+            <p className="text-xs text-muted mt-0.5">Coordinator: {group.coordinator?.name ?? 'No coordinator'}</p>
+          </div>
+          <button onClick={handleClose} className="rounded-lg p-1.5 text-muted hover:text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring" aria-label="Close"><X size={20} strokeWidth={1.5} /></button>
+        </div>
+
+        <div className="space-y-4">
+          {group.description && (
+            <div className="text-sm">
+              <p className="text-xs text-muted mb-1 font-medium">Description</p>
+              <div className="rounded-lg border border-surface-border bg-surface p-3 text-ink leading-relaxed">
+                {group.description}
+              </div>
+            </div>
+          )}
+
+          <div>
+            <h3 className="text-sm font-semibold text-ink mb-2">Members ({group.members.length})</h3>
+            <div className="max-h-[16rem] overflow-y-auto rounded-xl border border-surface-border">
+              {group.members.length === 0 ? (
+                <p className="px-3 py-4 text-sm text-muted text-center">No members in this group.</p>
+              ) : (
+                <table className="w-full text-sm text-left">
+                  <thead className="bg-surface border-b border-surface-divider sticky top-0">
+                    <tr>
+                      <th scope="col" className="px-4 py-2 font-medium text-muted text-xs uppercase tracking-wider">Name</th>
+                      <th scope="col" className="px-4 py-2 font-medium text-muted text-xs uppercase tracking-wider">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-surface-divider text-ink">
+                    {group.members.map((m) => (
+                      <tr key={m.id}>
+                        <td className="px-4 py-2 font-medium">{m.name}</td>
+                        <td className="px-4 py-2">
+                          <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${STATUSES[m.status].bg} ${STATUSES[m.status].text}`}>{STATUSES[m.status].label}</span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="mt-5 pt-4 border-t border-surface-divider flex justify-end gap-2">
+          <button onClick={handleClose} className="rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
+            Close
+          </button>
+          <button onClick={handleEdit} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
+            <Pencil size={14} strokeWidth={1.5} />Edit Group
+          </button>
+        </div>
+      </div>
+    </dialog>
   )
 }
 
@@ -80,8 +227,8 @@ export function GroupsPage() {
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [showForm, setShowForm] = useState(false)
   const [editing, setEditing] = useState<Group | null>(null)
+  const [detailGroup, setDetailGroup] = useState<Group | null>(null)
   const [saving, setSaving] = useState(false)
-  const [expanded, setExpanded] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [formDirty, setFormDirty] = useState(false)
@@ -107,16 +254,29 @@ export function GroupsPage() {
     return () => clearTimeout(timer)
   }, [search])
 
-  async function handleSave(payload: GroupPayload) {
+  async function handleSave(payload: GroupPayload, memberIds: number[]) {
     setSaving(true)
     try {
+      let group: Group
       if (editing) {
-        await updateGroup(token, editing.id, payload)
-        toast('Group updated')
+        group = await updateGroup(token, editing.id, payload)
       } else {
-        await createGroup(token, payload)
-        toast('Group created')
+        group = await createGroup(token, payload)
       }
+
+      // Batch-update member group_id assignments
+      const prevMemberIds = new Set((editing?.members ?? []).map(m => m.id))
+      const nextMemberIds = new Set(memberIds)
+
+      const toAdd    = memberIds.filter(id => !prevMemberIds.has(id))
+      const toRemove = [...prevMemberIds].filter(id => !nextMemberIds.has(id))
+
+      await Promise.all([
+        ...toAdd.map(id => updateMember(token, id, { group_id: group.id })),
+        ...toRemove.map(id => updateMember(token, id, { group_id: null })),
+      ])
+
+      toast(editing ? 'Group updated' : 'Group created')
       setShowForm(false)
       setEditing(null)
       load()
@@ -177,6 +337,17 @@ export function GroupsPage() {
         </FormModal>
       )}
 
+      {detailGroup && (
+        <GroupDetailModal 
+          group={detailGroup} 
+          onClose={() => setDetailGroup(null)} 
+          onEdit={() => {
+            setEditing(detailGroup)
+            setShowForm(true)
+          }}
+        />
+      )}
+
       {loading ? (
         <div className="space-y-3">
           {Array.from({ length: 3 }).map((_, i) => <GroupCardSkeleton key={i} />)}
@@ -192,64 +363,23 @@ export function GroupsPage() {
       ) : (
         <div className="space-y-3">
           {groups.map((g) => (
-            <div key={g.id} className="rounded-xl border border-surface-border bg-bg shadow-card">
-              <div className="flex items-center justify-between px-5 py-4">
-                <button className="flex items-center gap-2 min-w-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded-lg" onClick={() => setExpanded(expanded === g.id ? null : g.id)} aria-expanded={expanded === g.id}>
-                  {expanded === g.id ? <ChevronUp size={16} strokeWidth={1.5} className="text-muted shrink-0" /> : <ChevronDown size={16} strokeWidth={1.5} className="text-muted shrink-0" />}
-                  <div>
-                    <p className="text-sm font-semibold text-ink truncate">{g.name}</p>
-                    <p className="text-xs text-muted">
-                      {g.coordinator?.name ?? 'No coordinator'} · {g.members.length} members
-                    </p>
-                  </div>
-                </button>
-                <div className="space-x-2 shrink-0">
+            <div 
+              key={g.id} 
+              onClick={() => setDetailGroup(g)}
+              className="rounded-xl border border-surface-border bg-bg shadow-card cursor-pointer hover:bg-surface-hover transition-colors group p-5 py-4"
+            >
+              <div className="flex items-center justify-between">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-ink group-hover:text-primary transition-colors truncate">{g.name}</p>
+                  <p className="text-xs text-muted">
+                    {g.coordinator?.name ?? 'No coordinator'} · {g.members.length} members
+                  </p>
+                </div>
+                <div className="space-x-2 shrink-0" onClick={(evt) => evt.stopPropagation()}>
                   <button onClick={() => { setEditing(g); setShowForm(true) }} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Pencil size={14} strokeWidth={1.5} />Edit</button>
                   <button onClick={() => handleDelete(g.id)} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
                 </div>
               </div>
-              {expanded === g.id && g.members.length > 0 && (
-                <div className="border-t border-surface-divider px-5 py-3">
-                  {/* Mobile card list */}
-                  <div className="space-y-2 sm:hidden">
-                    {g.members.map((m) => (
-                      <div key={m.id} className="flex items-center gap-2">
-                        <span className="text-sm font-medium text-ink">{m.name}</span>
-                        <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUSES[m.status].bg} ${STATUSES[m.status].text}`}>{STATUSES[m.status].label}</span>
-                        <GrowthPathPopover currentStage={m.growth_stage} />
-                      </div>
-                    ))}
-                  </div>
-                  {/* Desktop table */}
-                  <div className="hidden sm:block overflow-x-auto">
-                    <table className="w-full text-sm">
-                      <thead>
-                        <tr className="text-muted">
-                          <th scope="col" className="pb-2 text-left font-medium">Name</th>
-                          <th scope="col" className="pb-2 text-left font-medium">Status</th>
-                          <th scope="col" className="pb-2 text-left font-medium">Stage</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-surface-divider">
-                        {g.members.map((m) => (
-                          <tr key={m.id}>
-                            <td className="py-2 text-ink">{m.name}</td>
-                            <td className="py-2">
-                              <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUSES[m.status].bg} ${STATUSES[m.status].text}`}>{STATUSES[m.status].label}</span>
-                            </td>
-                            <td className="py-2">
-                              <GrowthPathPopover currentStage={m.growth_stage} />
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              )}
-              {expanded === g.id && g.members.length === 0 && (
-                <div className="border-t border-surface-divider px-5 py-3 text-xs text-muted">No members in this group.</div>
-              )}
             </div>
           ))}
         </div>

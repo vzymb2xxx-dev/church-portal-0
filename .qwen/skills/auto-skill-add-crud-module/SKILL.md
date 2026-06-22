@@ -18,7 +18,8 @@ One module = one page, one nav tab, one route. No shared CRUD wrapper until 3+ p
 Create migration in `backend/database/migrations/`. Follow the naming convention (`2024_01_01_000006_create_<table>_table.php`). Use:
 - `foreignId('member_id')->nullable()->constrained()->nullOnDelete()` for optional member links (anonymous giving)
 - `foreignId('member_id')->constrained()->cascadeOnDelete()` for required links (attendance)
-- `enum` for small fixed sets (type, stage), `decimal(12,2)` for money, `date` for dates
+- `string` (VARCHAR) for type/category columns that may expand later — NOT `enum`, which requires painful ALTER TABLE syntax for each new value. Controller `in:` validation provides the same constraint with zero migration cost when adding types. Use `enum` only for truly fixed, never-changing sets (e.g. `status` with 2-3 values that will never change).
+- `decimal(12,2)` for money, `date` for dates
 - `foreignId('recorded_by')->constrained('users')` for audit trail (who entered the record)
 
 ### 2. Backend: Model

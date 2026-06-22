@@ -1,7 +1,9 @@
 @import "tailwindcss";
 
 @theme {
-  /* Palette — OKLCH from DESIGN.md (light mode) */
+  /* Palette — OKLCH from DESIGN.md (default coral accent, hue 40) */
+  /* These hardcoded values generate Tailwind utility classes. */
+  /* Dynamic overrides below replace them with var(--hue-primary) at runtime. */
   --color-bg: oklch(1.000 0.000 0);
   --color-surface: oklch(0.960 0.010 40);
   --color-surface-hover: oklch(0.940 0.012 40);
@@ -50,6 +52,18 @@
   --color-growth-5-bg: oklch(0.750 0.100 165);
   --color-growth-5-text: oklch(0.300 0.130 165);
 
+  /* Event type badges — hue 165 family */
+  --color-event-worship: oklch(0.950 0.030 165);
+  --color-event-worship-text: oklch(0.380 0.110 165);
+  --color-event-cell-group: oklch(0.920 0.040 260);
+  --color-event-cell-group-text: oklch(0.380 0.100 260);
+  --color-event-retreat: oklch(0.930 0.035 145);
+  --color-event-retreat-text: oklch(0.400 0.090 145);
+  --color-event-prayer: oklch(0.940 0.030 300);
+  --color-event-prayer-text: oklch(0.400 0.080 300);
+  --color-event-seminar: oklch(0.920 0.040 80);
+  --color-event-seminar-text: oklch(0.380 0.100 80);
+
   /* Input / form */
   --color-input-border: oklch(0.880 0.015 40);
   --color-input-focus-ring: oklch(0.580 0.151 40);
@@ -68,19 +82,60 @@
   --font-size-badge: 0.75rem;
 }
 
+/* ─── Dynamic accent overrides ─── */
+/* Unlayered CSS wins over @layer theme, so these override @theme tokens at runtime. */
+:root { --hue-primary: 40; }
+
+:root {
+  --color-surface: oklch(0.960 0.010 var(--hue-primary));
+  --color-surface-hover: oklch(0.940 0.012 var(--hue-primary));
+  --color-surface-border: oklch(0.880 0.012 var(--hue-primary));
+  --color-surface-divider: oklch(0.920 0.008 var(--hue-primary));
+  --color-ink: oklch(0.220 0.030 var(--hue-primary));
+  --color-muted: oklch(0.500 0.022 var(--hue-primary));
+  --color-primary: oklch(0.500 0.151 var(--hue-primary));
+  --color-primary-hover: oklch(0.450 0.140 var(--hue-primary));
+  --color-primary-light: oklch(0.950 0.030 var(--hue-primary));
+  --color-primary-text: oklch(0.380 0.130 var(--hue-primary));
+  --color-input-border: oklch(0.880 0.015 var(--hue-primary));
+  --color-input-focus-ring: oklch(0.580 0.151 var(--hue-primary));
+  --color-status-1-bg: oklch(0.960 0.025 var(--hue-primary));
+  --color-status-1-text: oklch(0.450 0.080 var(--hue-primary));
+  --color-status-2-bg: oklch(0.920 0.040 var(--hue-primary));
+  --color-status-2-text: oklch(0.380 0.100 var(--hue-primary));
+  --color-status-3-bg: oklch(0.920 0.045 var(--hue-primary));
+  --color-status-3-text: oklch(0.350 0.120 var(--hue-primary));
+  --shadow-card: 0 1px 3px oklch(0.220 0.030 var(--hue-primary) / 0.08);
+}
+
+/* Accent presets — each swaps the primary hue.
+   Coral is default (hue 40), so [data-accent='coral'] is a no-op.
+   Amber needs lower L on primary tokens for WCAG contrast with white text. */
+[data-accent='brick'] { --hue-primary: 15; }
+[data-accent='indigo'] { --hue-primary: 260; }
+[data-accent='amber'] {
+  --hue-primary: 80;
+  --color-primary: oklch(0.42 0.140 80);
+  --color-primary-hover: oklch(0.37 0.130 80);
+  --color-primary-light: oklch(0.92 0.025 80);
+  --color-primary-text: oklch(0.30 0.120 80);
+  --color-input-focus-ring: oklch(0.50 0.140 80);
+}
+[data-accent='forest'] { --hue-primary: 145; }
+
 /* ─── Dark mode overrides ─── */
 [data-theme='dark'] {
-  --color-bg: oklch(0.160 0.020 40);
-  --color-surface: oklch(0.220 0.025 40);
-  --color-surface-hover: oklch(0.280 0.030 40);
-  --color-surface-border: oklch(0.350 0.030 40);
-  --color-surface-divider: oklch(0.300 0.020 40);
-  --color-ink: oklch(0.950 0.010 40);
-  --color-muted: oklch(0.720 0.022 40);
-  --color-primary: oklch(0.600 0.151 40);
-  --color-primary-hover: oklch(0.550 0.151 40);
-  --color-primary-light: oklch(0.220 0.040 40);
-  --color-primary-text: oklch(0.680 0.151 40);
+  --color-bg: oklch(0.160 0.020 var(--hue-primary));
+  --color-surface: oklch(0.220 0.025 var(--hue-primary));
+  --color-surface-hover: oklch(0.280 0.030 var(--hue-primary));
+  --color-surface-border: oklch(0.350 0.030 var(--hue-primary));
+  --color-surface-divider: oklch(0.300 0.020 var(--hue-primary));
+  --color-ink: oklch(0.950 0.010 var(--hue-primary));
+  --color-muted: oklch(0.720 0.022 var(--hue-primary));
+  --color-primary: oklch(0.600 0.151 var(--hue-primary));
+  --color-primary-hover: oklch(0.550 0.151 var(--hue-primary));
+  --color-primary-light: oklch(0.220 0.040 var(--hue-primary));
+  --color-primary-text: oklch(0.680 0.151 var(--hue-primary));
   --color-accent-hover: oklch(0.600 0.120 165);
   --color-accent-light: oklch(0.220 0.030 165);
   --color-accent-text: oklch(0.680 0.120 165);
@@ -95,12 +150,12 @@
   --color-success-text: oklch(0.650 0.120 165);
 
   /* Status badges — dark bg, lighter text */
-  --color-status-1-bg: oklch(0.280 0.030 40);
-  --color-status-1-text: oklch(0.800 0.050 40);
-  --color-status-2-bg: oklch(0.300 0.040 40);
-  --color-status-2-text: oklch(0.750 0.060 40);
-  --color-status-3-bg: oklch(0.280 0.050 40);
-  --color-status-3-text: oklch(0.700 0.080 40);
+  --color-status-1-bg: oklch(0.280 0.030 var(--hue-primary));
+  --color-status-1-text: oklch(0.800 0.050 var(--hue-primary));
+  --color-status-2-bg: oklch(0.300 0.040 var(--hue-primary));
+  --color-status-2-text: oklch(0.750 0.060 var(--hue-primary));
+  --color-status-3-bg: oklch(0.280 0.050 var(--hue-primary));
+  --color-status-3-text: oklch(0.700 0.080 var(--hue-primary));
 
   /* Growth badges — dark bg, lighter text */
   --color-growth-1-bg: oklch(0.280 0.020 165);
@@ -114,34 +169,46 @@
   --color-growth-5-bg: oklch(0.350 0.080 165);
   --color-growth-5-text: oklch(0.600 0.110 165);
 
-  --color-input-border: oklch(0.350 0.020 40);
-  --color-input-focus-ring: oklch(0.550 0.151 40);
-  --shadow-card: 0 1px 3px oklch(0.950 0.010 40 / 0.08);
+  /* Event type badges — dark mode */
+  --color-event-worship: oklch(0.220 0.030 165);
+  --color-event-worship-text: oklch(0.680 0.110 165);
+  --color-event-cell-group: oklch(0.250 0.040 260);
+  --color-event-cell-group-text: oklch(0.700 0.100 260);
+  --color-event-retreat: oklch(0.240 0.035 145);
+  --color-event-retreat-text: oklch(0.680 0.090 145);
+  --color-event-prayer: oklch(0.250 0.030 300);
+  --color-event-prayer-text: oklch(0.700 0.080 300);
+  --color-event-seminar: oklch(0.250 0.040 80);
+  --color-event-seminar-text: oklch(0.700 0.100 80);
+
+  --color-input-border: oklch(0.350 0.020 var(--hue-primary));
+  --color-input-focus-ring: oklch(0.550 0.151 var(--hue-primary));
+  --shadow-card: 0 1px 3px oklch(0.950 0.010 var(--hue-primary) / 0.08);
 }
 
-/* ─── Reduced motion ─── */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
+/* Amber dark mode — lower L on primary tokens */
+[data-theme='dark'][data-accent='amber'] {
+  --color-primary: oklch(0.52 0.140 80);
+  --color-primary-hover: oklch(0.47 0.130 80);
+  --color-primary-light: oklch(0.20 0.030 80);
+  --color-primary-text: oklch(0.60 0.120 80);
+  --color-input-focus-ring: oklch(0.47 0.140 80);
 }
 
 /* System preference: apply dark overrides when system is dark and user hasn't explicitly chosen light */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --color-bg: oklch(0.160 0.020 40);
-    --color-surface: oklch(0.220 0.025 40);
-    --color-surface-hover: oklch(0.280 0.030 40);
-    --color-surface-border: oklch(0.350 0.030 40);
-    --color-surface-divider: oklch(0.300 0.020 40);
-    --color-ink: oklch(0.950 0.010 40);
-    --color-muted: oklch(0.720 0.022 40);
-    --color-primary: oklch(0.600 0.151 40);
-    --color-primary-hover: oklch(0.550 0.151 40);
-    --color-primary-light: oklch(0.220 0.040 40);
-    --color-primary-text: oklch(0.680 0.151 40);
+    --color-bg: oklch(0.160 0.020 var(--hue-primary));
+    --color-surface: oklch(0.220 0.025 var(--hue-primary));
+    --color-surface-hover: oklch(0.280 0.030 var(--hue-primary));
+    --color-surface-border: oklch(0.350 0.030 var(--hue-primary));
+    --color-surface-divider: oklch(0.300 0.020 var(--hue-primary));
+    --color-ink: oklch(0.950 0.010 var(--hue-primary));
+    --color-muted: oklch(0.720 0.022 var(--hue-primary));
+    --color-primary: oklch(0.600 0.151 var(--hue-primary));
+    --color-primary-hover: oklch(0.550 0.151 var(--hue-primary));
+    --color-primary-light: oklch(0.220 0.040 var(--hue-primary));
+    --color-primary-text: oklch(0.680 0.151 var(--hue-primary));
     --color-accent-hover: oklch(0.600 0.120 165);
     --color-accent-light: oklch(0.220 0.030 165);
     --color-accent-text: oklch(0.680 0.120 165);
@@ -155,12 +222,12 @@
     --color-success-light: oklch(0.220 0.030 165);
     --color-success-text: oklch(0.650 0.120 165);
 
-    --color-status-1-bg: oklch(0.280 0.030 40);
-    --color-status-1-text: oklch(0.800 0.050 40);
-    --color-status-2-bg: oklch(0.300 0.040 40);
-    --color-status-2-text: oklch(0.750 0.060 40);
-    --color-status-3-bg: oklch(0.280 0.050 40);
-    --color-status-3-text: oklch(0.700 0.080 40);
+    --color-status-1-bg: oklch(0.280 0.030 var(--hue-primary));
+    --color-status-1-text: oklch(0.800 0.050 var(--hue-primary));
+    --color-status-2-bg: oklch(0.300 0.040 var(--hue-primary));
+    --color-status-2-text: oklch(0.750 0.060 var(--hue-primary));
+    --color-status-3-bg: oklch(0.280 0.050 var(--hue-primary));
+    --color-status-3-text: oklch(0.700 0.080 var(--hue-primary));
 
     --color-growth-1-bg: oklch(0.280 0.020 165);
     --color-growth-1-text: oklch(0.800 0.040 165);
@@ -173,9 +240,26 @@
     --color-growth-5-bg: oklch(0.350 0.080 165);
     --color-growth-5-text: oklch(0.600 0.110 165);
 
-    --color-input-border: oklch(0.350 0.020 40);
-    --color-input-focus-ring: oklch(0.550 0.151 40);
-    --shadow-card: 0 1px 3px oklch(0.950 0.010 40 / 0.08);
+    --color-input-border: oklch(0.350 0.020 var(--hue-primary));
+    --color-input-focus-ring: oklch(0.550 0.151 var(--hue-primary));
+    --shadow-card: 0 1px 3px oklch(0.950 0.010 var(--hue-primary) / 0.08);
+  }
+
+  :root:not([data-theme='light'])[data-accent='amber'] {
+    --color-primary: oklch(0.52 0.140 80);
+    --color-primary-hover: oklch(0.47 0.130 80);
+    --color-primary-light: oklch(0.20 0.030 80);
+    --color-primary-text: oklch(0.60 0.120 80);
+    --color-input-focus-ring: oklch(0.47 0.140 80);
+  }
+}
+
+/* ─── Reduced motion ─── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 

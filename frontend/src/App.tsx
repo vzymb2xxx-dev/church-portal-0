@@ -4,17 +4,21 @@ import {
   TOKEN_KEY,
   fetchUser,
   fetchMembers,
+  fetchEvents,
   login,
   logout,
   type User,
   type Member,
+  type Event as ApiEvent,
 } from './lib/api'
 import { Dashboard } from './pages/Dashboard'
 import { MembersPage } from './pages/MembersPage'
 import { GroupsPage } from './pages/GroupsPage'
 import { GivingPage } from './pages/GivingPage'
-import { LayoutDashboard, Users, LayoutGrid, HandCoins, LogOut, LogIn, Moon, Sun, Monitor } from 'lucide-react'
-import { useTheme, ThemeToggle } from './lib/ui'
+import { EventsPage } from './pages/EventsPage'
+import { SettingsPage } from './pages/SettingsPage'
+import { LayoutDashboard, Users, LayoutGrid, HandCoins, CalendarDays, Settings, LogOut, LogIn, Moon, Sun, Monitor } from 'lucide-react'
+import { useTheme, useAccent, ThemeToggle } from './lib/ui'
 
 function LoginPage({ onLogin }: { onLogin: (token: string, user: User) => void }) {
   const [email, setEmail] = useState('')
@@ -67,20 +71,27 @@ function LoginPage({ onLogin }: { onLogin: (token: string, user: User) => void }
 
 function Shell({ user, token, onLogout }: { user: User; token: string; onLogout: () => void }) {
   const [members, setMembers] = useState<Member[]>([])
+  const [events, setEvents] = useState<ApiEvent[]>([])
   const refreshMembers = useCallback(() => {
     fetchMembers(token).then(setMembers).catch(() => setMembers([]))
   }, [token])
+  const refreshEvents = useCallback(() => {
+    fetchEvents(token).then(setEvents).catch(() => setEvents([]))
+  }, [token])
 
-  useEffect(() => { refreshMembers() }, [refreshMembers])
+  useEffect(() => { refreshMembers(); refreshEvents() }, [refreshMembers, refreshEvents])
 
   const navItems = [
     { path: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard size={20} strokeWidth={1.5} /> },
     { path: '/members', label: 'Members', icon: <Users size={20} strokeWidth={1.5} /> },
     { path: '/groups', label: 'Groups', icon: <LayoutGrid size={20} strokeWidth={1.5} /> },
     { path: '/giving', label: 'Giving', icon: <HandCoins size={20} strokeWidth={1.5} /> },
+    { path: '/events', label: 'Events', icon: <CalendarDays size={20} strokeWidth={1.5} /> },
+    { path: '/settings', label: 'Settings', icon: <Settings size={20} strokeWidth={1.5} /> },
   ]
 
   const { theme, cycleTheme } = useTheme()
+  useAccent() // apply persisted accent on mount
   const themeIcon = theme === 'dark' ? <Moon size={16} strokeWidth={1.5} /> : theme === 'light' ? <Sun size={16} strokeWidth={1.5} /> : <Monitor size={16} strokeWidth={1.5} />
   const themeNextLabel = theme === 'light' ? 'Switch to dark' : theme === 'dark' ? 'Switch to system' : 'Switch to light'
 
@@ -126,7 +137,7 @@ function Shell({ user, token, onLogout }: { user: User; token: string; onLogout:
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-6">
-        <Outlet context={{ token, members, refreshMembers }} />
+        <Outlet context={{ token, members, events, refreshMembers, refreshEvents }} />
       </main>
 
       {/* Mobile bottom tab bar */}
@@ -185,6 +196,8 @@ export default function App() {
           <Route path="/members" element={<MembersPage />} />
           <Route path="/groups" element={<GroupsPage />} />
           <Route path="/giving" element={<GivingPage />} />
+          <Route path="/events" element={<EventsPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
         </Route>
       </Routes>
     </BrowserRouter>

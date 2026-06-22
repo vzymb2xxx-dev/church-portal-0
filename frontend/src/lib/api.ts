@@ -73,21 +73,48 @@ export interface GroupPayload {
 export interface GivingRecord {
   id: number
   member_id: number | null
-  type: 'tithe' | 'offering'
+  event_id: number | null
+  type: 'tithe' | 'offering' | 'pledge' | 'donation' | 'others'
   amount: number
   given_at: string
   notes: string | null
   member: Pick<Member, 'id' | 'name'> | null
+  event: Pick<Event, 'id' | 'name' | 'date'> | null
   created_at: string
   updated_at: string
 }
 
 export interface GivingRecordPayload {
   member_id?: number | null
-  type: 'tithe' | 'offering'
+  event_id?: number | null
+  type: 'tithe' | 'offering' | 'pledge' | 'donation' | 'others'
   amount: number
   given_at: string
   notes?: string | null
+}
+
+export interface Event {
+  id: number
+  name: string
+  date: string
+  type: 'worship' | 'cell_group' | 'retreat' | 'prayer' | 'seminar' | 'other'
+  notes: string | null
+  attendees_count: number
+  total_giving: number
+  givers_count: number
+  created_at: string
+}
+
+export interface EventPayload {
+  name: string
+  date: string
+  type?: 'worship' | 'cell_group' | 'retreat' | 'prayer' | 'seminar' | 'other'
+  notes?: string | null
+}
+
+export interface EventDetail extends Event {
+  attendees: Pick<Member, 'id' | 'name'>[]
+  giving_records: GivingRecord[]
 }
 
 export interface DashboardStats {
@@ -234,6 +261,47 @@ export async function deleteGivingRecord(token: string, id: number): Promise<voi
   await request<{ message: string }>(`/api/giving-records/${id}`, {
     method: 'DELETE',
     headers: headers(token),
+  })
+}
+
+// Events
+export async function fetchEvents(token: string, params?: Record<string, string>): Promise<Event[]> {
+  const qs = params ? '?' + new URLSearchParams(params).toString() : ''
+  return request<Event[]>(`/api/events${qs}`, { headers: headers(token) })
+}
+
+export async function fetchEvent(token: string, id: number): Promise<EventDetail> {
+  return request<EventDetail>(`/api/events/${id}`, { headers: headers(token) })
+}
+
+export async function createEvent(token: string, payload: EventPayload): Promise<Event> {
+  return request<Event>('/api/events', {
+    method: 'POST',
+    headers: headers(token),
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function updateEvent(token: string, id: number, payload: Partial<EventPayload>): Promise<Event> {
+  return request<Event>(`/api/events/${id}`, {
+    method: 'PUT',
+    headers: headers(token),
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function deleteEvent(token: string, id: number): Promise<void> {
+  await request<{ message: string }>(`/api/events/${id}`, {
+    method: 'DELETE',
+    headers: headers(token),
+  })
+}
+
+export async function syncAttendance(token: string, eventId: number, memberId: number, attending: boolean): Promise<{ attendees: Pick<Member, 'id' | 'name'>[]; attendees_count: number }> {
+  return request<{ attendees: Pick<Member, 'id' | 'name'>[]; attendees_count: number }>(`/api/events/${eventId}/attendance`, {
+    method: 'POST',
+    headers: headers(token),
+    body: JSON.stringify({ member_id: memberId, attending }),
   })
 }
 

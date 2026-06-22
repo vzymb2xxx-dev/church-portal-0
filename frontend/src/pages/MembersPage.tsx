@@ -100,7 +100,7 @@ function MemberForm({ member, groups, members, onSave, onCancel, saving, onDirty
         </div>
         <SearchableSelect
           items={members.filter(m => m.id !== member?.id).map(m => ({ id: m.id, name: m.name }))}
-          value={form.leader_id}
+          value={form.leader_id ?? null}
           onChange={(id) => setForm({ ...form, leader_id: id })}
           label="Leader (Upline)"
           inputId="member-leader"
@@ -447,13 +447,21 @@ export function MembersPage() {
               </thead>
               <tbody className="divide-y divide-surface-divider">
                 {sortedMembers.slice(0, showCount).map((m) => (
-                  <tr key={m.id} className={`hover:bg-surface-hover ${loadingId === m.id ? 'opacity-60' : ''}`}>
-                    <td className="px-4 py-3 min-w-0 max-w-[200px]"><button onClick={() => startViewing(m)} disabled={loadingId === m.id} className="text-primary-text truncate hover:text-primary-hover hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded text-sm font-medium disabled:opacity-60">{m.name}</button></td>
+                  <tr 
+                    key={m.id} 
+                    onClick={() => startViewing(m)}
+                    className={`group cursor-pointer hover:bg-surface-hover transition-colors ${loadingId === m.id ? 'opacity-60' : ''}`}
+                  >
+                    <td className="px-4 py-3 min-w-0 max-w-[200px]">
+                      <span className="text-sm font-medium text-ink group-hover:text-primary group-hover:underline transition-colors truncate">
+                        {m.name}
+                      </span>
+                    </td>
                     <td className="px-4 py-3 text-muted">{m.phone}</td>
                     <td className="px-4 py-3">
                       <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUSES[m.status].bg} ${STATUSES[m.status].text}`}>{STATUSES[m.status].label}</span>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3" onClick={(evt) => evt.stopPropagation()}>
                       <GrowthPathPopover currentStage={m.growth_stage} />
                       {m.latest_growth_log && (
                         <div className="mt-1 flex items-center gap-1 text-xs text-muted">
@@ -467,7 +475,7 @@ export function MembersPage() {
                     </td>
                     <td className="px-4 py-3 text-muted min-w-0 max-w-[150px] truncate">{m.group?.name ?? '—'}</td>
                     <td className="px-4 py-3 text-muted min-w-0 max-w-[150px] truncate">{m.leader?.name ?? '—'}</td>
-                    <td className="px-4 py-3 text-right space-x-2">
+                    <td className="px-4 py-3 text-right space-x-2" onClick={(evt) => evt.stopPropagation()}>
                       <button onClick={() => startEditing(m)} disabled={loadingId === m.id} className="inline-flex items-center gap-1 rounded px-3 py-1.5 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px] disabled:opacity-60">
                         {loadingId === m.id ? <Loader2 size={14} strokeWidth={1.5} className="animate-spin" /> : <Pencil size={14} strokeWidth={1.5} />}Edit
                       </button>

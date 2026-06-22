@@ -6,6 +6,24 @@
 
 Restrained — tinted neutrals + one saturated accent ≤10%. Product default. The warm coral primary anchors the brand against a pure white surface. Primary carries primary actions, active states, and the brand mark; everything else is neutral.
 
+### Dynamic hue system
+
+All neutral and primary-family tokens are expressed via `--hue-primary` (CSS custom property, default 40). Swapping `--hue-primary` remaps the entire tinted-neutral palette + primary color family in one move. Growth badges (hue 165) and semantic colors (error hue 25, warning hue 85, accent hue 165) are independent — they represent domain meaning, not brand identity.
+
+### Accent presets
+
+Users choose from 5 curated primary hues via the Settings page (`/settings`). Each preset changes `--hue-primary` on `<html>` via `data-accent` attribute; the CSS cascade propagates to all derived tokens automatically.
+
+| Preset   | --hue-primary | Primary (light)         | Description                |
+|----------|---------------|-------------------------|----------------------------|
+| Coral    | 40            | oklch(0.50 0.151 40)    | Warm community (default)   |
+| Brick    | 15            | oklch(0.50 0.151 15)    | Earthy, grounded           |
+| Indigo   | 260           | oklch(0.50 0.151 260)   | Contemplative, spiritual   |
+| Amber    | 80            | oklch(0.42 0.140 80)    | Golden warmth (lower L for contrast) |
+| Forest   | 145           | oklch(0.50 0.151 145)   | Natural, growing           |
+
+Amber uses L=0.42 on primary tokens (instead of 0.50) to maintain ≥4.5:1 contrast with white text. Dark mode adjusts accordingly (L=0.52 instead of 0.60).
+
 ### Palette (OKLCH)
 
 | Role   | OKLCH                  | Hex     | Usage                                       |

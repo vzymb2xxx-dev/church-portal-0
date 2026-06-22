@@ -12,6 +12,7 @@ class GivingRecord extends Model
 
     protected $fillable = [
         'member_id',
+        'event_id',
         'type',
         'amount',
         'given_at',
@@ -27,6 +28,11 @@ class GivingRecord extends Model
     public function member(): BelongsTo
     {
         return $this->belongsTo(Member::class);
+    }
+
+    public function event(): BelongsTo
+    {
+        return $this->belongsTo(Event::class);
     }
 
     public function recorder(): BelongsTo

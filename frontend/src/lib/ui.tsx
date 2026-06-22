@@ -322,7 +322,7 @@ export function useTheme() {
     })
   }
 
-  return { theme, cycleTheme }
+  return { theme, setTheme, cycleTheme }
 }
 
 export function ThemeToggle({ theme, cycleTheme }: { theme: Theme; cycleTheme: () => void }) {
@@ -343,6 +343,107 @@ export function ThemeToggle({ theme, cycleTheme }: { theme: Theme; cycleTheme: (
     >
       {icon}
     </button>
+  )
+}
+
+/* ─── Accent Picker ─── */
+export type Accent = 'coral' | 'brick' | 'indigo' | 'amber' | 'forest'
+
+const ACCENT_KEY = 'church_portal_accent'
+
+const ACCENTS: { id: Accent; label: string; color: string }[] = [
+  { id: 'coral', label: 'Coral', color: 'oklch(0.50 0.151 40)' },
+  { id: 'brick', label: 'Brick', color: 'oklch(0.50 0.151 15)' },
+  { id: 'indigo', label: 'Indigo', color: 'oklch(0.50 0.151 260)' },
+  { id: 'amber', label: 'Amber', color: 'oklch(0.42 0.140 80)' },
+  { id: 'forest', label: 'Forest', color: 'oklch(0.50 0.151 145)' },
+]
+
+export function useAccent() {
+  const [accent, setAccent] = useState<Accent>(() => {
+    const stored = localStorage.getItem(ACCENT_KEY)
+    if (stored === 'coral' || stored === 'brick' || stored === 'indigo' || stored === 'amber' || stored === 'forest') return stored
+    return 'coral'
+  })
+
+  useEffect(() => {
+    if (accent === 'coral') {
+      document.documentElement.removeAttribute('data-accent')
+    } else {
+      document.documentElement.setAttribute('data-accent', accent)
+    }
+    localStorage.setItem(ACCENT_KEY, accent)
+  }, [accent])
+
+  return { accent, setAccent, accents: ACCENTS }
+}
+
+export function AccentPicker({ accent, setAccent, accents }: { accent: Accent; setAccent: (a: Accent) => void; accents: typeof ACCENTS }) {
+  return (
+    <div className="flex flex-wrap gap-3" role="radiogroup" aria-label="Accent color">
+      {accents.map(a => (
+        <button
+          key={a.id}
+          role="radio"
+          aria-checked={accent === a.id}
+          onClick={() => setAccent(a.id)}
+          className={`group flex flex-col items-center gap-2 rounded-xl p-3 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${accent === a.id ? 'ring-2 ring-input-focus-ring bg-surface' : 'hover:bg-surface-hover'}`}
+        >
+          <span
+            className={`inline-block h-8 w-8 rounded-full transition ${accent === a.id ? 'ring-2 ring-offset-2 ring-offset-bg ring-primary' : ''}`}
+            style={{ backgroundColor: a.color }}
+          />
+          <span className={`text-xs font-medium ${accent === a.id ? 'text-ink' : 'text-muted'}`}>{a.label}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/* ─── Theme Mode Selector ─── */
+export function ThemeModeSelector({ theme, setTheme }: { theme: Theme; setTheme: (t: Theme) => void }) {
+  const modes: { id: Theme; label: string; desc: string }[] = [
+    { id: 'light', label: 'Light', desc: 'Bright interface for daytime use' },
+    { id: 'dark', label: 'Dark', desc: 'Reduced brightness for low-light settings' },
+    { id: 'system', label: 'System', desc: 'Follows your device preference' },
+  ]
+
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3" role="radiogroup" aria-label="Theme mode">
+      {modes.map(m => (
+        <button
+          key={m.id}
+          role="radio"
+          aria-checked={theme === m.id}
+          onClick={() => setTheme(m.id)}
+          className={`rounded-xl border p-4 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring text-left ${
+            theme === m.id
+              ? 'border-primary ring-2 ring-input-focus-ring bg-surface'
+              : 'border-surface-border hover:bg-surface-hover'
+          }`}
+        >
+          {/* Mini preview */}
+          <div className={`rounded-lg p-2 mb-3 border border-surface-border ${
+            m.id === 'light' ? 'bg-white text-gray-900'
+            : m.id === 'dark' ? 'bg-gray-900 text-gray-100'
+            : 'bg-gradient-to-r from-white to-gray-900 text-gray-600'
+          }`}>
+            <div className="flex items-center gap-2">
+              <span
+                className="inline-block h-3 w-6 rounded"
+                style={{ backgroundColor: 'oklch(0.50 0.151 var(--hue-primary, 40))' }}
+              />
+              <span className={`text-xs font-medium ${m.id === 'dark' ? 'text-gray-300' : 'text-gray-700'}`}>Nav</span>
+            </div>
+            <div className="mt-1">
+              <span className={`text-xs ${m.id === 'dark' ? 'text-gray-400' : 'text-gray-500'}`}>Content line</span>
+            </div>
+          </div>
+          <p className="text-sm font-semibold text-ink">{m.label}</p>
+          <p className="text-xs text-muted mt-0.5">{m.desc}</p>
+        </button>
+      ))}
+    </div>
   )
 }
 
@@ -677,6 +778,9 @@ export function SortHeader({ label, sortBy, sortKey, sortDir, onSort }: {
 }
 
 /* ─── Format ISO date to locale string ─── */
-export function fmtDate(iso: string) {
-  return new Date(iso + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+export function fmtDate(iso: string | null | undefined) {
+  if (!iso) return '—'
+  // ponytail: backend may send date-only OR full datetime; strip time if already present
+  const d = new Date(iso.includes('T') ? iso : iso + 'T00:00:00')
+  return isNaN(d.getTime()) ? '—' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 }
