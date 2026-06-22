@@ -5,12 +5,15 @@ import {
   fetchUser,
   fetchMembers,
   fetchEvents,
+  fetchSettings,
   login,
   logout,
   type User,
   type Member,
   type Event as ApiEvent,
+  type AppSettings,
 } from './lib/api'
+import { SetupMode } from './pages/SetupMode'
 import { Dashboard } from './pages/Dashboard'
 import { MembersPage } from './pages/MembersPage'
 import { GroupsPage } from './pages/GroupsPage'
@@ -69,7 +72,7 @@ function LoginPage({ onLogin }: { onLogin: (token: string, user: User) => void }
   )
 }
 
-function Shell({ user, token, onLogout }: { user: User; token: string; onLogout: () => void }) {
+function Shell({ user, token, settings, setSettings, onLogout }: { user: User; token: string; settings: AppSettings; setSettings: (s: AppSettings) => void; onLogout: () => void }) {
   const [members, setMembers] = useState<Member[]>([])
   const [events, setEvents] = useState<ApiEvent[]>([])
   const refreshMembers = useCallback(() => {
@@ -102,7 +105,7 @@ function Shell({ user, token, onLogout }: { user: User; token: string; onLogout:
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
           <div className="flex items-center gap-6">
             <NavLink to="/dashboard" className="text-base font-bold text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded-lg">
-              Church Portal
+              {settings.church_name || 'Church Portal'}
             </NavLink>
             <nav aria-label="Main navigation" className="flex gap-1">
               {navItems.map((item) => (
@@ -129,7 +132,7 @@ function Shell({ user, token, onLogout }: { user: User; token: string; onLogout:
 
       {/* Mobile top bar */}
       <header className="md:hidden border-b border-surface-border bg-bg px-4 py-3 flex items-center justify-between">
-        <NavLink to="/dashboard" className="text-base font-bold text-primary">Church Portal</NavLink>
+        <NavLink to="/dashboard" className="text-base font-bold text-primary">{settings.church_name || 'Church Portal'}</NavLink>
         <div className="flex items-center gap-3">
           <button type="button" onClick={cycleTheme} aria-label={themeNextLabel} title={themeNextLabel} className="rounded-lg p-2.5 text-muted hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">{themeIcon}</button>
           <button type="button" onClick={onLogout} aria-label="Log out" className="rounded-lg p-2.5 text-muted hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><LogOut size={20} strokeWidth={1.5} /></button>
@@ -137,7 +140,7 @@ function Shell({ user, token, onLogout }: { user: User; token: string; onLogout:
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-6">
-        <Outlet context={{ token, members, events, refreshMembers, refreshEvents }} />
+        <Outlet context={{ token, members, events, refreshMembers, refreshEvents, settings, setSettings }} />
       </main>
 
       {/* Mobile bottom tab bar */}
@@ -162,13 +165,23 @@ function Shell({ user, token, onLogout }: { user: User; token: string; onLogout:
 export default function App() {
   const [token, setToken] = useState<string | null>(() => localStorage.getItem(TOKEN_KEY))
   const [user, setUser] = useState<User | null>(null)
+  const [settings, setSettings] = useState<AppSettings | null>(null)
   const [booting, setBooting] = useState(true)
 
   useEffect(() => {
     if (!token) { setBooting(false); return }
-    fetchUser(token)
-      .then(setUser)
-      .catch(() => { localStorage.removeItem(TOKEN_KEY); setToken(null) })
+    setBooting(true)
+    Promise.all([fetchUser(token), fetchSettings(token)])
+      .then(([u, s]) => {
+        setUser(u)
+        setSettings(s)
+      })
+      .catch(() => {
+        localStorage.removeItem(TOKEN_KEY)
+        setToken(null)
+        setUser(null)
+        setSettings(null)
+      })
       .finally(() => setBooting(false))
   }, [token])
 
@@ -177,21 +190,30 @@ export default function App() {
     localStorage.removeItem(TOKEN_KEY)
     setToken(null)
     setUser(null)
+    setSettings(null)
   }
 
   if (booting) {
     return <div className="flex min-h-screen items-center justify-center text-sm text-muted" role="status">Loading…</div>
   }
 
-  if (!token || !user) {
+  if (!token || !user || !settings) {
     return <LoginPage onLogin={(newToken, newUser) => { setToken(newToken); setUser(newUser) }} />
+  }
+
+  if (settings.setup_completed === 'false') {
+    return (
+      <CurrencyProvider token={token}>
+        <SetupMode token={token} settings={settings} onSetupComplete={(newSettings) => setSettings(newSettings)} />
+      </CurrencyProvider>
+    )
   }
 
   return (
     <CurrencyProvider token={token}>
       <BrowserRouter>
         <Routes>
-          <Route element={<Shell user={user} token={token} onLogout={handleLogout} />}>
+          <Route element={<Shell user={user} token={token} settings={settings} setSettings={setSettings} onLogout={handleLogout} />}>
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/members" element={<MembersPage />} />

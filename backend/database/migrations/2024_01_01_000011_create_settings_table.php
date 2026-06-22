@@ -19,12 +19,20 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // Seed the default_currency setting
+        // Seed the default settings
         DB::table('settings')->insert([
-            'key'        => 'default_currency',
-            'value'      => 'USD',
-            'created_at' => now(),
-            'updated_at' => now(),
+            [
+                'key'        => 'default_currency',
+                'value'      => 'USD',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'key'        => 'setup_completed',
+                'value'      => 'false',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
         ]);
     }
 

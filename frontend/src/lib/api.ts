@@ -325,9 +325,10 @@ export const GROWTH_STAGES: Record<Member['growth_stage'], { label: string; bg: 
   leader_ready:  { label: 'Leader-ready',  bg: 'bg-growth-5', text: 'text-growth-5-text' },
 }
 
-// Settings
 export interface AppSettings {
   default_currency: string | null
+  church_name?: string | null
+  setup_completed?: string | null
 }
 
 export async function fetchSettings(token: string): Promise<AppSettings> {
@@ -339,5 +340,19 @@ export async function updateSettings(token: string, payload: Partial<AppSettings
     method: 'PUT',
     headers: headers(token),
     body: JSON.stringify(payload),
+  })
+}
+
+export async function resetChurch(token: string): Promise<{ message: string; settings: AppSettings }> {
+  return request<{ message: string; settings: AppSettings }>('/api/settings/reset-church', {
+    method: 'POST',
+    headers: headers(token),
+  })
+}
+
+export async function loadDemoData(token: string): Promise<AppSettings> {
+  return request<AppSettings>('/api/settings/load-demo-data', {
+    method: 'POST',
+    headers: headers(token),
   })
 }

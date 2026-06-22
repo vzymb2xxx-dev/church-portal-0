@@ -28,9 +28,9 @@ ChartJS.register(
 )
 
 // ── Design tokens pulled from CSS variables at render time ──────────────────
-function getCSSVar(name: string) {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
-}
+// function getCSSVar(name: string) {
+//   return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+// }
 
 // Resolves oklch color values → use fallbacks for Chart.js (it needs hex/rgb)
 // We map our theme tokens to stable chart palette colours
@@ -379,7 +379,7 @@ export function GivingByTypeBarChart({ byType, formatAmount }: { byType: Record<
       tooltip: {
         ...BASE_BAR_OPTIONS().plugins?.tooltip,
         callbacks: {
-          label: (ctx) => formatAmount(ctx.parsed.y),
+          label: (ctx) => formatAmount(ctx.parsed.y ?? 0),
         },
       },
     },

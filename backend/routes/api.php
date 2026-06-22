@@ -27,4 +27,6 @@ Route::middleware('auth:sanctum')->group(function () {
     // ponytail: settings — GET returns all, PUT batch-upserts whitelisted keys
     Route::get('/settings', [SettingsController::class, 'index']);
     Route::put('/settings', [SettingsController::class, 'update']);
+    Route::post('/settings/reset-church', [SettingsController::class, 'resetChurch']);
+    Route::post('/settings/load-demo-data', [SettingsController::class, 'loadDemoData']);
 });

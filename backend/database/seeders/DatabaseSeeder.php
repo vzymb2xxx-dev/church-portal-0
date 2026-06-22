@@ -21,5 +21,8 @@ class DatabaseSeeder extends Seeder
         );
 
         $this->call(DemoSeeder::class);
+
+        \App\Models\Setting::set('setup_completed', 'true');
+        \App\Models\Setting::set('church_name', 'Grace Fellowship');
     }
 }
