@@ -1,4 +1,4 @@
-import { useTheme, useAccent, ThemeModeSelector, AccentPicker } from '../lib/ui'
+import { useTheme, useAccent, ThemeModeSelector, AccentPicker, CurrencySelector } from '../lib/ui'
 
 export function SettingsPage() {
   const { theme, setTheme } = useTheme()
@@ -16,6 +16,11 @@ export function SettingsPage() {
       <section>
         <h2 className="mb-3 text-sm font-semibold text-ink">Accent color</h2>
         <AccentPicker accent={accent} setAccent={setAccent} accents={accents} />
+      </section>
+
+      <section>
+        <h2 className="mb-3 text-sm font-semibold text-ink">Currency symbol</h2>
+        <CurrencySelector />
       </section>
     </div>
   )

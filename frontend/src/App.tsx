@@ -18,7 +18,7 @@ import { GivingPage } from './pages/GivingPage'
 import { EventsPage } from './pages/EventsPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { LayoutDashboard, Users, LayoutGrid, HandCoins, CalendarDays, Settings, LogOut, LogIn, Moon, Sun, Monitor } from 'lucide-react'
-import { useTheme, useAccent, ThemeToggle } from './lib/ui'
+import { useTheme, useAccent, ThemeToggle, CurrencyProvider } from './lib/ui'
 
 function LoginPage({ onLogin }: { onLogin: (token: string, user: User) => void }) {
   const [email, setEmail] = useState('')
@@ -188,18 +188,20 @@ export default function App() {
   }
 
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route element={<Shell user={user} token={token} onLogout={handleLogout} />}>
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/members" element={<MembersPage />} />
-          <Route path="/groups" element={<GroupsPage />} />
-          <Route path="/giving" element={<GivingPage />} />
-          <Route path="/events" element={<EventsPage />} />
-          <Route path="/settings" element={<SettingsPage />} />
-        </Route>
-      </Routes>
-    </BrowserRouter>
+    <CurrencyProvider token={token}>
+      <BrowserRouter>
+        <Routes>
+          <Route element={<Shell user={user} token={token} onLogout={handleLogout} />}>
+            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/members" element={<MembersPage />} />
+            <Route path="/groups" element={<GroupsPage />} />
+            <Route path="/giving" element={<GivingPage />} />
+            <Route path="/events" element={<EventsPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </CurrencyProvider>
   )
 }

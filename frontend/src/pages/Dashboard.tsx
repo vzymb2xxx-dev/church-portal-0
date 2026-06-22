@@ -1,140 +1,378 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useOutletContext, useNavigate } from 'react-router-dom'
-import { fetchDashboard, fetchMember, type DashboardStats, type Member, STATUSES } from '../lib/api'
-import { ErrorBanner, Skeleton, MemberDetailModal, GrowthPathPopover } from '../lib/ui'
-import { StatusBreakdown, GrowthBreakdown, TransitionsChart } from '../lib/charts'
-import { Loader2 } from 'lucide-react'
+import {
+  fetchDashboard,
+  fetchGivingRecords,
+  fetchEvents,
+  type DashboardStats,
+  type GivingRecord,
+  type Event as ApiEvent,
+  STATUSES,
+} from '../lib/api'
+import {
+  ErrorBanner,
+  Skeleton,
+  useCurrency,
+} from '../lib/ui'
+import {
+  MemberGrowthChart,
+  StatusDoughnutChart,
+  GrowthStageBarChart,
+  GivingTypeDoughnutChart,
+  GivingTrendChart,
+  AttendanceGivingChart,
+  GivingByTypeBarChart,
+} from '../lib/charts'
+import {
+  Users,
+  Group,
+  HandCoins,
+  CalendarDays,
+  TrendingUp,
+  Activity,
+  Clock,
+  Scale,
+  Leaf,
+  BadgeCheck,
+  ArrowUpRight,
+  ChevronRight,
+} from 'lucide-react'
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+function formatMonth(key: string): string {
+  const [y, mo] = key.split('-')
+  return new Date(Number(y), Number(mo) - 1, 1).toLocaleDateString(undefined, {
+    month: 'short',
+    year: '2-digit',
+  })
+}
+
+// ── Sub-components ────────────────────────────────────────────────────────────
+
+function KpiCard({
+  icon,
+  label,
+  value,
+  sub,
+  trend,
+  color = 'primary',
+}: {
+  icon: React.ReactNode
+  label: string
+  value: string | number
+  sub?: string
+  trend?: { dir: 'up' | 'down' | 'neutral'; label: string }
+  color?: 'primary' | 'teal' | 'green' | 'amber'
+}) {
+  const colorMap = {
+    primary: 'bg-primary-light text-primary',
+    teal: 'bg-accent-light text-accent',
+    green: 'bg-growth-3 text-growth-3-text',
+    amber: 'bg-warning-light text-warning',
+  }
+  const trendColor = trend?.dir === 'up'
+    ? 'text-success'
+    : trend?.dir === 'down'
+    ? 'text-error'
+    : 'text-muted'
+
+  return (
+    <div className="rounded-xl border border-surface-border bg-bg p-5 shadow-card flex gap-4 items-start">
+      <div className={`shrink-0 rounded-lg p-2.5 ${colorMap[color]}`}>
+        {icon}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-xs text-muted font-medium uppercase tracking-wide">{label}</p>
+        <p className="mt-1 text-2xl font-bold text-ink tabular-nums leading-none">{value}</p>
+        {sub && <p className="mt-1 text-xs text-muted truncate">{sub}</p>}
+        {trend && (
+          <p className={`mt-1 text-xs font-medium ${trendColor} flex items-center gap-0.5`}>
+            <TrendingUp size={11} strokeWidth={2} />
+            {trend.label}
+          </p>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function SectionHeader({ title, icon, badge }: { title: string; icon: React.ReactNode; badge?: string }) {
+  return (
+    <div className="flex items-center gap-2 mb-4">
+      <span className="text-primary">{icon}</span>
+      <h2 className="text-sm font-semibold text-ink">{title}</h2>
+      {badge && (
+        <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-primary-light px-2 py-0.5 text-xs font-medium text-primary-text">
+          {badge}
+        </span>
+      )}
+    </div>
+  )
+}
+
+function ChartCard({ title, children, span2 = false }: { title: string; children: React.ReactNode; span2?: boolean }) {
+  return (
+    <div className={`rounded-xl border border-surface-border bg-bg p-5 shadow-card ${span2 ? 'lg:col-span-2' : ''}`}>
+      <p className="text-xs font-semibold text-muted uppercase tracking-wide mb-3">{title}</p>
+      {children}
+    </div>
+  )
+}
+
+function ComingSoonCard({ title, description, icon }: { title: string; description: string; icon: React.ReactNode }) {
+  return (
+    <div className="rounded-xl border border-surface-border bg-bg p-5 shadow-card flex flex-col items-center justify-center text-center gap-3 min-h-[180px]">
+      <div className="rounded-lg bg-surface p-3 text-muted">{icon}</div>
+      <div>
+        <p className="text-sm font-semibold text-ink">{title}</p>
+        <p className="mt-1 text-xs text-muted max-w-[18rem]">{description}</p>
+      </div>
+      <span className="inline-flex items-center gap-1 rounded-full bg-warning-light px-2.5 py-1 text-xs font-medium text-warning-text">
+        <Clock size={11} strokeWidth={2} />
+        Coming soon
+      </span>
+    </div>
+  )
+}
+
+function DashboardSkeleton() {
+  return (
+    <div className="space-y-8">
+      {/* KPIs */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {[...Array(4)].map((_, i) => (
+          <div key={i} className="rounded-xl border border-surface-border bg-bg p-5 shadow-card flex gap-4 items-start">
+            <Skeleton className="h-10 w-10 rounded-lg shrink-0" />
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-3 w-20" />
+              <Skeleton className="h-7 w-16" />
+              <Skeleton className="h-3 w-24" />
+            </div>
+          </div>
+        ))}
+      </div>
+      {/* Charts row */}
+      <div className="grid gap-4 lg:grid-cols-3">
+        {[...Array(3)].map((_, i) => (
+          <div key={i} className="rounded-xl border border-surface-border bg-bg p-5 shadow-card">
+            <Skeleton className="h-3 w-28 mb-4" />
+            <Skeleton className="h-48 w-full" />
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// ── Main Dashboard ────────────────────────────────────────────────────────────
 
 export function Dashboard() {
   const { token } = useOutletContext<{ token: string }>()
   const navigate = useNavigate()
+  const { format } = useCurrency()
+
   const [stats, setStats] = useState<DashboardStats | null>(null)
+  const [givingRecords, setGivingRecords] = useState<GivingRecord[]>([])
+  const [events, setEvents] = useState<ApiEvent[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [viewing, setViewing] = useState<Member | null>(null)
-  const [showDetail, setShowDetail] = useState(false)
-  const [loadingId, setLoadingId] = useState<number | null>(null)
 
   useEffect(() => {
-    fetchDashboard(token)
-      .then(setStats)
-      .catch((err) => { setError(err instanceof Error ? err.message : 'Failed to load dashboard') })
+    Promise.all([
+      fetchDashboard(token),
+      fetchGivingRecords(token),
+      fetchEvents(token),
+    ])
+      .then(([s, g, e]) => {
+        setStats(s)
+        setGivingRecords(g)
+        setEvents(e)
+      })
+      .catch((err) => setError(err instanceof Error ? err.message : 'Failed to load dashboard'))
       .finally(() => setLoading(false))
   }, [token])
 
-  async function startViewing(m: Member) {
-    if (loadingId) return
-    setLoadingId(m.id)
-    try {
-      const full = await fetchMember(token, m.id)
-      setViewing(full)
-      setShowDetail(true)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load member details')
-    } finally {
-      setLoadingId(null)
-    }
-  }
+  // ── Derived financial metrics ────────────────────────────────────────────
+  const financialMetrics = useMemo(() => {
+    if (!givingRecords.length) return null
 
-  if (loading) return (
-    <div>
-      <Skeleton className="h-6 w-24" />
-      <Skeleton className="h-4 w-full max-w-prose mt-2" />
-      <div className="mb-12">
-        <div className="flex items-baseline justify-between mb-4">
-          <Skeleton className="h-4 w-28" />
-          <Skeleton className="h-3 w-16" />
-        </div>
-        <div className="rounded-xl border border-surface-border bg-bg px-6 py-4 shadow-card">
-          <div className="space-y-2">
-            {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-4 w-full" />)}
-          </div>
-        </div>
-      </div>
-    </div>
-  )
+    const totalGiving = givingRecords.reduce((s, r) => s + r.amount, 0)
+
+    // By type
+    const byType: Record<string, number> = {}
+    for (const r of givingRecords) {
+      byType[r.type] = (byType[r.type] || 0) + r.amount
+    }
+
+    // Monthly trend
+    const monthMap: Record<string, number> = {}
+    for (const r of givingRecords) {
+      const key = r.given_at.slice(0, 7)
+      monthMap[key] = (monthMap[key] || 0) + r.amount
+    }
+    const sortedMonths = Object.keys(monthMap).sort()
+    const monthlyTrend = sortedMonths.map(k => ({
+      label: formatMonth(k),
+      total: monthMap[k],
+    }))
+
+    const avgPerRecord = totalGiving / givingRecords.length
+    const uniqueGivers = new Set(givingRecords.map(r => r.member_id).filter(Boolean)).size
+
+    return { totalGiving, byType, monthlyTrend, avgPerRecord, uniqueGivers }
+  }, [givingRecords])
+
+  // ── Derived economical metrics ───────────────────────────────────────────
+  const economicalMetrics = useMemo(() => {
+    if (!events.length) return null
+
+    const recentEvents = [...events]
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .slice(0, 8)
+
+    const attendanceGivingData = recentEvents.map(e => ({
+      label: e.name.length > 12 ? e.name.slice(0, 12) + '…' : e.name,
+      attendance: e.attendees_count,
+      giving: e.givers_count,
+    }))
+
+    const totalAttendance = events.reduce((s, e) => s + e.attendees_count, 0)
+    const avgAttendance = events.length ? Math.round(totalAttendance / events.length) : 0
+    const totalGivingFromEvents = events.reduce((s, e) => s + e.total_giving, 0)
+
+    return { attendanceGivingData, avgAttendance, totalGivingFromEvents }
+  }, [events])
+
+  // ── KPI summary numbers ──────────────────────────────────────────────────
+  const activeMembers = stats?.by_status['member'] ?? 0
+  const totalMembers = stats?.total_members ?? 0
+  const leaderReady = stats?.by_growth_stage['leader_ready'] ?? 0
+
+  if (loading) return <DashboardSkeleton />
   if (error) return <ErrorBanner message={error} onDismiss={() => setError('')} />
   if (!stats) return <ErrorBanner message="Failed to load dashboard." />
 
-  const leaderReady = stats.by_growth_stage.leader_ready ?? 0
-  const visitors = stats.by_status.visitor ?? 0
-  const activeMembers = stats.by_status.member ?? 0
-  const recentCount = stats.recent_members.length
-
-  const summaryParts = [
-    `${stats.total_members} member${stats.total_members === 1 ? '' : 's'}`,
-    ...(stats.total_groups > 0 ? [`across ${stats.total_groups} group${stats.total_groups === 1 ? '' : 's'}`] : []),
-    ...(activeMembers > 0 ? [`${activeMembers} active`] : []),
-    ...(leaderReady > 0 ? [`${leaderReady} ready to lead`] : []),
-    ...(visitors > 0 ? [`${visitors} visiting`] : []),
-  ]
-  const summary = summaryParts.length <= 2
-    ? `Your church: ${summaryParts.join(' · ')}.`
-    : `Your church of ${summaryParts.slice(0, -1).join(', ')}, and ${summaryParts[summaryParts.length - 1]}.`
-
   return (
-    <div>
-      {showDetail && viewing && (
-        <MemberDetailModal
-          member={viewing}
-          onClose={() => { setViewing(null); setShowDetail(false) }}
-          onEdit={() => {
-            const memberId = viewing.id
-            setShowDetail(false)
-            setViewing(null)
-            navigate('/members', { state: { openMemberId: memberId, openForEdit: true } })
-          }}
-        />
-      )}
-
-      {/* Page heading + warm summary */}
-      <div className="mb-10">
-        <h1 className="text-xl font-semibold text-ink">Dashboard</h1>
-        <p className="mt-2 text-sm text-muted max-w-prose">{summary}</p>
+    <div className="space-y-10">
+      {/* ── Page Header ── */}
+      <div className="flex items-start justify-between">
+        <div>
+          <h1 className="text-xl font-bold text-ink">Church Feasibility Dashboard</h1>
+          <p className="mt-1 text-sm text-muted max-w-prose">
+            A comprehensive view across technical, financial, economical, environmental, and legal dimensions.
+          </p>
+        </div>
+        <button
+          onClick={() => navigate('/members', { state: { openForCreate: true } })}
+          className="hidden sm:inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
+        >
+          <Users size={14} strokeWidth={2} />
+          Add member
+        </button>
       </div>
 
-      {/* People snapshot — hero section */}
-      <section className="mb-12">
-        <div className="flex items-baseline justify-between mb-4">
-          <h2 className="text-sm font-semibold text-ink">
-            {recentCount === 0 ? 'Get started' : 'Recent members'}
-          </h2>
-          {recentCount > 0 && (
-            <span className="text-xs text-muted">{recentCount} recently added</span>
-          )}
+      {/* ── KPI Cards ── */}
+      <section aria-label="Key performance indicators">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <KpiCard
+            icon={<Users size={18} strokeWidth={1.5} />}
+            label="Total members"
+            value={totalMembers}
+            sub={`${activeMembers} active · ${stats.by_status['visitor'] ?? 0} visitors`}
+            color="primary"
+          />
+          <KpiCard
+            icon={<Group size={18} strokeWidth={1.5} />}
+            label="Groups"
+            value={stats.total_groups}
+            sub={leaderReady > 0 ? `${leaderReady} leader-ready` : 'Manage cell groups'}
+            color="green"
+          />
+          <KpiCard
+            icon={<HandCoins size={18} strokeWidth={1.5} />}
+            label="Total giving"
+            value={financialMetrics ? format(financialMetrics.totalGiving) : '—'}
+            sub={financialMetrics ? `${financialMetrics.uniqueGivers} unique givers` : 'No records yet'}
+            color="teal"
+          />
+          <KpiCard
+            icon={<CalendarDays size={18} strokeWidth={1.5} />}
+            label="Events"
+            value={events.length}
+            sub={economicalMetrics ? `Avg ${economicalMetrics.avgAttendance} attendees` : 'No events yet'}
+            color="amber"
+          />
         </div>
-        {stats.recent_members.length === 0 ? (
-          <div className="rounded-xl border border-surface-border bg-bg px-6 py-8 shadow-card text-center">
-            <p className="text-sm text-muted">No members yet. Add your first member to start tracking your church community.</p>
-            <button
-              onClick={() => navigate('/members', { state: { openForCreate: true } })}
-              className="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
-            >Add your first member</button>
-          </div>
-        ) : (
-          <div className="rounded-xl border border-surface-border bg-bg px-6 py-4 shadow-card">
+      </section>
+
+      {/* ── Technical ── */}
+      <section aria-labelledby="section-technical">
+        <SectionHeader
+          title="Technical Analysis"
+          icon={<Activity size={15} strokeWidth={2} />}
+          badge={`${totalMembers} members`}
+        />
+        <div className="grid gap-4 lg:grid-cols-3">
+          <ChartCard title="Member stage transitions over time" span2={false}>
+            {Object.keys(stats.monthly_transitions).length > 0 ? (
+              <MemberGrowthChart monthly={stats.monthly_transitions} />
+            ) : (
+              <div className="flex items-center justify-center h-48 text-xs text-muted">
+                No transition data yet — stage changes will appear here.
+              </div>
+            )}
+          </ChartCard>
+
+          <ChartCard title="Member status breakdown">
+            {totalMembers > 0 ? (
+              <StatusDoughnutChart counts={stats.by_status} />
+            ) : (
+              <div className="flex items-center justify-center h-48 text-xs text-muted">
+                Add members to see status breakdown.
+              </div>
+            )}
+          </ChartCard>
+
+          <ChartCard title="Growth stage pipeline">
+            {totalMembers > 0 ? (
+              <GrowthStageBarChart counts={stats.by_growth_stage} />
+            ) : (
+              <div className="flex items-center justify-center h-48 text-xs text-muted">
+                Add members to see growth pipeline.
+              </div>
+            )}
+          </ChartCard>
+        </div>
+
+        {/* Recent Members quick list */}
+        {stats.recent_members.length > 0 && (
+          <div className="mt-4 rounded-xl border border-surface-border bg-bg shadow-card">
+            <div className="flex items-center justify-between px-5 py-3 border-b border-surface-divider">
+              <p className="text-xs font-semibold text-muted uppercase tracking-wide">Recent members</p>
+              <button
+                onClick={() => navigate('/members')}
+                className="inline-flex items-center gap-0.5 text-xs text-primary hover:text-primary-hover font-medium"
+              >
+                View all <ArrowUpRight size={12} strokeWidth={2} />
+              </button>
+            </div>
             <ul className="divide-y divide-surface-divider">
-              {stats.recent_members.map((m) => (
+              {stats.recent_members.slice(0, 5).map(m => (
                 <li key={m.id}>
                   <button
-                    type="button"
-                    onClick={() => startViewing(m)}
-                    disabled={loadingId === m.id}
-                    className="flex w-full items-center justify-between py-3.5 text-left hover:bg-surface-hover -mx-3 px-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60"
+                    onClick={() => navigate('/members')}
+                    className="w-full flex items-center justify-between px-5 py-3 hover:bg-surface-hover text-left transition"
                   >
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-ink truncate">{m.name}</p>
-                      <p className="text-xs text-muted mt-0.5">{m.phone}</p>
+                    <div>
+                      <p className="text-sm font-medium text-ink">{m.name}</p>
+                      <p className="text-xs text-muted">{m.phone}</p>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      {loadingId === m.id ? (
-                        <Loader2 size={16} strokeWidth={1.5} className="animate-spin text-muted" />
-                      ) : (
-                        <>
-                          <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUSES[m.status].bg} ${STATUSES[m.status].text}`}>{STATUSES[m.status].label}</span>
-                          <GrowthPathPopover currentStage={m.growth_stage} />
-                        </>
-                      )}
+                    <div className="flex items-center gap-2">
+                      <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUSES[m.status].bg} ${STATUSES[m.status].text}`}>
+                        {STATUSES[m.status].label}
+                      </span>
+                      <ChevronRight size={14} strokeWidth={1.5} className="text-muted" />
                     </div>
                   </button>
                 </li>
@@ -144,22 +382,171 @@ export function Dashboard() {
         )}
       </section>
 
-      {/* Chart panels — supporting data */}
-      <section className="space-y-8">
-        <div className="grid gap-6 lg:grid-cols-2">
-          <div className="rounded-xl border border-surface-border bg-bg p-5 shadow-card">
-            <h2 id="dashboard-status-chart" className="mb-2 text-sm font-semibold text-ink">Where people are</h2>
-            <StatusBreakdown counts={stats.by_status} labelledBy="dashboard-status-chart" />
-          </div>
-          <div className="rounded-xl border border-surface-border bg-bg p-5 shadow-card">
-            <h2 id="dashboard-growth-chart" className="mb-2 text-sm font-semibold text-ink">Growth Path</h2>
-            <GrowthBreakdown counts={stats.by_growth_stage} labelledBy="dashboard-growth-chart" />
-          </div>
-        </div>
+      {/* ── Financial ── */}
+      <section aria-labelledby="section-financial">
+        <SectionHeader
+          title="Financial Analysis"
+          icon={<HandCoins size={15} strokeWidth={2} />}
+          badge={financialMetrics ? format(financialMetrics.totalGiving) : undefined}
+        />
+        {financialMetrics ? (
+          <>
+            {/* Financial KPIs */}
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
+              <div className="rounded-xl border border-surface-border bg-bg p-4 shadow-card">
+                <p className="text-xs text-muted font-medium uppercase tracking-wide">Total giving</p>
+                <p className="mt-1 text-xl font-bold text-ink">{format(financialMetrics.totalGiving)}</p>
+                <p className="text-xs text-muted mt-1">{givingRecords.length} records</p>
+              </div>
+              <div className="rounded-xl border border-surface-border bg-bg p-4 shadow-card">
+                <p className="text-xs text-muted font-medium uppercase tracking-wide">Avg per record</p>
+                <p className="mt-1 text-xl font-bold text-ink">{format(financialMetrics.avgPerRecord)}</p>
+                <p className="text-xs text-muted mt-1">across all types</p>
+              </div>
+              <div className="rounded-xl border border-surface-border bg-bg p-4 shadow-card">
+                <p className="text-xs text-muted font-medium uppercase tracking-wide">Unique givers</p>
+                <p className="mt-1 text-xl font-bold text-ink">{financialMetrics.uniqueGivers}</p>
+                <p className="text-xs text-muted mt-1">
+                  {totalMembers > 0
+                    ? `${Math.round((financialMetrics.uniqueGivers / totalMembers) * 100)}% of members`
+                    : 'of total members'}
+                </p>
+              </div>
+            </div>
 
-        <div className="rounded-xl border border-surface-border bg-bg p-5 shadow-card">
-          <h2 id="dashboard-activity-chart" className="mb-2 text-sm font-semibold text-ink">Growth over time</h2>
-          <TransitionsChart monthly={stats.monthly_transitions} labelledBy="dashboard-activity-chart" />
+            <div className="grid gap-4 lg:grid-cols-3">
+              <ChartCard title="Giving by type (amount)">
+                <GivingByTypeBarChart byType={financialMetrics.byType} formatAmount={format} />
+              </ChartCard>
+              <ChartCard title="Giving type distribution">
+                <GivingTypeDoughnutChart byType={financialMetrics.byType} />
+              </ChartCard>
+              <ChartCard title="Giving trend over time">
+                {financialMetrics.monthlyTrend.length > 1 ? (
+                  <GivingTrendChart monthly={financialMetrics.monthlyTrend} />
+                ) : (
+                  <div className="flex items-center justify-center h-48 text-xs text-muted text-center px-4">
+                    At least 2 months of data needed to show a trend.
+                  </div>
+                )}
+              </ChartCard>
+            </div>
+          </>
+        ) : (
+          <div className="grid gap-4 lg:grid-cols-3">
+            <ComingSoonCard
+              title="Giving trend"
+              description="Record your first giving entry in the Giving section to start seeing financial charts."
+              icon={<TrendingUp size={22} strokeWidth={1.5} />}
+            />
+            <ComingSoonCard
+              title="Type breakdown"
+              description="Tithe, offering, pledge and donation summaries will appear once records exist."
+              icon={<HandCoins size={22} strokeWidth={1.5} />}
+            />
+            <ComingSoonCard
+              title="Monthly giving trend"
+              description="A month-by-month line chart showing financial growth over time."
+              icon={<Activity size={22} strokeWidth={1.5} />}
+            />
+          </div>
+        )}
+      </section>
+
+      {/* ── Economical ── */}
+      <section aria-labelledby="section-economical">
+        <SectionHeader
+          title="Economical Analysis"
+          icon={<TrendingUp size={15} strokeWidth={2} />}
+        />
+        {economicalMetrics && economicalMetrics.attendanceGivingData.length > 0 ? (
+          <div className="grid gap-4 lg:grid-cols-2">
+            <ChartCard title="Attendance vs givers per event">
+              <AttendanceGivingChart data={economicalMetrics.attendanceGivingData} />
+            </ChartCard>
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="rounded-xl border border-surface-border bg-bg p-4 shadow-card">
+                  <p className="text-xs text-muted font-medium uppercase tracking-wide">Avg attendance</p>
+                  <p className="mt-1 text-xl font-bold text-ink">{economicalMetrics.avgAttendance}</p>
+                  <p className="text-xs text-muted mt-1">per event</p>
+                </div>
+                <div className="rounded-xl border border-surface-border bg-bg p-4 shadow-card">
+                  <p className="text-xs text-muted font-medium uppercase tracking-wide">Event giving total</p>
+                  <p className="mt-1 text-xl font-bold text-ink">{format(economicalMetrics.totalGivingFromEvents)}</p>
+                  <p className="text-xs text-muted mt-1">across {events.length} events</p>
+                </div>
+              </div>
+              <ComingSoonCard
+                title="Cost-per-head analysis"
+                description="Track event costs to calculate cost efficiency and economic feasibility per attendee."
+                icon={<TrendingUp size={22} strokeWidth={1.5} />}
+              />
+            </div>
+          </div>
+        ) : (
+          <div className="grid gap-4 lg:grid-cols-2">
+            <ComingSoonCard
+              title="Attendance vs giving correlation"
+              description="Create events and record attendance to see how participation relates to giving."
+              icon={<CalendarDays size={22} strokeWidth={1.5} />}
+            />
+            <ComingSoonCard
+              title="Cost-per-head analysis"
+              description="Track event costs to calculate cost efficiency and economic feasibility per attendee."
+              icon={<TrendingUp size={22} strokeWidth={1.5} />}
+            />
+          </div>
+        )}
+      </section>
+
+      {/* ── Environmental ── */}
+      <section aria-labelledby="section-environmental">
+        <SectionHeader
+          title="Environmental Analysis"
+          icon={<Leaf size={15} strokeWidth={2} />}
+        />
+        <div className="grid gap-4 lg:grid-cols-3">
+          <ComingSoonCard
+            title="Community impact map"
+            description="Geographic distribution of members and outreach zones across your city."
+            icon={<Leaf size={22} strokeWidth={1.5} />}
+          />
+          <ComingSoonCard
+            title="Outreach activity tracker"
+            description="Log community service events, volunteer hours, and social impact metrics."
+            icon={<Activity size={22} strokeWidth={1.5} />}
+          />
+          <ComingSoonCard
+            title="Environmental footprint"
+            description="Track physical space usage, utility metrics, and sustainability initiatives."
+            icon={<TrendingUp size={22} strokeWidth={1.5} />}
+          />
+        </div>
+      </section>
+
+      {/* ── Legal ── */}
+      <section aria-labelledby="section-legal">
+        <SectionHeader
+          title="Legal & Compliance"
+          icon={<Scale size={15} strokeWidth={2} />}
+        />
+        <div className="grid gap-4 lg:grid-cols-3">
+          <ComingSoonCard
+            title="Registration status"
+            description="Track church registration documents, renewal dates, and government compliance status."
+            icon={<BadgeCheck size={22} strokeWidth={1.5} />}
+          />
+          <ComingSoonCard
+            title="Financial compliance"
+            description="Audit logs, giving receipts, and tax-exemption documentation for legal filings."
+            icon={<Scale size={22} strokeWidth={1.5} />}
+          />
+          <ComingSoonCard
+            title="Governance records"
+            description="Board resolutions, leadership accountability records, and organizational bylaws."
+            icon={<Users size={22} strokeWidth={1.5} />}
+          />
         </div>
       </section>
     </div>

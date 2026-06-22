@@ -69,6 +69,7 @@ class GivingRecordController extends Controller
             'event_id' => $r->event_id,
             'type' => $r->type,
             'amount' => (float) $r->amount,
+            'currency_iso' => $r->currency_iso ?? 'USD',
             'given_at' => $r->given_at->toDateString(),
             'notes' => $r->notes,
             'recorded_by' => $r->recorded_by,
@@ -80,12 +81,15 @@ class GivingRecordController extends Controller
     public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'member_id' => ['nullable', 'exists:members,id'],
-            'event_id' => ['nullable', 'exists:events,id'],
-            'type' => ['required', 'in:tithe,offering,pledge,donation,others'],
-            'amount' => ['required', 'decimal:0,2', 'min:0.01'],
-            'given_at' => ['required', 'date'],
-            'notes' => ['nullable', 'string'],
+            'member_id'    => ['nullable', 'exists:members,id'],
+            'event_id'     => ['nullable', 'exists:events,id'],
+            'type'         => ['required', 'in:tithe,offering,pledge,donation,others'],
+            'amount'       => ['required', 'decimal:0,2', 'min:0.01'],
+            // ponytail: currency_iso is stored as-entered — no server-side conversion.
+            // The frontend sends the ISO of whichever currency the user typed in.
+            'currency_iso' => ['required', 'string', 'size:3', 'in:USD,EUR,GBP,SGD,PHP'],
+            'given_at'     => ['required', 'date'],
+            'notes'        => ['nullable', 'string'],
         ]);
 
         // ponytail: if event_id is set, given_at must match event date — prevents drift
@@ -110,12 +114,13 @@ class GivingRecordController extends Controller
     public function update(Request $request, GivingRecord $givingRecord): JsonResponse
     {
         $validated = $request->validate([
-            'member_id' => ['nullable', 'exists:members,id'],
-            'event_id' => ['nullable', 'exists:events,id'],
-            'type' => ['sometimes', 'required', 'in:tithe,offering,pledge,donation,others'],
-            'amount' => ['sometimes', 'required', 'decimal:0,2', 'min:0.01'],
-            'given_at' => ['sometimes', 'required', 'date'],
-            'notes' => ['nullable', 'string'],
+            'member_id'    => ['nullable', 'exists:members,id'],
+            'event_id'     => ['nullable', 'exists:events,id'],
+            'type'         => ['sometimes', 'required', 'in:tithe,offering,pledge,donation,others'],
+            'amount'       => ['sometimes', 'required', 'decimal:0,2', 'min:0.01'],
+            'currency_iso' => ['sometimes', 'required', 'string', 'size:3', 'in:USD,EUR,GBP,SGD,PHP'],
+            'given_at'     => ['sometimes', 'required', 'date'],
+            'notes'        => ['nullable', 'string'],
         ]);
 
         if (!empty($validated['event_id'])) {

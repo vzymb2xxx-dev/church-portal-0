@@ -12,7 +12,7 @@ import {
   type EventPayload,
   type Member,
 } from '../lib/api'
-import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, FormModal, SortHeader, fmtDate, Table, TableHead } from '../lib/ui'
+import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, FormModal, SortHeader, fmtDate, Table, TableHead, useCurrency } from '../lib/ui'
 import { Plus, Pencil, Trash2, Search, CalendarDays, X, HandCoins, Users, Check } from 'lucide-react'
 
 const EVENT_TYPES = ['worship', 'cell_group', 'retreat', 'prayer', 'seminar', 'other'] as const
@@ -126,6 +126,7 @@ function EventDetailModal({ eventId, token, members, onClose, onError, onEdit }:
   const [attendanceSearch, setAttendanceSearch] = useState('')
   const dialogRef = useRef<HTMLDialogElement>(null)
   const abortRef = useRef<AbortController | null>(null)
+  const { format } = useCurrency()
 
   useEffect(() => {
     abortRef.current?.abort()
@@ -213,7 +214,7 @@ function EventDetailModal({ eventId, token, members, onClose, onError, onEdit }:
               </div>
               <div className="text-center">
                 <HandCoins size={18} strokeWidth={1.5} className="mx-auto text-primary-text mb-1" />
-                <p className="text-lg font-semibold text-ink">{fmtAmt(detail.total_giving)}</p>
+                <p className="text-lg font-semibold text-ink">{format(detail.total_giving)}</p>
                 <p className="text-xs text-muted">Total giving</p>
               </div>
               <div className="text-center">
@@ -278,7 +279,7 @@ function EventDetailModal({ eventId, token, members, onClose, onError, onEdit }:
                         <tr key={r.id}>
                           <td className="px-3 py-2 text-ink">{r.member?.name ?? <span className="text-muted italic">Anonymous</span>}</td>
                           <td className="px-3 py-2"><span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${GIVING_TYPE_COLORS[r.type as GivingType]?.bg ?? 'bg-surface'} ${GIVING_TYPE_COLORS[r.type as GivingType]?.text ?? 'text-muted'}`}>{r.type}</span></td>
-                          <td className="px-3 py-2 text-right font-medium text-ink">{fmtAmt(r.amount)}</td>
+                          <td className="px-3 py-2 text-right font-medium text-ink">{format(r.amount)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -302,8 +303,6 @@ function EventDetailModal({ eventId, token, members, onClose, onError, onEdit }:
   )
 }
 
-const fmtAmt = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 2 })
-
 export function EventsPage() {
   const { token, members } = useOutletContext<{ token: string; members: Member[] }>()
   const [events, setEvents] = useState<Event[]>([])
@@ -323,6 +322,7 @@ export function EventsPage() {
   const { confirm, dialog } = useConfirm()
   const { toast, toastElements } = useToast()
   const { showUndo, undoToastElement } = useUndoToast()
+  const { format } = useCurrency()
 
   const load = useCallback(() => {
     const params: Record<string, string> = {}
@@ -441,7 +441,7 @@ export function EventsPage() {
         <div className="rounded-xl border border-surface-border bg-primary-light px-4 py-3 flex items-center gap-2">
           <CalendarDays size={18} strokeWidth={1.5} className="text-primary-text" />
           <span className="text-sm font-medium text-primary-text">{events.length} events</span>
-          <span className="text-sm text-muted">· {fmtAmt(totalGiving)} total giving</span>
+          <span className="text-sm text-muted">· {format(totalGiving)} total giving</span>
           {activeFilters && <span className="text-xs text-muted">(filtered)</span>}
         </div>
       )}
@@ -536,7 +536,7 @@ export function EventsPage() {
                 <div className="mt-2 flex items-center gap-2">
                   <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${TYPE_COLORS[e.type].bg} ${TYPE_COLORS[e.type].text}`}>{TYPE_LABELS[e.type]}</span>
                   <span className="text-xs text-muted">{e.attendees_count} attendees</span>
-                  {e.total_giving > 0 && <span className="text-xs text-muted">· {fmtAmt(e.total_giving)}</span>}
+                  {e.total_giving > 0 && <span className="text-xs text-muted">· {format(e.total_giving)}</span>}
                 </div>
               </div>
             ))}
@@ -573,7 +573,7 @@ export function EventsPage() {
                   </td>
                   <td className="px-4 py-3"><span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${TYPE_COLORS[e.type].bg} ${TYPE_COLORS[e.type].text}`}>{TYPE_LABELS[e.type]}</span></td>
                   <td className="px-4 py-3 text-muted">{e.attendees_count}</td>
-                  <td className="px-4 py-3 text-right font-medium text-ink">{fmtAmt(e.total_giving)}</td>
+                  <td className="px-4 py-3 text-right font-medium text-ink">{format(e.total_giving)}</td>
                   <td className="px-4 py-3 text-right space-x-2" onClick={(evt) => evt.stopPropagation()}>
                     <button onClick={() => { setEditing(e); setShowForm(true) }} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Pencil size={14} strokeWidth={1.5} />Edit</button>
                     <button onClick={() => handleDelete(e.id)} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Trash2 size={14} strokeWidth={1.5} />Delete</button>

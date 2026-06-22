@@ -76,6 +76,9 @@ export interface GivingRecord {
   event_id: number | null
   type: 'tithe' | 'offering' | 'pledge' | 'donation' | 'others'
   amount: number
+  // ponytail: currency_iso stamps the ISO code the amount was entered in.
+  // Amounts are stored as-entered (no server-side conversion) — this is ground truth.
+  currency_iso: string
   given_at: string
   notes: string | null
   member: Pick<Member, 'id' | 'name'> | null
@@ -89,6 +92,7 @@ export interface GivingRecordPayload {
   event_id?: number | null
   type: 'tithe' | 'offering' | 'pledge' | 'donation' | 'others'
   amount: number
+  currency_iso: string
   given_at: string
   notes?: string | null
 }
@@ -319,4 +323,21 @@ export const GROWTH_STAGES: Record<Member['growth_stage'], { label: string; bg: 
   growing:       { label: 'Growing',       bg: 'bg-growth-3', text: 'text-growth-3-text' },
   serving:       { label: 'Serving',       bg: 'bg-growth-4', text: 'text-growth-4-text' },
   leader_ready:  { label: 'Leader-ready',  bg: 'bg-growth-5', text: 'text-growth-5-text' },
+}
+
+// Settings
+export interface AppSettings {
+  default_currency: string | null
+}
+
+export async function fetchSettings(token: string): Promise<AppSettings> {
+  return request<AppSettings>('/api/settings', { headers: headers(token) })
+}
+
+export async function updateSettings(token: string, payload: Partial<AppSettings>): Promise<AppSettings> {
+  return request<AppSettings>('/api/settings', {
+    method: 'PUT',
+    headers: headers(token),
+    body: JSON.stringify(payload),
+  })
 }

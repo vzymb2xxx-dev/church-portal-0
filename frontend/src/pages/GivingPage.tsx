@@ -11,7 +11,7 @@ import {
   type Member,
   type Event as ApiEvent,
 } from '../lib/api'
-import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, FormModal, SearchableSelect, SortHeader, fmtDate, Table, TableHead } from '../lib/ui'
+import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, FormModal, SearchableSelect, SortHeader, fmtDate, Table, TableHead, useCurrency } from '../lib/ui'
 import { Plus, Pencil, Trash2, Search, HandCoins, X, CalendarDays } from 'lucide-react'
 
 const GIVING_TYPES = ['tithe', 'offering', 'pledge', 'donation', 'others'] as const
@@ -110,6 +110,8 @@ function GivingAddForm({ members, events, token, onSave, onCancel, saving, onDir
   const [attendeeIds, setAttendeeIds] = useState<Set<number> | null>(null)
   const attendeeAbortRef = useRef<AbortController | null>(null)
 
+  const { currency, symbol } = useCurrency()
+
   useEffect(() => {
     if (eventId) {
       const ev = events.find(e => e.id === eventId)
@@ -150,11 +152,14 @@ function GivingAddForm({ members, events, token, onSave, onCancel, saving, onDir
     const negative = valid.find(i => Number(i.amount) < 0)
     if (negative) { setFieldErrors({ _form: 'Amounts must be positive.' }); return }
     try {
+      // ponytail: amounts stored as-entered with currency_iso — no server-side conversion.
+      // Display conversion happens on the frontend using live rates.
       const payloads: GivingRecordPayload[] = valid.map(i => ({
         member_id: memberId,
         event_id: eventId,
         type: i.type,
         amount: Number(i.amount),
+        currency_iso: currency,
         given_at: givenAt,
         notes: notes || null,
       }))
@@ -218,7 +223,7 @@ function GivingAddForm({ members, events, token, onSave, onCancel, saving, onDir
             <Plus size={13} strokeWidth={2} />Add another entry
           </button>
           {totalPreview > 0 && (
-            <span className="text-xs font-medium text-muted">Total: <span className="text-ink font-semibold">${fmtAmt(totalPreview)}</span></span>
+            <span className="text-xs font-medium text-muted">Total: <span className="text-ink font-semibold">{symbol}{fmtAmt(totalPreview)}</span></span>
           )}
         </div>
       </div>
@@ -255,8 +260,11 @@ function GivingEditForm({ record, members, events, token, onSave, onCancel, savi
   saving: boolean
   onDirtyChange?: (dirty: boolean) => void
 }) {
+  const { currency } = useCurrency()
   const [type, setType] = useState<GivingType>(record.type as GivingType)
-  const [amount, setAmount] = useState(String(record.amount))
+  // ponytail: amount is stored as-entered in its original currency_iso — show it as-is.
+  // No fromBase() conversion needed any more.
+  const [amount, setAmount] = useState(() => String(Number(record.amount).toFixed(2)))
   const [memberId, setMemberId] = useState<number | null>(record.member_id ?? null)
   const [eventId, setEventId] = useState<number | null>(record.event_id ?? null)
   const [givenAt, setGivenAt] = useState(record.given_at)
@@ -264,7 +272,7 @@ function GivingEditForm({ record, members, events, token, onSave, onCancel, savi
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [attendeeIds, setAttendeeIds] = useState<Set<number> | null>(null)
   const attendeeAbortRef = useRef<AbortController | null>(null)
-  const initialRef = useRef(JSON.stringify({ type, amount, memberId, eventId, givenAt, notes }))
+  const initialRef = useRef(JSON.stringify({ type, amount: String(Number(record.amount).toFixed(2)), memberId, eventId, givenAt, notes }))
 
   useEffect(() => {
     if (eventId) {
@@ -295,7 +303,8 @@ function GivingEditForm({ record, members, events, token, onSave, onCancel, savi
     const amt = Number(amount)
     if (!amt || amt <= 0) { setFieldErrors({ _form: 'Enter a valid amount.' }); return }
     try {
-      await onSave([{ member_id: memberId, event_id: eventId, type, amount: amt, given_at: givenAt, notes: notes || null }])
+      // ponytail: store as-entered with the record's original currency_iso preserved
+      await onSave([{ member_id: memberId, event_id: eventId, type, amount: amt, currency_iso: record.currency_iso || currency, given_at: givenAt, notes: notes || null }])
     } catch (err) {
       setFieldErrors(parseValidationErrors(err))
     }
@@ -367,7 +376,14 @@ function GivingDetailModal({ record, onClose, onEdit }: { record: GivingRecord; 
         <div className="space-y-4">
           <div className="flex justify-between items-baseline border-b border-surface-divider pb-3">
             <span className="text-sm text-muted">Amount</span>
-            <span className="text-2xl font-bold text-ink">${fmtAmt(Number(record.amount))}</span>
+            <div className="flex items-baseline gap-2">
+              <span className="text-2xl font-bold text-ink">
+                {Number(record.amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </span>
+              <span className="rounded-full bg-surface px-2 py-0.5 text-xs font-semibold text-muted border border-surface-border">
+                {record.currency_iso || 'USD'}
+              </span>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4 text-sm">
@@ -435,6 +451,7 @@ export function GivingPage() {
   const { confirm, dialog } = useConfirm()
   const { toast, toastElements } = useToast()
   const { showUndo, undoToastElement } = useUndoToast()
+  const { currency: activeCurrency } = useCurrency()
 
   const load = useCallback(() => {
     const params: Record<string, string> = {}
@@ -479,7 +496,15 @@ export function GivingPage() {
   const visibleRecords = sortedRecords.slice(0, showCount)
   const hasMore = sortedRecords.length > showCount
 
-  const totalAmount = records.reduce((sum, r) => sum + Number(r.amount), 0)
+  // ponytail: amounts are stored as-entered per currency_iso — group totals by ISO
+  // to avoid summing across different currencies into a meaningless number.
+  const totalsByCurrency = records.reduce<Record<string, number>>((acc, r) => {
+    const iso = r.currency_iso || 'USD'
+    acc[iso] = (acc[iso] || 0) + Number(r.amount)
+    return acc
+  }, {})
+  const isoKeys = Object.keys(totalsByCurrency)
+  const isMixedCurrency = isoKeys.length > 1
   const activeFilters = typeFilter || debouncedSearch
 
   // Auto-load more on window scroll
@@ -548,10 +573,26 @@ export function GivingPage() {
       </div>
 
       {!loading && records.length > 0 && (
-        <div className="rounded-xl border border-surface-border bg-primary-light px-4 py-3 flex items-center gap-2">
-          <HandCoins size={18} strokeWidth={1.5} className="text-primary-text" />
-          <span className="text-sm font-medium text-primary-text">Total: {fmtAmt(totalAmount)}</span>
-          {activeFilters && <span className="text-xs text-muted" aria-label="Total reflects filtered results only">(filtered)</span>}
+        <div className="rounded-xl border border-surface-border bg-primary-light px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <HandCoins size={18} strokeWidth={1.5} className="text-primary-text shrink-0" />
+          {isMixedCurrency ? (
+            // ponytail: mixed currencies — show each subtotal separately to avoid misleading sums
+            <span className="text-sm font-medium text-primary-text">
+              {isoKeys.map((iso, i) => (
+                <span key={iso}>
+                  {i > 0 && <span className="mx-1 text-primary-text/50">·</span>}
+                  <span className="font-semibold">{totalsByCurrency[iso].toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                  <span className="ml-0.5 text-xs opacity-70">{iso}</span>
+                </span>
+              ))}
+            </span>
+          ) : (
+            <span className="text-sm font-medium text-primary-text">
+              <span className="font-semibold">{(totalsByCurrency[isoKeys[0]] ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+              <span className="ml-1 text-xs opacity-70">{isoKeys[0] ?? activeCurrency}</span>
+            </span>
+          )}
+          {activeFilters && <span className="text-xs text-primary-text/60">(filtered)</span>}
         </div>
       )}
 
@@ -638,7 +679,8 @@ export function GivingPage() {
                 </div>
                 <div className="mt-2 flex items-center gap-2">
                   <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${TYPE_COLORS[r.type as GivingType].bg} ${TYPE_COLORS[r.type as GivingType].text}`}>{TYPE_LABELS[r.type as GivingType]}</span>
-                  <span className="text-sm font-semibold text-ink">${fmtAmt(Number(r.amount))}</span>
+                  <span className="text-sm font-semibold text-ink">{r.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                  <span className="rounded-full bg-surface px-1.5 py-0.5 text-[10px] font-semibold text-muted border border-surface-border">{r.currency_iso || 'USD'}</span>
                 </div>
               </div>
             ))}
@@ -673,7 +715,10 @@ export function GivingPage() {
                       {r.member?.name ?? <span className="text-muted italic">Anonymous</span>}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-right font-medium text-ink">${fmtAmt(Number(r.amount))}</td>
+                  <td className="px-4 py-3 text-right">
+                    <span className="font-medium text-ink">{r.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                    <span className="ml-1.5 rounded-full bg-surface px-1.5 py-0.5 text-[10px] font-semibold text-muted border border-surface-border align-middle">{r.currency_iso || 'USD'}</span>
+                  </td>
                   <td className="px-4 py-3 text-right space-x-2" onClick={(evt) => evt.stopPropagation()}>
                     <button onClick={() => { setEditing(r); setShowForm(true) }} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Pencil size={14} strokeWidth={1.5} />Edit</button>
                     <button onClick={() => handleDelete(r.id)} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Trash2 size={14} strokeWidth={1.5} />Delete</button>

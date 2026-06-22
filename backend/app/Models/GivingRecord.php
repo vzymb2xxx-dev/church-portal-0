@@ -15,6 +15,7 @@ class GivingRecord extends Model
         'event_id',
         'type',
         'amount',
+        'currency_iso',
         'given_at',
         'notes',
         'recorded_by',
