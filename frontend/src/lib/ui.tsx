@@ -347,22 +347,29 @@ export function ThemeToggle({ theme, cycleTheme }: { theme: Theme; cycleTheme: (
 }
 
 /* ─── Accent Picker ─── */
-export type Accent = 'coral' | 'brick' | 'indigo' | 'amber' | 'forest'
+export type Accent = 'coral' | 'brick' | 'indigo' | 'amber' | 'forest' | 'rose' | 'plum' | 'ocean' | 'teal' | 'slate'
 
 const ACCENT_KEY = 'church_portal_accent'
 
 const ACCENTS: { id: Accent; label: string; color: string }[] = [
   { id: 'coral', label: 'Coral', color: 'oklch(0.50 0.151 40)' },
   { id: 'brick', label: 'Brick', color: 'oklch(0.50 0.151 15)' },
+  { id: 'rose', label: 'Rose', color: 'oklch(0.46 0.151 350)' },
+  { id: 'plum', label: 'Plum', color: 'oklch(0.46 0.151 310)' },
   { id: 'indigo', label: 'Indigo', color: 'oklch(0.50 0.151 260)' },
-  { id: 'amber', label: 'Amber', color: 'oklch(0.42 0.140 80)' },
+  { id: 'ocean', label: 'Ocean', color: 'oklch(0.50 0.151 230)' },
+  { id: 'teal', label: 'Teal', color: 'oklch(0.50 0.151 185)' },
   { id: 'forest', label: 'Forest', color: 'oklch(0.50 0.151 145)' },
+  { id: 'amber', label: 'Amber', color: 'oklch(0.42 0.140 80)' },
+  { id: 'slate', label: 'Slate', color: 'oklch(0.45 0.050 250)' },
 ]
+
+const VALID_ACCENTS = new Set<string>(ACCENTS.map(a => a.id))
 
 export function useAccent() {
   const [accent, setAccent] = useState<Accent>(() => {
     const stored = localStorage.getItem(ACCENT_KEY)
-    if (stored === 'coral' || stored === 'brick' || stored === 'indigo' || stored === 'amber' || stored === 'forest') return stored
+    if (stored && VALID_ACCENTS.has(stored)) return stored as Accent
     return 'coral'
   })
 

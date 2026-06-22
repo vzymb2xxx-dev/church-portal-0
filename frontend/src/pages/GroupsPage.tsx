@@ -11,7 +11,7 @@ import {
   type Member,
   STATUSES,
 } from '../lib/api'
-import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, GroupCardSkeleton, EmptyState, FormModal } from '../lib/ui'
+import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, FormModal, SortHeader } from '../lib/ui'
 import { Plus, Pencil, Trash2, Search, X, Check } from 'lucide-react'
 
 function GroupForm({ group, members, onSave, onCancel, saving, onDirtyChange }: {
@@ -220,6 +220,9 @@ function GroupDetailModal({ group, onClose, onEdit }: { group: Group; onClose: (
   )
 }
 
+type SortKey = 'name' | 'coordinator' | 'members'
+type SortDir = 'asc' | 'desc'
+
 export function GroupsPage() {
   const { token, members } = useOutletContext<{ token: string; members: Member[] }>()
   const [groups, setGroups] = useState<Group[]>([])
@@ -232,6 +235,8 @@ export function GroupsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [formDirty, setFormDirty] = useState(false)
+  const [sortKey, setSortKey] = useState<SortKey>('name')
+  const [sortDir, setSortDir] = useState<SortDir>('asc')
   const { confirm, dialog } = useConfirm()
   const { toast, toastElements } = useToast()
   const { showUndo, undoToastElement } = useUndoToast()
@@ -253,6 +258,20 @@ export function GroupsPage() {
     const timer = setTimeout(() => setDebouncedSearch(search), 300)
     return () => clearTimeout(timer)
   }, [search])
+
+  function toggleSort(key: string) {
+    const k = key as SortKey
+    if (sortKey === k) setSortDir(d => d === 'asc' ? 'desc' : 'asc')
+    else { setSortKey(k); setSortDir('asc') }
+  }
+
+  const sortedGroups = [...groups].sort((a, b) => {
+    const dir = sortDir === 'asc' ? 1 : -1
+    if (sortKey === 'name') return dir * a.name.localeCompare(b.name)
+    if (sortKey === 'coordinator') return dir * (a.coordinator?.name ?? '').localeCompare(b.coordinator?.name ?? '')
+    if (sortKey === 'members') return dir * (a.members.length - b.members.length)
+    return 0
+  })
 
   async function handleSave(payload: GroupPayload, memberIds: number[]) {
     setSaving(true)
@@ -349,9 +368,7 @@ export function GroupsPage() {
       )}
 
       {loading ? (
-        <div className="space-y-3">
-          {Array.from({ length: 3 }).map((_, i) => <GroupCardSkeleton key={i} />)}
-        </div>
+        <MemberTableSkeleton />
       ) : groups.length === 0 && !debouncedSearch ? (
         <EmptyState title="No groups yet" description="Create your first small group to organize members into communities." actionLabel="Add Group" onAction={() => { setEditing(null); setShowForm(true) }} />
       ) : groups.length === 0 ? (
@@ -361,28 +378,71 @@ export function GroupsPage() {
           <button onClick={clearSearch} className="mt-4 rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">Clear search</button>
         </div>
       ) : (
-        <div className="space-y-3">
-          {groups.map((g) => (
-            <div 
-              key={g.id} 
-              onClick={() => setDetailGroup(g)}
-              className="rounded-xl border border-surface-border bg-bg shadow-card cursor-pointer hover:bg-surface-hover transition-colors group p-5 py-4"
-            >
-              <div className="flex items-center justify-between">
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-ink group-hover:text-primary transition-colors truncate">{g.name}</p>
-                  <p className="text-xs text-muted">
-                    {g.coordinator?.name ?? 'No coordinator'} · {g.members.length} members
-                  </p>
+        <>
+          {/* Mobile card list */}
+          <div className="space-y-3 sm:hidden">
+            {groups.map((g) => (
+              <div
+                key={g.id}
+                onClick={() => setDetailGroup(g)}
+                className="rounded-xl border border-surface-border bg-bg p-4 shadow-card cursor-pointer hover:bg-surface-hover transition-colors group"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-ink group-hover:text-primary transition-colors truncate">{g.name}</p>
+                    <p className="text-xs text-muted mt-0.5">{g.coordinator?.name ?? <span className="italic">No coordinator</span>}</p>
+                  </div>
+                  <div className="flex gap-1 shrink-0" onClick={(evt) => evt.stopPropagation()}>
+                    <button onClick={() => { setEditing(g); setShowForm(true) }} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Pencil size={14} strokeWidth={1.5} />Edit</button>
+                    <button onClick={() => handleDelete(g.id)} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
+                  </div>
                 </div>
-                <div className="space-x-2 shrink-0" onClick={(evt) => evt.stopPropagation()}>
-                  <button onClick={() => { setEditing(g); setShowForm(true) }} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Pencil size={14} strokeWidth={1.5} />Edit</button>
-                  <button onClick={() => handleDelete(g.id)} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
+                <div className="mt-2 flex items-center gap-3 text-xs text-muted">
+                  <span>{g.members.length} member{g.members.length !== 1 ? 's' : ''}</span>
                 </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+
+          {/* Desktop table */}
+          <div className="hidden sm:block overflow-x-auto rounded-xl border border-surface-border bg-bg shadow-card">
+            <table className="w-full text-sm">
+              <thead className="border-b border-surface-divider bg-surface">
+                <tr>
+                  <SortHeader label="Group Name" sortBy="name" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
+                  <SortHeader label="Coordinator" sortBy="coordinator" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
+                  <th scope="col" className="px-4 py-3 text-left font-medium text-muted">Description</th>
+                  <SortHeader label="Members" sortBy="members" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
+                  <th scope="col" className="px-4 py-3 text-right font-medium text-muted">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-surface-divider">
+                {sortedGroups.map((g) => (
+                  <tr
+                    key={g.id}
+                    onClick={() => setDetailGroup(g)}
+                    className="group cursor-pointer hover:bg-surface-hover transition-colors"
+                  >
+                    <td className="px-4 py-3 min-w-0 max-w-[200px]">
+                      <span className="text-sm font-medium text-ink group-hover:text-primary transition-colors truncate block">{g.name}</span>
+                    </td>
+                    <td className="px-4 py-3 text-muted">{g.coordinator?.name ?? <span className="italic">—</span>}</td>
+                    <td className="px-4 py-3 text-muted min-w-0 max-w-[240px]">
+                      <span className="block truncate">{g.description ?? <span className="italic">—</span>}</span>
+                    </td>
+                    <td className="px-4 py-3 text-center">
+                      <span className="inline-block rounded-full bg-surface px-2.5 py-0.5 text-xs font-medium text-ink">{g.members.length}</span>
+                    </td>
+                    <td className="px-4 py-3 text-right space-x-2" onClick={(evt) => evt.stopPropagation()}>
+                      <button onClick={() => { setEditing(g); setShowForm(true) }} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Pencil size={14} strokeWidth={1.5} />Edit</button>
+                      <button onClick={() => handleDelete(g.id)} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </div>
   )

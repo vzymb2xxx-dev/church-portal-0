@@ -43,113 +43,28 @@ function lastSunday(): string {
 type SortKey = 'given_at' | 'type' | 'member' | 'amount'
 type SortDir = 'asc' | 'desc'
 
-function GivingForm({ record, members, events, token, onSave, onCancel, saving, onDirtyChange, initialDate }: {
-  record?: GivingRecord | null
-  members: Member[]
+// ── Shared context fields (member, event, date, notes) ──────────────────────
+function GivingContextFields({ memberId, setMemberId, eventId, setEventId, givenAt, setGivenAt, notes, setNotes, attendeeIds, filteredMembers, events, fieldErrors }: {
+  memberId: number | null
+  setMemberId: (v: number | null) => void
+  eventId: number | null
+  setEventId: (v: number | null) => void
+  givenAt: string
+  setGivenAt: (v: string) => void
+  notes: string
+  setNotes: (v: string) => void
+  attendeeIds: Set<number> | null
+  filteredMembers: Member[]
   events: ApiEvent[]
-  token: string
-  onSave: (payloads: GivingRecordPayload[]) => Promise<void>
-  onCancel: () => void
-  saving: boolean
-  onDirtyChange?: (dirty: boolean) => void
-  initialDate?: string | null
+  fieldErrors: Record<string, string>
 }) {
-  const [titheAmount, setTitheAmount] = useState(record?.type === 'tithe' ? String(record.amount) : '')
-  const [offeringAmount, setOfferingAmount] = useState(record?.type === 'offering' ? String(record.amount) : '')
-  const [otherType, setOtherType] = useState<GivingType | ''>(record?.type && record.type !== 'tithe' && record.type !== 'offering' ? record.type : '')
-  const [otherAmount, setOtherAmount] = useState(record?.type && record.type !== 'tithe' && record.type !== 'offering' ? String(record.amount) : '')
-  const [memberId, setMemberId] = useState(record?.member_id ?? null as number | null)
-  const [eventId, setEventId] = useState<number | null>(record?.event_id ?? null)
-  const [givenAt, setGivenAt] = useState(record?.given_at ?? initialDate ?? new Date().toISOString().slice(0, 10))
-  const [notes, setNotes] = useState(record?.notes ?? '')
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
-  const [attendeeIds, setAttendeeIds] = useState<Set<number> | null>(null)
-  const attendeeAbortRef = useRef<AbortController | null>(null)
-  const initialRef = useRef(JSON.stringify({ titheAmount, offeringAmount, otherType, otherAmount, memberId, eventId, givenAt, notes }))
-
-  // ponytail: event selected → lock date to event date; cleared → free date again
-  useEffect(() => {
-    if (eventId) {
-      const ev = events.find(e => e.id === eventId)
-      if (ev) setGivenAt(ev.date)
-    }
-  }, [eventId, events])
-
-  // ponytail: event selected → fetch attendees, filter member dropdown; cleared → show all
-  useEffect(() => {
-    attendeeAbortRef.current?.abort()
-    if (eventId) {
-      const ac = new AbortController()
-      attendeeAbortRef.current = ac
-      fetchEvent(token, eventId).then(d => { if (!ac.signal.aborted) setAttendeeIds(new Set(d.attendees.map(a => a.id))) }).catch(() => { if (!ac.signal.aborted) setAttendeeIds(null) })
-    } else {
-      setAttendeeIds(null)
-    }
-    return () => attendeeAbortRef.current?.abort()
-  }, [eventId, token])
-
-  const filteredMembers = attendeeIds ? members.filter(m => attendeeIds.has(m.id)) : members
-
-  useEffect(() => {
-    onDirtyChange?.(JSON.stringify({ titheAmount, offeringAmount, otherType, otherAmount, memberId, eventId, givenAt, notes }) !== initialRef.current)
-  }, [titheAmount, offeringAmount, otherType, otherAmount, memberId, eventId, givenAt, notes, onDirtyChange])
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    setFieldErrors({})
-    const t = Number(titheAmount)
-    const o = Number(offeringAmount)
-    const oa = Number(otherAmount)
-    if (!t && !o && !oa) { setFieldErrors({ _form: 'Enter at least one amount.' }); return }
-    if (t < 0 || o < 0 || oa < 0) { setFieldErrors({ _form: 'Amounts must be positive.' }); return }
-    if (otherType && !oa) { setFieldErrors({ _form: 'Select a type and enter its amount.' }); return }
-    if (oa && !otherType) { setFieldErrors({ _form: 'Select a type for the amount.' }); return }
-    try {
-      const payloads: GivingRecordPayload[] = []
-      if (t > 0) payloads.push({ member_id: memberId, event_id: eventId, type: 'tithe', amount: t, given_at: givenAt, notes: notes || null })
-      if (o > 0) payloads.push({ member_id: memberId, event_id: eventId, type: 'offering', amount: o, given_at: givenAt, notes: notes || null })
-      if (otherType && oa > 0) payloads.push({ member_id: memberId, event_id: eventId, type: otherType, amount: oa, given_at: givenAt, notes: notes || null })
-      await onSave(payloads)
-    } catch (err) {
-      setFieldErrors(parseValidationErrors(err))
-    }
-  }
-
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      {fieldErrors._form && (
-        <div role="alert" className="rounded-lg bg-error-light px-3 py-2 text-sm text-error-text">{fieldErrors._form}</div>
-      )}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="giving-tithe" className="mb-1 block text-sm font-medium text-ink">Tithe</label>
-          <input id="giving-tithe" type="number" step="0.01" min="0" placeholder="0.00" value={titheAmount} onChange={(e) => setTitheAmount(e.target.value)} aria-describedby={fieldErrors.tithe_amount ? 'giving-tithe-error' : undefined} className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
-          <FieldError message={fieldErrors.tithe_amount} id="giving-tithe-error" />
-        </div>
-        <div>
-          <label htmlFor="giving-offering" className="mb-1 block text-sm font-medium text-ink">Offering</label>
-          <input id="giving-offering" type="number" step="0.01" min="0" placeholder="0.00" value={offeringAmount} onChange={(e) => setOfferingAmount(e.target.value)} aria-describedby={fieldErrors.offering_amount ? 'giving-offering-error' : undefined} className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
-          <FieldError message={fieldErrors.offering_amount} id="giving-offering-error" />
-        </div>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="giving-other-type" className="mb-1 block text-sm font-medium text-ink">Other type</label>
-          <select id="giving-other-type" value={otherType} onChange={(e) => setOtherType(e.target.value as GivingType | '')} className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring">
-            <option value="">— none —</option>
-            {GIVING_TYPES.filter(t => t !== 'tithe' && t !== 'offering').map(t => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="giving-other-amount" className="mb-1 block text-sm font-medium text-ink">Amount</label>
-          <input id="giving-other-amount" type="number" step="0.01" min="0" placeholder="0.00" value={otherAmount} onChange={(e) => setOtherAmount(e.target.value)} disabled={!otherType} className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring disabled:opacity-40" />
-        </div>
-      </div>
+    <>
       <div className="grid gap-4 sm:grid-cols-2">
         <SearchableSelect items={filteredMembers.map(m => ({ id: m.id, name: m.name }))} value={memberId} onChange={setMemberId} label="Member" inputId="giving-member" />
-        {attendeeIds && filteredMembers.length === 0 && <p className="mt-1 text-xs text-muted">No attendees yet — mark attendance in Events first</p>}
-        {attendeeIds && filteredMembers.length > 0 && <p className="mt-1 text-xs text-muted">Attendees only</p>}
-        <SearchableSelect items={events.map(e => ({ id: e.id, name: `${e.name} (${fmtDate(e.date)})` }))} value={eventId} onChange={(id) => setEventId(id)} label="Event (optional)" inputId="giving-event" />
+        <SearchableSelect items={events.map(e => ({ id: e.id, name: `${e.name} (${fmtDate(e.date)})` }))} value={eventId} onChange={setEventId} label="Event (optional)" inputId="giving-event" />
+        {attendeeIds && filteredMembers.length === 0 && <p className="-mt-2 text-xs text-muted col-span-full">No attendees yet — mark attendance in Events first</p>}
+        {attendeeIds && filteredMembers.length > 0 && <p className="-mt-2 text-xs text-muted col-span-full">Showing event attendees only</p>}
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
@@ -167,9 +82,255 @@ function GivingForm({ record, members, events, token, onSave, onCancel, saving, 
         <label htmlFor="giving-notes" className="mb-1 block text-sm font-medium text-ink">Notes</label>
         <textarea id="giving-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
       </div>
+    </>
+  )
+}
+
+// ── Add mode: line-item list, each row = one separate record ─────────────────
+type LineItem = { id: number; type: GivingType; amount: string }
+let _lid = 0
+function newItem(type: GivingType = 'tithe'): LineItem { return { id: ++_lid, type, amount: '' } }
+
+function GivingAddForm({ members, events, token, onSave, onCancel, saving, onDirtyChange, initialDate }: {
+  members: Member[]
+  events: ApiEvent[]
+  token: string
+  onSave: (payloads: GivingRecordPayload[]) => Promise<void>
+  onCancel: () => void
+  saving: boolean
+  onDirtyChange?: (dirty: boolean) => void
+  initialDate?: string | null
+}) {
+  const [items, setItems] = useState<LineItem[]>([newItem('tithe')])
+  const [memberId, setMemberId] = useState<number | null>(null)
+  const [eventId, setEventId] = useState<number | null>(null)
+  const [givenAt, setGivenAt] = useState(initialDate ?? new Date().toISOString().slice(0, 10))
+  const [notes, setNotes] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const [attendeeIds, setAttendeeIds] = useState<Set<number> | null>(null)
+  const attendeeAbortRef = useRef<AbortController | null>(null)
+
+  useEffect(() => {
+    if (eventId) {
+      const ev = events.find(e => e.id === eventId)
+      if (ev) setGivenAt(ev.date)
+    }
+  }, [eventId, events])
+
+  useEffect(() => {
+    attendeeAbortRef.current?.abort()
+    if (eventId) {
+      const ac = new AbortController()
+      attendeeAbortRef.current = ac
+      fetchEvent(token, eventId).then(d => { if (!ac.signal.aborted) setAttendeeIds(new Set(d.attendees.map(a => a.id))) }).catch(() => { if (!ac.signal.aborted) setAttendeeIds(null) })
+    } else { setAttendeeIds(null) }
+    return () => attendeeAbortRef.current?.abort()
+  }, [eventId, token])
+
+  const filteredMembers = attendeeIds ? members.filter(m => attendeeIds.has(m.id)) : members
+
+  useEffect(() => {
+    const dirty = items.some(i => i.amount !== '') || memberId !== null || eventId !== null || notes !== ''
+    onDirtyChange?.(dirty)
+  }, [items, memberId, eventId, notes, onDirtyChange])
+
+  function updateItem(id: number, patch: Partial<LineItem>) {
+    setItems(prev => prev.map(i => i.id === id ? { ...i, ...patch } : i))
+  }
+
+  function removeItem(id: number) {
+    setItems(prev => prev.length > 1 ? prev.filter(i => i.id !== id) : prev)
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    setFieldErrors({})
+    const valid = items.filter(i => Number(i.amount) > 0)
+    if (valid.length === 0) { setFieldErrors({ _form: 'Add at least one amount.' }); return }
+    const negative = valid.find(i => Number(i.amount) < 0)
+    if (negative) { setFieldErrors({ _form: 'Amounts must be positive.' }); return }
+    try {
+      const payloads: GivingRecordPayload[] = valid.map(i => ({
+        member_id: memberId,
+        event_id: eventId,
+        type: i.type,
+        amount: Number(i.amount),
+        given_at: givenAt,
+        notes: notes || null,
+      }))
+      await onSave(payloads)
+    } catch (err) {
+      setFieldErrors(parseValidationErrors(err))
+    }
+  }
+
+  const totalPreview = items.reduce((s, i) => s + (Number(i.amount) || 0), 0)
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      {fieldErrors._form && (
+        <div role="alert" className="rounded-lg bg-error-light px-3 py-2 text-sm text-error-text">{fieldErrors._form}</div>
+      )}
+
+      {/* Line items */}
+      <div>
+        <p className="mb-2 text-sm font-medium text-ink">Giving entries <span className="text-xs font-normal text-muted">— each row saves as a separate record</span></p>
+        <div className="space-y-2">
+          {items.map((item, idx) => (
+            <div key={item.id} className="flex items-center gap-2 rounded-xl border border-surface-border bg-surface px-3 py-2.5">
+              <span className="text-xs font-medium text-muted w-4 shrink-0 text-center">{idx + 1}</span>
+              <select
+                value={item.type}
+                onChange={(e) => updateItem(item.id, { type: e.target.value as GivingType })}
+                aria-label={`Type for entry ${idx + 1}`}
+                className="rounded-lg border border-input-border bg-bg px-2 py-1.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring"
+              >
+                {GIVING_TYPES.map(t => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}
+              </select>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                placeholder="0.00"
+                value={item.amount}
+                onChange={(e) => updateItem(item.id, { amount: e.target.value })}
+                aria-label={`Amount for entry ${idx + 1}`}
+                className="min-w-0 flex-1 rounded-lg border border-input-border bg-bg px-3 py-1.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring"
+              />
+              <button
+                type="button"
+                onClick={() => removeItem(item.id)}
+                disabled={items.length === 1}
+                aria-label={`Remove entry ${idx + 1}`}
+                className="rounded p-1 text-muted hover:text-error-text disabled:opacity-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
+              >
+                <X size={15} strokeWidth={1.5} />
+              </button>
+            </div>
+          ))}
+        </div>
+        <div className="mt-2 flex items-center justify-between">
+          <button
+            type="button"
+            onClick={() => setItems(prev => [...prev, newItem('offering')])}
+            className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded"
+          >
+            <Plus size={13} strokeWidth={2} />Add another entry
+          </button>
+          {totalPreview > 0 && (
+            <span className="text-xs font-medium text-muted">Total: <span className="text-ink font-semibold">${fmtAmt(totalPreview)}</span></span>
+          )}
+        </div>
+      </div>
+
+      <div className="border-t border-surface-divider pt-4">
+        <GivingContextFields
+          memberId={memberId} setMemberId={setMemberId}
+          eventId={eventId} setEventId={setEventId}
+          givenAt={givenAt} setGivenAt={setGivenAt}
+          notes={notes} setNotes={setNotes}
+          attendeeIds={attendeeIds}
+          filteredMembers={filteredMembers}
+          events={events}
+          fieldErrors={fieldErrors}
+        />
+      </div>
+
       <div className="flex justify-end gap-2">
-        <button type="button" onClick={onCancel} disabled={saving} className="rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60">{record ? 'Cancel' : 'Done'}</button>
-        <button type="submit" disabled={saving} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60">{saving ? 'Saving…' : record ? 'Update' : 'Save & Next'}</button>
+        <button type="button" onClick={onCancel} disabled={saving} className="rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60">Done</button>
+        <button type="submit" disabled={saving} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60">{saving ? 'Saving…' : 'Save & Next'}</button>
+      </div>
+    </form>
+  )
+}
+
+// ── Edit mode: single-record form, pre-filled from existing record ────────────
+function GivingEditForm({ record, members, events, token, onSave, onCancel, saving, onDirtyChange }: {
+  record: GivingRecord
+  members: Member[]
+  events: ApiEvent[]
+  token: string
+  onSave: (payloads: GivingRecordPayload[]) => Promise<void>
+  onCancel: () => void
+  saving: boolean
+  onDirtyChange?: (dirty: boolean) => void
+}) {
+  const [type, setType] = useState<GivingType>(record.type as GivingType)
+  const [amount, setAmount] = useState(String(record.amount))
+  const [memberId, setMemberId] = useState<number | null>(record.member_id ?? null)
+  const [eventId, setEventId] = useState<number | null>(record.event_id ?? null)
+  const [givenAt, setGivenAt] = useState(record.given_at)
+  const [notes, setNotes] = useState(record.notes ?? '')
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const [attendeeIds, setAttendeeIds] = useState<Set<number> | null>(null)
+  const attendeeAbortRef = useRef<AbortController | null>(null)
+  const initialRef = useRef(JSON.stringify({ type, amount, memberId, eventId, givenAt, notes }))
+
+  useEffect(() => {
+    if (eventId) {
+      const ev = events.find(e => e.id === eventId)
+      if (ev) setGivenAt(ev.date)
+    }
+  }, [eventId, events])
+
+  useEffect(() => {
+    attendeeAbortRef.current?.abort()
+    if (eventId) {
+      const ac = new AbortController()
+      attendeeAbortRef.current = ac
+      fetchEvent(token, eventId).then(d => { if (!ac.signal.aborted) setAttendeeIds(new Set(d.attendees.map(a => a.id))) }).catch(() => { if (!ac.signal.aborted) setAttendeeIds(null) })
+    } else { setAttendeeIds(null) }
+    return () => attendeeAbortRef.current?.abort()
+  }, [eventId, token])
+
+  const filteredMembers = attendeeIds ? members.filter(m => attendeeIds.has(m.id)) : members
+
+  useEffect(() => {
+    onDirtyChange?.(JSON.stringify({ type, amount, memberId, eventId, givenAt, notes }) !== initialRef.current)
+  }, [type, amount, memberId, eventId, givenAt, notes, onDirtyChange])
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    setFieldErrors({})
+    const amt = Number(amount)
+    if (!amt || amt <= 0) { setFieldErrors({ _form: 'Enter a valid amount.' }); return }
+    try {
+      await onSave([{ member_id: memberId, event_id: eventId, type, amount: amt, given_at: givenAt, notes: notes || null }])
+    } catch (err) {
+      setFieldErrors(parseValidationErrors(err))
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      {fieldErrors._form && (
+        <div role="alert" className="rounded-lg bg-error-light px-3 py-2 text-sm text-error-text">{fieldErrors._form}</div>
+      )}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="giving-edit-type" className="mb-1 block text-sm font-medium text-ink">Type</label>
+          <select id="giving-edit-type" value={type} onChange={(e) => setType(e.target.value as GivingType)} className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring">
+            {GIVING_TYPES.map(t => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="giving-edit-amount" className="mb-1 block text-sm font-medium text-ink">Amount</label>
+          <input id="giving-edit-amount" type="number" step="0.01" min="0" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} required className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
+        </div>
+      </div>
+      <GivingContextFields
+        memberId={memberId} setMemberId={setMemberId}
+        eventId={eventId} setEventId={setEventId}
+        givenAt={givenAt} setGivenAt={setGivenAt}
+        notes={notes} setNotes={setNotes}
+        attendeeIds={attendeeIds}
+        filteredMembers={filteredMembers}
+        events={events}
+        fieldErrors={fieldErrors}
+      />
+      <div className="flex justify-end gap-2">
+        <button type="button" onClick={onCancel} disabled={saving} className="rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60">Cancel</button>
+        <button type="submit" disabled={saving} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60">{saving ? 'Saving…' : 'Update Record'}</button>
       </div>
     </form>
   )
@@ -437,7 +598,11 @@ export function GivingPage() {
 
       {showForm && (
         <FormModal title={editing ? 'Edit Record' : 'New Giving Record'} onClose={() => { setShowForm(false); setEditing(null); setFormDirty(false); setSessionDate(null) }} dirty={formDirty}>
-          <GivingForm key={formKey} record={editing} members={members} events={events} token={token} onSave={handleSave} onCancel={() => { setShowForm(false); setEditing(null); setFormDirty(false); setSessionDate(null) }} saving={saving} onDirtyChange={setFormDirty} initialDate={sessionDate} />
+          {editing ? (
+            <GivingEditForm key={editing.id} record={editing} members={members} events={events} token={token} onSave={handleSave} onCancel={() => { setShowForm(false); setEditing(null); setFormDirty(false) }} saving={saving} onDirtyChange={setFormDirty} />
+          ) : (
+            <GivingAddForm key={formKey} members={members} events={events} token={token} onSave={handleSave} onCancel={() => { setShowForm(false); setFormDirty(false); setSessionDate(null) }} saving={saving} onDirtyChange={setFormDirty} initialDate={sessionDate} />
+          )}
         </FormModal>
       )}
 
