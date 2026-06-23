@@ -67,7 +67,7 @@ function MemberForm({ member, groups, members, onSave, onCancel, saving, onDirty
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="member-name" className="mb-1 block text-sm font-medium text-ink">Name</label>
-          <input id="member-name" type="text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={`w-full rounded-lg border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring ${fieldErrors.name ? 'border-error' : 'border-input-border'}`} required aria-describedby={fieldErrors.name ? 'member-name-error' : undefined} />
+          <input id="member-name" type="text" data-tour-id="member-name-input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={`w-full rounded-lg border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring ${fieldErrors.name ? 'border-error' : 'border-input-border'}`} required aria-describedby={fieldErrors.name ? 'member-name-error' : undefined} />
           <FieldError message={fieldErrors.name} id="member-name-error" />
         </div>
         <div>
@@ -84,7 +84,7 @@ function MemberForm({ member, groups, members, onSave, onCancel, saving, onDirty
         </div>
         <div>
           <label htmlFor="member-status" className="mb-1 block text-sm font-medium text-ink">Status</label>
-          <select id="member-status" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as MemberPayload['status'] })} className={`w-full rounded-lg border bg-bg px-3 py-2.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring ${fieldErrors.status ? 'border-error' : 'border-input-border'}`}>
+          <select id="member-status" data-tour-id="member-status-select" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as MemberPayload['status'] })} className={`w-full rounded-lg border bg-bg px-3 py-2.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring ${fieldErrors.status ? 'border-error' : 'border-input-border'}`}>
             {Object.entries(STATUSES).map(([key, { label }]) => <option key={key} value={key}>{label}</option>)}
           </select>
           <FieldError message={fieldErrors.status} />
@@ -316,7 +316,7 @@ export function MembersPage() {
       )}
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold text-ink">Members</h1>
-        <button onClick={() => { setEditing(null); setShowForm(true) }} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Plus size={18} strokeWidth={1.5} />Add Member</button>
+        <button onClick={() => { setEditing(null); setShowForm(true) }} data-tour-id="add-member-btn" className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Plus size={18} strokeWidth={1.5} />Add Member</button>
       </div>
 
       {error && <ErrorBanner message={error} onDismiss={() => setError('')} />}

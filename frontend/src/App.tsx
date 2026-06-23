@@ -20,8 +20,49 @@ import { GroupsPage } from './pages/GroupsPage'
 import { GivingPage } from './pages/GivingPage'
 import { EventsPage } from './pages/EventsPage'
 import { SettingsPage } from './pages/SettingsPage'
-import { LayoutDashboard, Users, LayoutGrid, HandCoins, CalendarDays, Settings, LogOut, LogIn } from 'lucide-react'
+import { LayoutDashboard, Users, LayoutGrid, HandCoins, CalendarDays, Settings, LogOut, LogIn, HelpCircle } from 'lucide-react'
 import { useTheme, useAccent, ThemeToggle, CurrencyProvider } from './lib/ui'
+import { TourProvider, useTour, TOURS } from './lib/tour'
+
+function HelpMenu() {
+  const { startTour } = useTour()
+  const [open, setOpen] = useState(false)
+
+  return (
+    <div className="relative">
+      <button
+        onClick={() => setOpen(!open)}
+        className="rounded-lg p-2 text-muted hover:text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
+        title="Help & Guides"
+        aria-label="Help & Guides"
+      >
+        <HelpCircle size={16} strokeWidth={1.5} />
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <div className="absolute right-0 mt-2 w-56 rounded-xl border border-surface-border bg-bg p-3 shadow-xl z-50 animate-tourFadeIn">
+            <h4 className="text-xs font-bold text-ink px-2 pb-2 border-b border-surface-divider">Interactive Guides</h4>
+            <div className="mt-1 space-y-1">
+              {TOURS.map(t => (
+                <button
+                  key={t.id}
+                  onClick={() => {
+                    setOpen(false)
+                    startTour(t.id)
+                  }}
+                  className="w-full text-left rounded-lg px-2 py-1.5 text-xs text-muted hover:text-ink hover:bg-surface-hover transition font-medium"
+                >
+                  {t.title}
+                </button>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
 
 function LoginPage({ onLogin }: { onLogin: (token: string, user: User) => void }) {
   const [email, setEmail] = useState('')
@@ -85,11 +126,11 @@ function Shell({ user, token, settings, setSettings, onLogout }: { user: User; t
   useEffect(() => { refreshMembers(); refreshEvents() }, [refreshMembers, refreshEvents])
 
   const navItems = [
-    { path: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard size={20} strokeWidth={1.5} /> },
-    { path: '/members', label: 'Members', icon: <Users size={20} strokeWidth={1.5} /> },
-    { path: '/groups', label: 'Groups', icon: <LayoutGrid size={20} strokeWidth={1.5} /> },
-    { path: '/giving', label: 'Giving', icon: <HandCoins size={20} strokeWidth={1.5} /> },
-    { path: '/events', label: 'Events', icon: <CalendarDays size={20} strokeWidth={1.5} /> },
+    { path: '/dashboard', label: 'Dashboard', tourId: 'nav-dashboard', icon: <LayoutDashboard size={20} strokeWidth={1.5} /> },
+    { path: '/members', label: 'Members', tourId: 'nav-members', icon: <Users size={20} strokeWidth={1.5} /> },
+    { path: '/groups', label: 'Groups', tourId: 'nav-groups', icon: <LayoutGrid size={20} strokeWidth={1.5} /> },
+    { path: '/giving', label: 'Giving', tourId: 'nav-giving', icon: <HandCoins size={20} strokeWidth={1.5} /> },
+    { path: '/events', label: 'Events', tourId: 'nav-events', icon: <CalendarDays size={20} strokeWidth={1.5} /> },
   ]
 
   const { theme, cycleTheme } = useTheme()
@@ -109,6 +150,7 @@ function Shell({ user, token, settings, setSettings, onLogout }: { user: User; t
                 <NavLink
                   key={item.path}
                   to={item.path}
+                  data-tour-id={item.tourId}
                   className={({ isActive }) =>
                     `inline-flex items-center gap-1.5 rounded-lg px-3 py-2.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${isActive ? 'bg-primary-light text-primary-text' : 'text-muted hover:bg-surface-hover'}`
                   }
@@ -121,6 +163,7 @@ function Shell({ user, token, settings, setSettings, onLogout }: { user: User; t
           </div>
           <div className="flex items-center gap-3">
             <ThemeToggle theme={theme} cycleTheme={cycleTheme} />
+            <HelpMenu />
             {/* User info group */}
             <div className="flex items-center gap-1 rounded-xl border border-surface-border bg-surface px-1 py-1">
               <span className="pl-2 pr-1 text-sm font-medium text-ink">{user.name}</span>
@@ -238,19 +281,21 @@ export default function App() {
 
   return (
     <CurrencyProvider token={token}>
-      <BrowserRouter>
-        <Routes>
-          <Route element={<Shell user={user} token={token} settings={settings} setSettings={setSettings} onLogout={handleLogout} />}>
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/members" element={<MembersPage />} />
-            <Route path="/groups" element={<GroupsPage />} />
-            <Route path="/giving" element={<GivingPage />} />
-            <Route path="/events" element={<EventsPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+      <TourProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route element={<Shell user={user} token={token} settings={settings} setSettings={setSettings} onLogout={handleLogout} />}>
+              <Route path="/" element={<Navigate to="/dashboard" replace />} />
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/members" element={<MembersPage />} />
+              <Route path="/groups" element={<GroupsPage />} />
+              <Route path="/giving" element={<GivingPage />} />
+              <Route path="/events" element={<EventsPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </TourProvider>
     </CurrencyProvider>
   )
 }
