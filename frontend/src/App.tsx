@@ -6,6 +6,7 @@ import {
   fetchMembers,
   fetchEvents,
   fetchSettings,
+  canViewGiving,
   login,
   logout,
   type User,
@@ -129,7 +130,7 @@ function Shell({ user, token, settings, setSettings, onLogout }: { user: User; t
     { path: '/dashboard', label: 'Dashboard', tourId: 'nav-dashboard', icon: <LayoutDashboard size={20} strokeWidth={1.5} /> },
     { path: '/members', label: 'Members', tourId: 'nav-members', icon: <Users size={20} strokeWidth={1.5} /> },
     { path: '/groups', label: 'Groups', tourId: 'nav-groups', icon: <LayoutGrid size={20} strokeWidth={1.5} /> },
-    { path: '/giving', label: 'Giving', tourId: 'nav-giving', icon: <HandCoins size={20} strokeWidth={1.5} /> },
+    ...(canViewGiving(user) ? [{ path: '/giving', label: 'Giving', tourId: 'nav-giving', icon: <HandCoins size={20} strokeWidth={1.5} /> }] : []),
     { path: '/events', label: 'Events', tourId: 'nav-events', icon: <CalendarDays size={20} strokeWidth={1.5} /> },
   ]
 
@@ -167,6 +168,7 @@ function Shell({ user, token, settings, setSettings, onLogout }: { user: User; t
             {/* User info group */}
             <div className="flex items-center gap-1 rounded-xl border border-surface-border bg-surface px-1 py-1">
               <span className="pl-2 pr-1 text-sm font-medium text-ink">{user.name}</span>
+              <span className="hidden rounded-md bg-bg px-2 py-1 text-xs font-medium text-muted lg:inline">{user.role.replace('_', ' ')}</span>
               <NavLink
                 to="/settings"
                 title="Settings"
@@ -201,7 +203,7 @@ function Shell({ user, token, settings, setSettings, onLogout }: { user: User; t
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-6">
-        <Outlet context={{ token, members, events, refreshMembers, refreshEvents, settings, setSettings }} />
+        <Outlet context={{ token, user, members, events, refreshMembers, refreshEvents, settings, setSettings }} />
       </main>
 
       {/* Mobile bottom tab bar */}
@@ -289,7 +291,7 @@ export default function App() {
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/members" element={<MembersPage />} />
               <Route path="/groups" element={<GroupsPage />} />
-              <Route path="/giving" element={<GivingPage />} />
+              <Route path="/giving" element={canViewGiving(user) ? <GivingPage /> : <Navigate to="/dashboard" replace />} />
               <Route path="/events" element={<EventsPage />} />
               <Route path="/settings" element={<SettingsPage />} />
             </Route>

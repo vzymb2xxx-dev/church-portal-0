@@ -10,7 +10,11 @@ class EventController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $query = Event::withCount('attendees')->withSum('givingRecords as total_giving', 'amount')->latest('date');
+        $query = Event::withCount('attendees')->latest('date');
+
+        if ($request->user()?->hasAnyRole(['super_admin', 'head_pastor', 'finance_staff'])) {
+            $query->withSum('givingRecords as total_giving', 'amount');
+        }
 
         if ($request->has('search') && $request->input('search') !== '') {
             $query->where('name', 'like', '%' . $request->input('search') . '%');
@@ -35,8 +39,8 @@ class EventController extends Controller
             'type' => $event->type,
             'notes' => $event->notes,
             'attendees_count' => $event->attendees_count,
-            'total_giving' => (float) $event->total_giving,
-            'givers_count' => $event->givingRecords()->whereNotNull('member_id')->count(),
+            'total_giving' => $request->user()?->hasAnyRole(['super_admin', 'head_pastor', 'finance_staff']) ? (float) $event->total_giving : null,
+            'givers_count' => $request->user()?->hasAnyRole(['super_admin', 'head_pastor', 'finance_staff']) ? $event->givingRecords()->whereNotNull('member_id')->count() : null,
             'created_at' => $event->created_at,
         ]));
     }
@@ -46,7 +50,7 @@ class EventController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'date' => ['required', 'date'],
-            'type' => ['sometimes', 'string', 'in:worship,cell_group,retreat,prayer,seminar,other'],
+            'type' => ['sometimes', 'string', 'in:worship,cell_group,encounter,outreach,retreat,prayer,seminar,other'],
             'notes' => ['nullable', 'string'],
         ]);
 
@@ -59,7 +63,11 @@ class EventController extends Controller
 
     public function show(Event $event): JsonResponse
     {
-        $event->load(['attendees', 'givingRecords.member']);
+        $event->load(['attendees']);
+
+        if (request()->user()?->hasAnyRole(['super_admin', 'head_pastor', 'finance_staff'])) {
+            $event->load(['givingRecords.member']);
+        }
 
         return response()->json([
             'id' => $event->id,
@@ -68,7 +76,7 @@ class EventController extends Controller
             'type' => $event->type,
             'notes' => $event->notes,
             'attendees' => $event->attendees->map(fn($m) => ['id' => $m->id, 'name' => $m->name]),
-            'giving_records' => $event->givingRecords->map(fn($r) => [
+            'giving_records' => request()->user()?->hasAnyRole(['super_admin', 'head_pastor', 'finance_staff']) ? $event->givingRecords->map(fn($r) => [
                 'id' => $r->id,
                 'member_id' => $r->member_id,
                 'type' => $r->type,
@@ -76,10 +84,10 @@ class EventController extends Controller
                 'given_at' => $r->given_at->toDateString(),
                 'notes' => $r->notes,
                 'member' => $r->member ? ['id' => $r->member->id, 'name' => $r->member->name] : null,
-            ]),
+            ]) : [],
             'attendees_count' => $event->attendees->count(),
-            'givers_count' => $event->givingRecords->whereNotNull('member_id')->count(),
-            'total_giving' => $event->givingRecords->sum(fn($r) => (float) $r->amount),
+            'givers_count' => request()->user()?->hasAnyRole(['super_admin', 'head_pastor', 'finance_staff']) ? $event->givingRecords->whereNotNull('member_id')->count() : null,
+            'total_giving' => request()->user()?->hasAnyRole(['super_admin', 'head_pastor', 'finance_staff']) ? $event->givingRecords->sum(fn($r) => (float) $r->amount) : null,
         ]);
     }
 
@@ -88,7 +96,7 @@ class EventController extends Controller
         $validated = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:255'],
             'date' => ['sometimes', 'required', 'date'],
-            'type' => ['sometimes', 'string', 'in:worship,cell_group,retreat,prayer,seminar,other'],
+            'type' => ['sometimes', 'string', 'in:worship,cell_group,encounter,outreach,retreat,prayer,seminar,other'],
             'notes' => ['nullable', 'string'],
         ]);
 

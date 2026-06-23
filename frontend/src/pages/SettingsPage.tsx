@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
-import { resetChurch, type AppSettings } from '../lib/api'
+import { canManageSetup, resetChurch, type AppSettings, type User } from '../lib/api'
 import { useTheme, useAccent, ThemeModeSelector, AccentPicker, CurrencySelector, ConfirmDialog } from '../lib/ui'
-import { Loader2, Trash2 } from 'lucide-react'
+import { DatabaseBackup, Loader2, ShieldCheck, Trash2 } from 'lucide-react'
 
 export function SettingsPage() {
   const { theme, setTheme } = useTheme()
   const { accent, setAccent, accents } = useAccent()
-  const { token, setSettings } = useOutletContext<{
+  const { token, user, settings, setSettings } = useOutletContext<{
     token: string
+    user: User
     settings: AppSettings
     setSettings: (s: AppSettings) => void
   }>()
@@ -65,20 +66,39 @@ export function SettingsPage() {
       </section>
 
       <section className="border-t border-surface-divider pt-8">
-        <h2 className="mb-2 text-sm font-semibold text-error-text">Danger Zone</h2>
-        <p className="mb-4 text-xs text-muted max-w-xl">
-          Want to start fresh or configure a new church? This will delete all members, groups, events, giving records, and growth logs. The current admin user account will be preserved, and the system will enter Setup Mode.
-        </p>
-        <button
-          type="button"
-          onClick={() => setShowConfirm(true)}
-          disabled={resetting}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-error-light bg-error-light px-4 py-2 text-sm font-medium text-error-text hover:bg-error-hover hover:text-bg transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error disabled:opacity-60"
-        >
-          <Trash2 size={16} />
-          Reset & Create New Church
-        </button>
+        <h2 className="mb-3 text-sm font-semibold text-ink">Trust & Backup</h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-xl border border-surface-border bg-bg p-4">
+            <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-ink"><ShieldCheck size={16} strokeWidth={1.5} />Data privacy</div>
+            <p className="text-xs leading-5 text-muted">Giving records are visible only to Super Admin, Head Pastor, and Finance Staff. Leaders can work with ministry records without seeing financial details.</p>
+          </div>
+          <div className="rounded-xl border border-surface-border bg-bg p-4">
+            <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-ink"><DatabaseBackup size={16} strokeWidth={1.5} />Backup habit</div>
+            <p className="text-xs leading-5 text-muted">Before weekly use, back up the database from the local church server. CSV exports can be added next for spreadsheet handoff.</p>
+          </div>
+        </div>
+        {settings.demo_data_loaded === 'true' && (
+          <p className="mt-3 rounded-lg bg-warning-light px-3 py-2 text-xs font-medium text-warning-text">Demo data is loaded. Reset before entering real church records.</p>
+        )}
       </section>
+
+      {canManageSetup(user) && (
+        <section className="border-t border-surface-divider pt-8">
+          <h2 className="mb-2 text-sm font-semibold text-error-text">Danger Zone</h2>
+          <p className="mb-4 text-xs text-muted max-w-xl">
+            Want to start fresh or configure a new church? This will delete all households, members, groups, events, giving records, and growth logs. User accounts are preserved, and the system will enter Setup Mode.
+          </p>
+          <button
+            type="button"
+            onClick={() => setShowConfirm(true)}
+            disabled={resetting}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-error-light bg-error-light px-4 py-2 text-sm font-medium text-error-text hover:bg-error-hover hover:text-bg transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error disabled:opacity-60"
+          >
+            <Trash2 size={16} />
+            Reset & Create New Church
+          </button>
+      </section>
+      )}
 
       {showConfirm && (
         <ConfirmDialog

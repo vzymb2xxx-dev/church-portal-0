@@ -168,6 +168,23 @@ function GroupDetailModal({ group, onClose, onEdit }: { group: Group; onClose: (
         </div>
 
         <div className="space-y-4">
+          {group.health && (
+            <div className="grid gap-2 sm:grid-cols-3">
+              <div className="rounded-lg border border-surface-border bg-surface p-3">
+                <p className="text-xs text-muted">Members</p>
+                <p className="text-lg font-semibold text-ink">{group.health.member_count}</p>
+              </div>
+              <div className="rounded-lg border border-surface-border bg-surface p-3">
+                <p className="text-xs text-muted">Cell attendance</p>
+                <p className="text-lg font-semibold text-ink">{group.health.recent_cell_attendance_count}</p>
+              </div>
+              <div className="rounded-lg border border-surface-border bg-surface p-3">
+                <p className="text-xs text-muted">Growing or serving</p>
+                <p className="text-lg font-semibold text-ink">{(group.health.growth_stage_mix.growing ?? 0) + (group.health.growth_stage_mix.serving ?? 0) + (group.health.growth_stage_mix.leader_ready ?? 0)}</p>
+              </div>
+            </div>
+          )}
+
           {group.description && (
             <div className="text-sm">
               <p className="text-xs text-muted mb-1 font-medium">Description</p>

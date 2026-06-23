@@ -13,6 +13,7 @@ class SettingsController extends Controller
         'default_currency',
         'church_name',
         'setup_completed',
+        'demo_data_loaded',
     ];
 
     /**
@@ -39,6 +40,7 @@ class SettingsController extends Controller
             'default_currency' => ['sometimes', 'required', 'string', 'in:USD,EUR,GBP,SGD,PHP'],
             'church_name'      => ['sometimes', 'nullable', 'string', 'max:255'],
             'setup_completed'  => ['sometimes', 'required', 'string', 'in:true,false'],
+            'demo_data_loaded' => ['sometimes', 'required', 'string', 'in:true,false'],
         ]);
 
         foreach ($validated as $key => $value) {
@@ -69,6 +71,7 @@ class SettingsController extends Controller
         \Illuminate\Support\Facades\DB::table('events')->truncate();
         \Illuminate\Support\Facades\DB::table('growth_logs')->truncate();
         \Illuminate\Support\Facades\DB::table('members')->truncate();
+        \Illuminate\Support\Facades\DB::table('households')->truncate();
         \Illuminate\Support\Facades\DB::table('groups')->truncate();
 
         if ($dbDriver === 'sqlite') {
@@ -79,6 +82,7 @@ class SettingsController extends Controller
 
         Setting::set('church_name', null);
         Setting::set('setup_completed', 'false');
+        Setting::set('demo_data_loaded', 'false');
         Setting::set('default_currency', 'USD');
 
         return response()->json([
@@ -86,6 +90,7 @@ class SettingsController extends Controller
             'settings' => [
                 'church_name' => null,
                 'setup_completed' => 'false',
+                'demo_data_loaded' => 'false',
                 'default_currency' => 'USD',
             ]
         ]);
@@ -101,6 +106,7 @@ class SettingsController extends Controller
         \Illuminate\Support\Facades\Artisan::call('db:seed', ['--class' => 'DatabaseSeeder']);
 
         Setting::set('setup_completed', 'true');
+        Setting::set('demo_data_loaded', 'true');
         Setting::set('church_name', 'Grace Fellowship');
 
         return $this->index();

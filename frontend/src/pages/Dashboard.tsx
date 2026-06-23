@@ -248,12 +248,12 @@ export function Dashboard() {
     const attendanceGivingData = recentEvents.map(e => ({
       label: e.name.length > 12 ? e.name.slice(0, 12) + '…' : e.name,
       attendance: e.attendees_count,
-      giving: e.givers_count,
+      giving: e.givers_count ?? 0,
     }))
 
     const totalAttendance = events.reduce((s, e) => s + e.attendees_count, 0)
     const avgAttendance = events.length ? Math.round(totalAttendance / events.length) : 0
-    const totalGivingFromEvents = events.reduce((s, e) => s + e.total_giving, 0)
+    const totalGivingFromEvents = events.reduce((s, e) => s + (e.total_giving ?? 0), 0)
 
     return { attendanceGivingData, avgAttendance, totalGivingFromEvents }
   }, [events])

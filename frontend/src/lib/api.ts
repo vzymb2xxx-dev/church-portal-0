@@ -1,9 +1,21 @@
 const API_BASE = import.meta.env.VITE_API_URL ?? ''
 
+export type Role = 'super_admin' | 'head_pastor' | 'finance_staff' | 'leader' | 'member'
+
+export function canViewGiving(user?: Pick<User, 'role'> | null): boolean {
+  return !!user && ['super_admin', 'head_pastor', 'finance_staff'].includes(user.role)
+}
+
+export function canManageSetup(user?: Pick<User, 'role'> | null): boolean {
+  return user?.role === 'super_admin'
+}
+
 export interface User {
   id: number
   name: string
   email: string
+  role: Role
+  is_active: boolean
 }
 
 export interface LoginResponse {
@@ -30,13 +42,25 @@ export interface Member {
   status: 'visitor' | 'attendee' | 'member'
   group_id: number | null
   leader_id: number | null
+  household_id: number | null
   growth_stage: 'new' | 'connected' | 'growing' | 'serving' | 'leader_ready'
   notes: string | null
   group: Group | null
+  household: Household | null
   leader: Pick<Member, 'id' | 'name'> | null
   disciples: Pick<Member, 'id' | 'name'>[]
   growth_logs: GrowthLog[]
   latest_growth_log: GrowthLog | null
+  attendance_summary?: {
+    recent_count: number
+    last_attended_at: string | null
+  }
+  recent_events?: Pick<Event, 'id' | 'name' | 'date' | 'type'>[]
+  giving_summary?: {
+    records_count: number
+    latest_given_at: string | null
+    total_amount: number
+  }
   created_at: string
   updated_at: string
 }
@@ -48,9 +72,30 @@ export interface MemberPayload {
   status: 'visitor' | 'attendee' | 'member'
   group_id?: number | null
   leader_id?: number | null
+  household_id?: number | null
   growth_stage: 'new' | 'connected' | 'growing' | 'serving' | 'leader_ready'
   growth_stage_note?: string | null
   notes?: string | null
+}
+
+export interface Household {
+  id: number
+  name: string
+  address: string | null
+  phone: string | null
+  notes: string | null
+  members?: Member[]
+  members_count?: number
+  created_at: string
+  updated_at: string
+}
+
+export interface HouseholdPayload {
+  name: string
+  address?: string | null
+  phone?: string | null
+  notes?: string | null
+  member_ids?: number[]
 }
 
 export interface Group {
@@ -60,6 +105,12 @@ export interface Group {
   description: string | null
   coordinator: Member | null
   members: Member[]
+  health?: {
+    member_count: number
+    leader_name: string | null
+    recent_cell_attendance_count: number
+    growth_stage_mix: Record<Member['growth_stage'], number>
+  }
   created_at: string
   updated_at: string
 }
@@ -101,18 +152,18 @@ export interface Event {
   id: number
   name: string
   date: string
-  type: 'worship' | 'cell_group' | 'retreat' | 'prayer' | 'seminar' | 'other'
+  type: 'worship' | 'cell_group' | 'encounter' | 'outreach' | 'retreat' | 'prayer' | 'seminar' | 'other'
   notes: string | null
   attendees_count: number
-  total_giving: number
-  givers_count: number
+  total_giving: number | null
+  givers_count: number | null
   created_at: string
 }
 
 export interface EventPayload {
   name: string
   date: string
-  type?: 'worship' | 'cell_group' | 'retreat' | 'prayer' | 'seminar' | 'other'
+  type?: Event['type']
   notes?: string | null
 }
 
@@ -124,10 +175,20 @@ export interface EventDetail extends Event {
 export interface DashboardStats {
   total_members: number
   total_groups: number
+  total_events: number
+  giving_total?: number
   by_status: Record<string, number>
   by_growth_stage: Record<string, number>
   recent_members: Member[]
   monthly_transitions: Record<string, number>
+}
+
+export interface AbsentMembersReport {
+  events_checked: Pick<Event, 'id' | 'name' | 'date' | 'type'>[]
+  members: Array<Pick<Member, 'id' | 'name' | 'status' | 'growth_stage'> & {
+    group: Pick<Group, 'id' | 'name'> | null
+    leader: Pick<Member, 'id' | 'name'> | null
+  }>
 }
 
 function headers(token?: string): Record<string, string> {
@@ -205,6 +266,35 @@ export async function updateMember(token: string, id: number, payload: Partial<M
 
 export async function deleteMember(token: string, id: number): Promise<void> {
   await request<{ message: string }>(`/api/members/${id}`, {
+    method: 'DELETE',
+    headers: headers(token),
+  })
+}
+
+// Households
+export async function fetchHouseholds(token: string, params?: Record<string, string>): Promise<Household[]> {
+  const qs = params ? '?' + new URLSearchParams(params).toString() : ''
+  return request<Household[]>(`/api/households${qs}`, { headers: headers(token) })
+}
+
+export async function createHousehold(token: string, payload: HouseholdPayload): Promise<Household> {
+  return request<Household>('/api/households', {
+    method: 'POST',
+    headers: headers(token),
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function updateHousehold(token: string, id: number, payload: Partial<HouseholdPayload>): Promise<Household> {
+  return request<Household>(`/api/households/${id}`, {
+    method: 'PUT',
+    headers: headers(token),
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function deleteHousehold(token: string, id: number): Promise<void> {
+  await request<{ message: string }>(`/api/households/${id}`, {
     method: 'DELETE',
     headers: headers(token),
   })
@@ -309,6 +399,11 @@ export async function syncAttendance(token: string, eventId: number, memberId: n
   })
 }
 
+export async function fetchAbsentMembers(token: string, params?: Record<string, string>): Promise<AbsentMembersReport> {
+  const qs = params ? '?' + new URLSearchParams(params).toString() : ''
+  return request<AbsentMembersReport>(`/api/attendance/absent-members${qs}`, { headers: headers(token) })
+}
+
 export const TOKEN_KEY = 'church_portal_token'
 
 export const STATUSES: Record<Member['status'], { label: string; bg: string; text: string }> = {
@@ -329,6 +424,7 @@ export interface AppSettings {
   default_currency: string | null
   church_name?: string | null
   setup_completed?: string | null
+  demo_data_loaded?: string | null
 }
 
 export async function fetchSettings(token: string): Promise<AppSettings> {

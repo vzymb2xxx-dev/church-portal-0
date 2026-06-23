@@ -33,6 +33,12 @@ return new class extends Migration
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
+            [
+                'key'        => 'demo_data_loaded',
+                'value'      => 'false',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
         ]);
     }
 

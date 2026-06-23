@@ -7,6 +7,8 @@ import {
   updateEvent,
   deleteEvent,
   syncAttendance,
+  fetchAbsentMembers,
+  type AbsentMembersReport,
   type Event,
   type EventDetail,
   type EventPayload,
@@ -15,12 +17,14 @@ import {
 import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, FormModal, SortHeader, fmtDate, Table, TableHead, useCurrency } from '../lib/ui'
 import { Plus, Pencil, Trash2, Search, CalendarDays, X, HandCoins, Users, Check } from 'lucide-react'
 
-const EVENT_TYPES = ['worship', 'cell_group', 'retreat', 'prayer', 'seminar', 'other'] as const
+const EVENT_TYPES = ['worship', 'cell_group', 'encounter', 'outreach', 'retreat', 'prayer', 'seminar', 'other'] as const
 type EventType = typeof EVENT_TYPES[number]
 
 const TYPE_LABELS: Record<EventType, string> = {
   worship: 'Worship',
   cell_group: 'Cell Group',
+  encounter: 'Encounter',
+  outreach: 'Outreach',
   retreat: 'Retreat',
   prayer: 'Prayer',
   seminar: 'Seminar',
@@ -30,14 +34,15 @@ const TYPE_LABELS: Record<EventType, string> = {
 const TYPE_COLORS: Record<EventType, { bg: string; text: string }> = {
   worship:    { bg: 'bg-event-worship',    text: 'text-event-worship-text' },
   cell_group: { bg: 'bg-event-cell-group', text: 'text-event-cell-group-text' },
+  encounter:  { bg: 'bg-growth-3',         text: 'text-growth-3-text' },
+  outreach:   { bg: 'bg-accent-light',      text: 'text-accent-text' },
   retreat:    { bg: 'bg-event-retreat',    text: 'text-event-retreat-text' },
   prayer:     { bg: 'bg-event-prayer',     text: 'text-event-prayer-text' },
   seminar:    { bg: 'bg-event-seminar',    text: 'text-event-seminar-text' },
   other:      { bg: 'bg-surface',          text: 'text-muted' },
 }
 
-const GIVING_TYPES = ['tithe', 'offering', 'pledge', 'donation', 'others'] as const
-type GivingType = typeof GIVING_TYPES[number]
+type GivingType = 'tithe' | 'offering' | 'pledge' | 'donation' | 'others'
 const GIVING_TYPE_COLORS: Record<GivingType, { bg: string; text: string }> = {
   tithe:    { bg: 'bg-primary-light', text: 'text-primary-text' },
   offering: { bg: 'bg-accent-light',  text: 'text-accent-text' },
@@ -111,7 +116,7 @@ function EventForm({ event, onSave, onCancel, saving, onDirtyChange }: {
       </div>
       <div className="flex justify-end gap-2">
         <button type="button" onClick={onCancel} disabled={saving} className="rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60">{event ? 'Cancel' : 'Done'}</button>
-        <button type="submit" disabled={saving} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60">{saving ? 'Saving…' : event ? 'Update' : 'Save'}</button>
+        <button type="submit" disabled={saving} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60">{saving ? 'Savingâ€¦' : event ? 'Update' : 'Save'}</button>
       </div>
     </form>
   )
@@ -152,7 +157,7 @@ function EventDetailModal({ eventId, token, members, onClose, onError, onEdit }:
     onEdit()
   }
 
-  // ponytail: optimistic attendance toggle — instant UI, rollback on failure
+  // ponytail: optimistic attendance toggle â€” instant UI, rollback on failure
   async function toggleAttendance(memberId: number, attending: boolean) {
     const member = members.find(m => m.id === memberId)
     const prevAttendees = attendees
@@ -214,11 +219,11 @@ function EventDetailModal({ eventId, token, members, onClose, onError, onEdit }:
               </div>
               <div className="text-center">
                 <HandCoins size={18} strokeWidth={1.5} className="mx-auto text-primary-text mb-1" />
-                <p className="text-lg font-semibold text-ink">{format(detail.total_giving)}</p>
+                <p className="text-lg font-semibold text-ink">{detail.total_giving === null ? '-' : format(detail.total_giving)}</p>
                 <p className="text-xs text-muted">Total giving</p>
               </div>
               <div className="text-center">
-                <p className="text-lg font-semibold text-ink">{detail.givers_count}</p>
+                <p className="text-lg font-semibold text-ink">{detail.givers_count ?? '-'}</p>
                 <p className="text-xs text-muted">Givers</p>
               </div>
             </div>
@@ -237,7 +242,7 @@ function EventDetailModal({ eventId, token, members, onClose, onError, onEdit }:
                 <div className="mb-2 relative">
                   <label htmlFor="attendance-search" className="sr-only">Search members</label>
                   <Search size={14} strokeWidth={1.5} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
-                  <input id="attendance-search" type="search" placeholder="Find a member…" value={attendanceSearch} onChange={(e) => setAttendanceSearch(e.target.value)} className="w-full rounded-lg border border-input-border bg-bg pl-8 pr-3 py-1.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
+                  <input id="attendance-search" type="search" placeholder="Find a memberâ€¦" value={attendanceSearch} onChange={(e) => setAttendanceSearch(e.target.value)} className="w-full rounded-lg border border-input-border bg-bg pl-8 pr-3 py-1.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
                 </div>
               )}
               <div className="max-h-[12rem] overflow-y-auto rounded-xl border border-surface-border" role="group" aria-label="Attendance toggles">
@@ -249,7 +254,7 @@ function EventDetailModal({ eventId, token, members, onClose, onError, onEdit }:
                     type="button"
                     onClick={() => toggleAttendance(m.id, !attendedIds.has(m.id))}
                     aria-pressed={attendedIds.has(m.id)}
-                    aria-label={`${m.name} — ${attendedIds.has(m.id) ? 'attending' : 'not attending'}`}
+                    aria-label={`${m.name} â€” ${attendedIds.has(m.id) ? 'attending' : 'not attending'}`}
                     className={`w-full flex items-center gap-2 px-3 py-2 text-sm text-left hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${attendedIds.has(m.id) ? 'bg-primary-light text-primary-text font-medium' : 'text-ink'}`}
                   >
                     <span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center transition ${attendedIds.has(m.id) ? 'border-primary bg-primary' : 'border-input-border'}`}>
@@ -316,6 +321,7 @@ export function EventsPage() {
   const [error, setError] = useState('')
   const [formDirty, setFormDirty] = useState(false)
   const [detailId, setDetailId] = useState<number | null>(null)
+  const [absenceReport, setAbsenceReport] = useState<AbsentMembersReport | null>(null)
   const [showCount, setShowCount] = useState(50)
   const [sortKey, setSortKey] = useState<SortKey>('date')
   const [sortDir, setSortDir] = useState<SortDir>('desc')
@@ -337,6 +343,11 @@ export function EventsPage() {
   }, [token, debouncedSearch, typeFilter])
 
   useEffect(() => { load() }, [load])
+  useEffect(() => {
+    fetchAbsentMembers(token, { type: typeFilter || 'cell_group', events: '4' })
+      .then(setAbsenceReport)
+      .catch(() => setAbsenceReport(null))
+  }, [token, typeFilter, events.length])
 
   useEffect(() => { setShowCount(50) }, [debouncedSearch, typeFilter])
 
@@ -360,7 +371,7 @@ export function EventsPage() {
     if (sortKey === 'date') return dir * a.date.localeCompare(b.date)
     if (sortKey === 'name') return dir * a.name.localeCompare(b.name)
     if (sortKey === 'type') return dir * a.type.localeCompare(b.type)
-    if (sortKey === 'total_giving') return dir * (a.total_giving - b.total_giving)
+    if (sortKey === 'total_giving') return dir * ((a.total_giving ?? 0) - (b.total_giving ?? 0))
     if (sortKey === 'attendees_count') return dir * (a.attendees_count - b.attendees_count)
     return 0
   })
@@ -368,7 +379,7 @@ export function EventsPage() {
   const visibleEvents = sortedEvents.slice(0, showCount)
   const hasMore = sortedEvents.length > showCount
 
-  const totalGiving = events.reduce((sum, e) => sum + Number(e.total_giving), 0)
+  const totalGiving = events.reduce((sum, e) => sum + Number(e.total_giving ?? 0), 0)
   const activeFilters = typeFilter || debouncedSearch
 
   // Auto-load more on window scroll
@@ -392,7 +403,7 @@ export function EventsPage() {
         toast('Event updated')
       } else {
         created = await createEvent(token, payload)
-        toast('Event created — log attendance now')
+        toast('Event created â€” log attendance now')
         setDetailId(created.id) // ponytail: auto-open detail modal for attendance after create
       }
       setShowForm(false)
@@ -407,7 +418,7 @@ export function EventsPage() {
 
   async function handleDelete(id: number) {
     const event = events.find((e) => e.id === id)
-    const label = event ? `${TYPE_LABELS[event.type]} — ${event.name}` : 'this event'
+    const label = event ? `${TYPE_LABELS[event.type]} â€” ${event.name}` : 'this event'
     const ok = await confirm(`Delete ${label}? Attendance and giving associations will be lost.`)
     if (!ok) return
 
@@ -441,8 +452,30 @@ export function EventsPage() {
         <div className="rounded-xl border border-surface-border bg-primary-light px-4 py-3 flex items-center gap-2">
           <CalendarDays size={18} strokeWidth={1.5} className="text-primary-text" />
           <span className="text-sm font-medium text-primary-text">{events.length} events</span>
-          <span className="text-sm text-muted">· {format(totalGiving)} total giving</span>
+          <span className="text-sm text-muted">Â· {format(totalGiving)} total giving</span>
           {activeFilters && <span className="text-xs text-muted">(filtered)</span>}
+        </div>
+      )}
+
+      {absenceReport && absenceReport.events_checked.length > 0 && (
+        <div className="rounded-xl border border-surface-border bg-bg p-4">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold text-ink">Follow-up Watch</h2>
+              <p className="text-xs text-muted">Absent from the last {absenceReport.events_checked.length} {TYPE_LABELS[(typeFilter || 'cell_group') as EventType].toLowerCase()} event{absenceReport.events_checked.length === 1 ? '' : 's'}.</p>
+            </div>
+            <span className="rounded-full bg-warning-light px-2.5 py-0.5 text-xs font-medium text-warning-text">{absenceReport.members.length}</span>
+          </div>
+          {absenceReport.members.length === 0 ? (
+            <p className="text-sm text-muted">No one needs follow-up from this attendance window.</p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {absenceReport.members.slice(0, 8).map((member) => (
+                <span key={member.id} className="rounded-full bg-surface px-2.5 py-1 text-xs font-medium text-ink">{member.name}{member.group ? ` Â· ${member.group.name}` : ''}</span>
+              ))}
+              {absenceReport.members.length > 8 && <span className="rounded-full bg-surface px-2.5 py-1 text-xs font-medium text-muted">+{absenceReport.members.length - 8} more</span>}
+            </div>
+          )}
         </div>
       )}
 
@@ -452,11 +485,11 @@ export function EventsPage() {
         <div className="min-w-0 flex-1 relative">
           <label htmlFor="events-search" className="sr-only">Search events</label>
           <Search size={16} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
-          <input id="events-search" type="search" placeholder="Search by name…" value={search} onChange={(e) => setSearch(e.target.value)} className={`w-full rounded-lg border bg-bg pl-9 pr-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring ${search ? 'border-primary' : 'border-input-border'}`} />
+          <input id="events-search" type="search" placeholder="Search by nameâ€¦" value={search} onChange={(e) => setSearch(e.target.value)} className={`w-full rounded-lg border bg-bg pl-9 pr-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring ${search ? 'border-primary' : 'border-input-border'}`} />
         </div>
         <div>
           <label htmlFor="events-filter-type" className="sr-only">Filter by type</label>
-          <select id="events-filter-type" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} aria-label={`Filter by type — currently: ${typeFilter ? TYPE_LABELS[typeFilter as EventType] : 'all types'}`} className={`rounded-lg border bg-bg px-3 py-2.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring ${typeFilter ? 'border-primary' : 'border-input-border'}`}>
+          <select id="events-filter-type" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} aria-label={`Filter by type â€” currently: ${typeFilter ? TYPE_LABELS[typeFilter as EventType] : 'all types'}`} className={`rounded-lg border bg-bg px-3 py-2.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring ${typeFilter ? 'border-primary' : 'border-input-border'}`}>
             <option value="">All types</option>
             {EVENT_TYPES.map(t => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}
           </select>
@@ -536,7 +569,7 @@ export function EventsPage() {
                 <div className="mt-2 flex items-center gap-2">
                   <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${TYPE_COLORS[e.type].bg} ${TYPE_COLORS[e.type].text}`}>{TYPE_LABELS[e.type]}</span>
                   <span className="text-xs text-muted">{e.attendees_count} attendees</span>
-                  {e.total_giving > 0 && <span className="text-xs text-muted">· {format(e.total_giving)}</span>}
+                  {(e.total_giving ?? 0) > 0 && <span className="text-xs text-muted">· {format(e.total_giving ?? 0)}</span>}
                 </div>
               </div>
             ))}
@@ -573,7 +606,7 @@ export function EventsPage() {
                   </td>
                   <td className="px-4 py-3"><span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${TYPE_COLORS[e.type].bg} ${TYPE_COLORS[e.type].text}`}>{TYPE_LABELS[e.type]}</span></td>
                   <td className="px-4 py-3 text-muted">{e.attendees_count}</td>
-                  <td className="px-4 py-3 text-right font-medium text-ink">{format(e.total_giving)}</td>
+                  <td className="px-4 py-3 text-right font-medium text-ink">{e.total_giving === null ? '-' : format(e.total_giving)}</td>
                   <td className="px-4 py-3 text-right space-x-2" onClick={(evt) => evt.stopPropagation()}>
                     <button onClick={() => { setEditing(e); setShowForm(true) }} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Pencil size={14} strokeWidth={1.5} />Edit</button>
                     <button onClick={() => handleDelete(e.id)} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Trash2 size={14} strokeWidth={1.5} />Delete</button>

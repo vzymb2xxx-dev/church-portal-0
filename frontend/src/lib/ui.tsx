@@ -554,22 +554,63 @@ export function MemberDetailModal({ member, onClose, onEdit }: {
             </div>
           )}
           <div className="flex items-center gap-2">
-            <span className="text-muted shrink-0 w-14">Group</span>
+            <span className="text-muted shrink-0 w-20">Household</span>
+            <span className="text-ink">{member.household?.name ?? '—'}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-muted shrink-0 w-20">Group</span>
             <span className="text-ink">{member.group?.name ?? '—'}</span>
           </div>
           {member.leader && (
             <div className="flex items-center gap-2">
-              <span className="text-muted shrink-0 w-14">Leader</span>
+              <span className="text-muted shrink-0 w-20">Leader</span>
               <span className="text-ink">{member.leader.name}</span>
             </div>
           )}
           {member.disciples && member.disciples.length > 0 && (
             <div className="flex items-center gap-2">
-              <span className="text-muted shrink-0 w-14">Disciples</span>
+              <span className="text-muted shrink-0 w-20">Disciples</span>
               <span className="text-ink">{member.disciples.length} — {member.disciples.map(d => d.name).join(', ')}</span>
             </div>
           )}
+          {member.attendance_summary && (
+            <div className="flex items-center gap-2">
+              <span className="text-muted shrink-0 w-20">Attendance</span>
+              <span className="text-ink">{member.attendance_summary.recent_count} recent check-ins{member.attendance_summary.last_attended_at ? `, last ${fmtDate(member.attendance_summary.last_attended_at)}` : ''}</span>
+            </div>
+          )}
         </div>
+
+        {member.giving_summary && (
+          <div className="mt-4 grid gap-2 rounded-lg border border-surface-border bg-surface p-3 text-sm sm:grid-cols-3">
+            <div>
+              <p className="text-xs text-muted">Giving records</p>
+              <p className="font-semibold text-ink">{member.giving_summary.records_count}</p>
+            </div>
+            <div>
+              <p className="text-xs text-muted">Total recorded</p>
+              <p className="font-semibold text-ink">{member.giving_summary.total_amount.toLocaleString()}</p>
+            </div>
+            <div>
+              <p className="text-xs text-muted">Latest gift</p>
+              <p className="font-semibold text-ink">{fmtDate(member.giving_summary.latest_given_at)}</p>
+            </div>
+          </div>
+        )}
+
+        {member.recent_events && member.recent_events.length > 0 && (
+          <div className="mt-4 pt-4 border-t border-surface-divider">
+            <h3 className="mb-2 text-sm font-semibold text-ink">Recent Attendance</h3>
+            <div className="space-y-1.5 text-sm">
+              {member.recent_events.map(event => (
+                <div key={event.id} className="flex items-center justify-between gap-3 rounded-lg bg-surface px-3 py-2">
+                  <span className="font-medium text-ink">{event.name}</span>
+                  <span className="text-muted">{fmtDate(event.date)}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Notes */}
         {member.notes && (
@@ -1041,5 +1082,4 @@ export function CurrencySelector() {
     </div>
   )
 }
-
 

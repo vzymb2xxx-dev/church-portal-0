@@ -5,11 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\Group;
 use App\Models\GrowthLog;
 use App\Models\Member;
+use App\Models\Event;
+use App\Models\GivingRecord;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
-    public function stats(): JsonResponse
+    public function stats(Request $request): JsonResponse
     {
         // Monthly growth transitions for the last 12 months
         $monthlyTransitions = GrowthLog::selectRaw(
@@ -27,9 +30,10 @@ class DashboardController extends Controller
             $filled[$key] = $monthlyTransitions[$key] ?? 0;
         }
 
-        return response()->json([
+        $payload = [
             'total_members' => Member::count(),
             'total_groups' => Group::count(),
+            'total_events' => Event::count(),
             'by_status' => Member::selectRaw('status, count(*) as count')
                 ->groupBy('status')
                 ->pluck('count', 'status'),
@@ -38,6 +42,12 @@ class DashboardController extends Controller
                 ->pluck('count', 'growth_stage'),
             'recent_members' => Member::with('group')->latest()->take(5)->get(),
             'monthly_transitions' => $filled,
-        ]);
+        ];
+
+        if ($request->user()?->hasAnyRole(['super_admin', 'head_pastor', 'finance_staff'])) {
+            $payload['giving_total'] = (float) GivingRecord::sum('amount');
+        }
+
+        return response()->json($payload);
     }
 }

@@ -2,8 +2,11 @@
 
 namespace Database\Seeders;
 
+use App\Models\Event;
+use App\Models\GivingRecord;
 use App\Models\GrowthLog;
 use App\Models\Group;
+use App\Models\Household;
 use App\Models\Member;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -97,6 +100,25 @@ class DemoSeeder extends Seeder
             }
         }
 
+        foreach ($groups as $group) {
+            Member::where('group_id', $group->id)
+                ->where('id', '!=', $group->coordinator_id)
+                ->update(['leader_id' => $group->coordinator_id]);
+        }
+
+        // ── Households ──
+        $memberChunks = Member::where('status', '!=', 'visitor')->take(36)->get()->chunk(3);
+        foreach ($memberChunks as $index => $chunk) {
+            $household = Household::create([
+                'name' => fake()->lastName() . ' Household',
+                'address' => fake()->streetAddress(),
+                'phone' => fake()->phoneNumber(),
+                'notes' => $index % 4 === 0 ? 'Pastoral visit recommended this quarter.' : null,
+            ]);
+
+            Member::whereIn('id', $chunk->pluck('id'))->update(['household_id' => $household->id]);
+        }
+
         // ── Growth logs ──
         // Each non-"new" member should have at least one growth log
         // showing their progression path
@@ -159,5 +181,88 @@ class DemoSeeder extends Seeder
                 ]);
             }
         });
+
+        // ── Events, attendance, and giving ──
+        $worshipEvents = collect(range(0, 5))->map(function (int $weeksAgo) use ($admin) {
+            $date = now()->startOfWeek()->subWeeks($weeksAgo)->addDays(6);
+
+            return Event::create([
+                'name' => $weeksAgo === 0 ? 'Sunday Worship Celebration' : 'Sunday Worship ' . $date->format('M j'),
+                'date' => $date->toDateString(),
+                'type' => 'worship',
+                'notes' => 'Weekly worship gathering with attendance and giving records.',
+                'created_by' => $admin?->id,
+            ]);
+        });
+
+        $cellEvents = collect(range(0, 3))->map(function (int $weeksAgo) use ($admin) {
+            $date = now()->startOfWeek()->subWeeks($weeksAgo)->addDays(2);
+
+            return Event::create([
+                'name' => 'Midweek Cell Groups ' . $date->format('M j'),
+                'date' => $date->toDateString(),
+                'type' => 'cell_group',
+                'notes' => 'Combined record for weekly cell group attendance.',
+                'created_by' => $admin?->id,
+            ]);
+        });
+
+        $encounter = Event::create([
+            'name' => 'Encounter Weekend',
+            'date' => now()->startOfWeek()->subWeeks(3)->addDays(5)->toDateString(),
+            'type' => 'encounter',
+            'notes' => 'Spiritual formation weekend for new and connected attendees.',
+            'created_by' => $admin?->id,
+        ]);
+
+        $outreach = Event::create([
+            'name' => 'Community Outreach',
+            'date' => now()->startOfWeek()->subWeeks(2)->addDays(5)->toDateString(),
+            'type' => 'outreach',
+            'notes' => 'Neighborhood outreach with visitor follow-up.',
+            'created_by' => $admin?->id,
+        ]);
+
+        $membersForAttendance = Member::whereIn('status', ['attendee', 'member'])->get();
+
+        foreach ($worshipEvents as $index => $event) {
+            $attendees = $membersForAttendance->shuffle()->take($index < 2 ? 72 : 58);
+            $event->attendees()->syncWithoutDetaching($attendees->pluck('id')->all());
+
+            foreach ($attendees->shuffle()->take(18) as $giver) {
+                GivingRecord::create([
+                    'member_id' => $giver->id,
+                    'event_id' => $event->id,
+                    'type' => fake()->randomElement(['tithe', 'offering', 'donation']),
+                    'amount' => fake()->randomFloat(2, 100, 2500),
+                    'currency_iso' => 'PHP',
+                    'given_at' => $event->date->toDateString(),
+                    'notes' => fake()->optional(0.25)->sentence(),
+                    'recorded_by' => $admin?->id,
+                ]);
+            }
+        }
+
+        foreach ($cellEvents as $event) {
+            $groups->each(function (Group $group) use ($event) {
+                $attendees = $group->members()
+                    ->whereIn('status', ['attendee', 'member'])
+                    ->get()
+                    ->shuffle()
+                    ->take(8);
+
+                $event->attendees()->syncWithoutDetaching($attendees->pluck('id')->all());
+            });
+        }
+
+        $encounter->attendees()->syncWithoutDetaching(
+            Member::whereIn('growth_stage', ['new', 'connected', 'growing'])->take(28)->pluck('id')->all()
+        );
+
+        $outreach->attendees()->syncWithoutDetaching(
+            Member::where('status', 'visitor')->take(8)->pluck('id')
+                ->merge(Member::whereIn('growth_stage', ['serving', 'leader_ready'])->take(18)->pluck('id'))
+                ->all()
+        );
     }
 }

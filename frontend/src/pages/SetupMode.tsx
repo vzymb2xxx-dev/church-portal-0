@@ -2,9 +2,11 @@ import { useState } from 'react'
 import {
   createMember,
   createGroup,
+  createHousehold,
   updateSettings,
   loadDemoData,
   type AppSettings,
+  type GivingRecord,
 } from '../lib/api'
 import {
   useAccent,
@@ -39,12 +41,13 @@ export function SetupMode({ token, onSetupComplete }: SetupModeProps) {
 
   // Step 1: Identity
   const [churchName, setChurchName] = useState('')
-  const [currency, setCurrency] = useState<'USD' | 'EUR' | 'GBP' | 'SGD' | 'PHP'>('USD')
+  const [currency, setCurrency] = useState<GivingRecord['currency_iso']>('USD')
 
   // Step 2: Senior Leader
   const [leaderName, setLeaderName] = useState('')
   const [leaderPhone, setLeaderPhone] = useState('')
   const [leaderEmail, setLeaderEmail] = useState('')
+  const [householdName, setHouseholdName] = useState('')
 
   // Step 3: First Small Group
   const [groupName, setGroupName] = useState('')
@@ -71,6 +74,7 @@ export function SetupMode({ token, onSetupComplete }: SetupModeProps) {
         church_name: churchName,
         default_currency: currency,
         setup_completed: 'true',
+        demo_data_loaded: 'false',
       })
 
       // 2. Create the first leader (member status = member, growth_stage = leader_ready)
@@ -82,6 +86,14 @@ export function SetupMode({ token, onSetupComplete }: SetupModeProps) {
         growth_stage: 'leader_ready',
         notes: 'Senior Pastor / Main coordinator created during church setup.',
       })
+
+      if (householdName) {
+        await createHousehold(token, {
+          name: householdName,
+          phone: leaderPhone,
+          member_ids: [leader.id],
+        })
+      }
 
       // 3. Create the first small group led by this leader
       await createGroup(token, {
@@ -123,8 +135,13 @@ export function SetupMode({ token, onSetupComplete }: SetupModeProps) {
           </div>
           <h1 className="text-3xl font-bold text-ink">Configure Your Church</h1>
           <p className="mt-1.5 text-sm text-muted">
-            Let's customize your new church workspace. Follow the simple steps to launch.
+            Start with the church, senior leader, first household, and first cell group.
           </p>
+          <div className="mt-4 grid gap-2 text-xs text-muted sm:grid-cols-5">
+            {['Church', 'Users/Roles', 'People & Families', 'Groups', 'Attendance'].map((label, index) => (
+              <span key={label} className={`rounded-full border px-2 py-1 text-center ${index === 0 ? 'border-primary bg-primary-light text-primary-text' : 'border-surface-border bg-surface'}`}>{label}</span>
+            ))}
+          </div>
         </div>
 
         {/* Progress Bar */}
@@ -185,7 +202,7 @@ export function SetupMode({ token, onSetupComplete }: SetupModeProps) {
                     <select
                       id="church-currency"
                       value={currency}
-                      onChange={(e) => setCurrency(e.target.value as any)}
+                      onChange={(e) => setCurrency(e.target.value as GivingRecord['currency_iso'])}
                       className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring"
                     >
                       <option value="USD">USD ($)</option>
@@ -252,6 +269,17 @@ export function SetupMode({ token, onSetupComplete }: SetupModeProps) {
                     />
                   </div>
                 </div>
+                <div>
+                  <label htmlFor="household-name" className="mb-1 block text-sm font-medium text-ink">Household Name (Optional)</label>
+                  <input
+                    id="household-name"
+                    type="text"
+                    value={householdName}
+                    onChange={(e) => setHouseholdName(e.target.value)}
+                    placeholder="e.g. Doe Household"
+                    className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring"
+                  />
+                </div>
               </div>
             </div>
           )}
@@ -298,15 +326,18 @@ export function SetupMode({ token, onSetupComplete }: SetupModeProps) {
           {/* Quick-start options */}
           <div className="flex items-center">
             {step === 1 && (
-              <button
-                type="button"
-                onClick={handleLoadDemoData}
-                disabled={loading}
-                className="inline-flex items-center gap-1.5 text-xs text-primary hover:text-primary-hover font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded-lg disabled:opacity-60"
-              >
-                <Sparkles size={14} />
-                Quick-start: Load Demo Data
-              </button>
+              <div className="space-y-1">
+                <button
+                  type="button"
+                  onClick={handleLoadDemoData}
+                  disabled={loading}
+                  className="inline-flex items-center gap-1.5 text-xs text-primary hover:text-primary-hover font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded-lg disabled:opacity-60"
+                >
+                  <Sparkles size={14} />
+                  Quick-start: Load Demo Data
+                </button>
+                <p className="max-w-xs text-xs text-muted">Demo data is for learning the app. Reset before entering real church records.</p>
+              </div>
             )}
           </div>
 
@@ -314,7 +345,7 @@ export function SetupMode({ token, onSetupComplete }: SetupModeProps) {
             {step > 1 && (
               <button
                 type="button"
-                onClick={() => setStep((s) => (s - 1) as any)}
+                onClick={() => setStep((s) => (s === 3 ? 2 : 1))}
                 disabled={loading}
                 className="inline-flex items-center justify-center min-h-[44px] gap-1.5 rounded-lg border border-surface-border px-4 py-2 text-sm font-medium text-ink hover:bg-surface-hover transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-60"
               >
@@ -325,7 +356,7 @@ export function SetupMode({ token, onSetupComplete }: SetupModeProps) {
             {step < 3 ? (
               <button
                 type="button"
-                onClick={() => setStep((s) => (s + 1) as any)}
+                onClick={() => setStep((s) => (s === 1 ? 2 : 3))}
                 disabled={
                   loading ||
                   (step === 1 && !churchName) ||

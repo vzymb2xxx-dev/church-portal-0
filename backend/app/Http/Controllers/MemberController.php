@@ -11,7 +11,7 @@ class MemberController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $query = Member::with(['group', 'leader', 'latestGrowthLog'])->latest();
+        $query = Member::with(['group', 'leader', 'household', 'latestGrowthLog'])->latest();
 
         if ($request->has('search')) {
             $search = $request->input('search');
@@ -28,7 +28,7 @@ class MemberController extends Controller
             $query->where('growth_stage', $request->input('growth_stage'));
         }
 
-        return response()->json($query->get());
+        return response()->json($query->get()->map(fn (Member $member) => $this->profilePayload($member, $request, false)));
     }
 
     public function store(Request $request): JsonResponse
@@ -40,6 +40,7 @@ class MemberController extends Controller
             'status' => ['required', 'in:visitor,attendee,member'],
             'group_id' => ['nullable', 'exists:groups,id'],
             'leader_id' => ['nullable', 'exists:members,id'],
+            'household_id' => ['nullable', 'exists:households,id'],
             'growth_stage' => ['required', 'in:new,connected,growing,serving,leader_ready'],
             'notes' => ['nullable', 'string'],
         ]);
@@ -50,12 +51,12 @@ class MemberController extends Controller
 
         $member = Member::create($validated);
 
-        return response()->json($member->load(['group', 'leader']), 201);
+        return response()->json($this->profilePayload($member, $request), 201);
     }
 
-    public function show(Member $member): JsonResponse
+    public function show(Request $request, Member $member): JsonResponse
     {
-        return response()->json($member->load(['group', 'leader', 'disciples', 'growthLogs.changedBy']));
+        return response()->json($this->profilePayload($member, $request));
     }
 
     public function update(Request $request, Member $member): JsonResponse
@@ -66,6 +67,7 @@ class MemberController extends Controller
             'email' => ['nullable', 'email', 'max:255'],
             'status' => ['sometimes', 'required', 'in:visitor,attendee,member'],
             'group_id' => ['nullable', 'exists:groups,id'],
+            'household_id' => ['nullable', 'exists:households,id'],
             'leader_id' => ['nullable', 'exists:members,id', function ($attr, $val, $fail) use ($member) {
                 if ((int) $val === $member->id) $fail('A member cannot be their own leader.');
             }],
@@ -88,7 +90,7 @@ class MemberController extends Controller
 
         $member->update($validated);
 
-        return response()->json($member->load(['group', 'leader', 'disciples', 'growthLogs.changedBy']));
+        return response()->json($this->profilePayload($member, $request));
     }
 
     public function destroy(Member $member): JsonResponse
@@ -121,5 +123,45 @@ class MemberController extends Controller
         $member->update(['growth_stage' => $validated['new_stage']]);
 
         return response()->json($log->load('changedBy'), 201);
+    }
+
+    private function profilePayload(Member $member, Request $request, bool $detailed = true): array
+    {
+        $member->loadMissing(['group', 'leader', 'household']);
+
+        if ($detailed) {
+            $member->loadMissing(['disciples', 'growthLogs.changedBy']);
+        }
+
+        $payload = $member->toArray();
+        $lastEvent = $member->attendedEvents()->latest('date')->first();
+        $payload['attendance_summary'] = [
+            'recent_count' => $member->attendedEvents()->latest('date')->take(8)->count(),
+            'last_attended_at' => $lastEvent?->date?->toDateString(),
+        ];
+
+        if ($detailed) {
+            $payload['recent_events'] = $member->attendedEvents()
+                ->latest('date')
+                ->take(5)
+                ->get()
+                ->map(fn ($event) => [
+                    'id' => $event->id,
+                    'name' => $event->name,
+                    'date' => $event->date->toDateString(),
+                    'type' => $event->type,
+                ]);
+        }
+
+        if ($request->user()?->hasAnyRole(['super_admin', 'head_pastor', 'finance_staff'])) {
+            $latestGiving = $member->givingRecords()->latest('given_at')->first();
+            $payload['giving_summary'] = [
+                'records_count' => $member->givingRecords()->count(),
+                'latest_given_at' => $latestGiving?->given_at?->toDateString(),
+                'total_amount' => (float) $member->givingRecords()->sum('amount'),
+            ];
+        }
+
+        return $payload;
     }
 }

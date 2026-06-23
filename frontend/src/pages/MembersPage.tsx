@@ -7,9 +7,11 @@ import {
   updateMember,
   deleteMember,
   fetchGroups,
+  fetchHouseholds,
   type Member,
   type MemberPayload,
   type Group,
+  type Household,
   STATUSES,
   GROWTH_STAGES,
 } from '../lib/api'
@@ -19,9 +21,10 @@ import { Plus, Pencil, Trash2, Search, Loader2, X } from 'lucide-react'
 type SortKey = 'name' | 'status' | 'growth_stage' | 'group'
 type SortDir = 'asc' | 'desc'
 
-function MemberForm({ member, groups, members, onSave, onCancel, saving, onDirtyChange }: {
+function MemberForm({ member, groups, households, members, onSave, onCancel, saving, onDirtyChange }: {
   member?: Member | null
   groups: Group[]
+  households: Household[]
   members: Member[]
   onSave: (payload: MemberPayload) => Promise<void>
   onCancel: () => void
@@ -35,6 +38,7 @@ function MemberForm({ member, groups, members, onSave, onCancel, saving, onDirty
     status: member?.status ?? 'visitor',
     group_id: member?.group_id ?? null,
     leader_id: member?.leader_id ?? null,
+    household_id: member?.household_id ?? null,
     growth_stage: member?.growth_stage ?? 'new',
     growth_stage_note: null,
     notes: member?.notes ?? '',
@@ -98,6 +102,16 @@ function MemberForm({ member, groups, members, onSave, onCancel, saving, onDirty
             {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
           </select>
         </div>
+        <div>
+          <label htmlFor="member-household" className="mb-1 block text-sm font-medium text-ink">Household</label>
+          <select id="member-household" value={form.household_id ?? ''} onChange={(e) => setForm({ ...form, household_id: e.target.value ? Number(e.target.value) : null })} className="w-full rounded-lg border border-input-border bg-bg px-3 py-2.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring">
+            <option value="">None</option>
+            {households.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+          </select>
+          <FieldError message={fieldErrors.household_id} />
+        </div>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
         <SearchableSelect
           items={members.filter(m => m.id !== member?.id).map(m => ({ id: m.id, name: m.name }))}
           value={form.leader_id ?? null}
@@ -105,8 +119,6 @@ function MemberForm({ member, groups, members, onSave, onCancel, saving, onDirty
           label="Leader (Upline)"
           inputId="member-leader"
         />
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="member-stage" className="mb-1 block text-sm font-medium text-ink">Growth Stage</label>
           <select id="member-stage" value={form.growth_stage} onChange={(e) => setForm({ ...form, growth_stage: e.target.value as MemberPayload['growth_stage'], growth_stage_note: null })} className={`w-full rounded-lg border bg-bg px-3 py-2.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring ${fieldErrors.growth_stage ? 'border-error' : 'border-input-border'}`}>
@@ -140,6 +152,7 @@ export function MembersPage() {
   const navigate = useNavigate()
   const [members, setMembers] = useState<Member[]>([])
   const [groups, setGroups] = useState<Group[]>([])
+  const [households, setHouseholds] = useState<Household[]>([])
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [filterStatus, setFilterStatus] = useState('')
@@ -176,6 +189,7 @@ export function MembersPage() {
 
   useEffect(() => { load() }, [load])
   useEffect(() => { fetchGroups(token).then(setGroups).catch(() => setGroups([])) }, [token])
+  useEffect(() => { fetchHouseholds(token).then(setHouseholds).catch(() => setHouseholds([])) }, [token])
 
   useEffect(() => { setShowCount(50) }, [debouncedSearch, filterStatus, filterStage])
 
@@ -372,7 +386,7 @@ export function MembersPage() {
 
       {showForm && (
         <FormModal title={editing ? 'Edit Member' : 'New Member'} onClose={() => { setShowForm(false); setEditing(null); setFormDirty(false) }} dirty={formDirty}>
-          <MemberForm member={editing} groups={groups} members={members} onSave={handleSave} onCancel={() => { setShowForm(false); setEditing(null); setFormDirty(false) }} saving={saving} onDirtyChange={setFormDirty} />
+            <MemberForm member={editing} groups={groups} households={households} members={members} onSave={handleSave} onCancel={() => { setShowForm(false); setEditing(null); setFormDirty(false) }} saving={saving} onDirtyChange={setFormDirty} />
           {editing?.growth_logs && editing.growth_logs.length > 0 && (
             <div className="mt-5 pt-4 border-t border-surface-divider">
               <h3 className="mb-3 text-sm font-semibold text-ink">Growth History</h3>
