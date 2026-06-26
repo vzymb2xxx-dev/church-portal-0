@@ -17,11 +17,13 @@ import {
 import { SetupMode } from './pages/SetupMode'
 import { Dashboard } from './pages/Dashboard'
 import { MembersPage } from './pages/MembersPage'
+import { HouseholdsPage } from './pages/HouseholdsPage'
 import { GroupsPage } from './pages/GroupsPage'
+import { PrayerRequestsPage } from './pages/PrayerRequestsPage'
 import { GivingPage } from './pages/GivingPage'
 import { EventsPage } from './pages/EventsPage'
 import { SettingsPage } from './pages/SettingsPage'
-import { LayoutDashboard, Users, LayoutGrid, HandCoins, CalendarDays, Settings, LogOut, LogIn, HelpCircle } from 'lucide-react'
+import { LayoutDashboard, Users, LayoutGrid, HandCoins, CalendarDays, Settings, LogOut, LogIn, HelpCircle, Home, HeartHandshake } from 'lucide-react'
 import { useTheme, useAccent, ThemeToggle, CurrencyProvider } from './lib/ui'
 import { TourProvider, useTour, TOURS } from './lib/tour'
 
@@ -129,7 +131,9 @@ function Shell({ user, token, settings, setSettings, onLogout }: { user: User; t
   const navItems = [
     { path: '/dashboard', label: 'Dashboard', tourId: 'nav-dashboard', icon: <LayoutDashboard size={20} strokeWidth={1.5} /> },
     { path: '/members', label: 'Members', tourId: 'nav-members', icon: <Users size={20} strokeWidth={1.5} /> },
+    { path: '/households', label: 'Households', tourId: 'nav-households', icon: <Home size={20} strokeWidth={1.5} /> },
     { path: '/groups', label: 'Groups', tourId: 'nav-groups', icon: <LayoutGrid size={20} strokeWidth={1.5} /> },
+    { path: '/prayer-requests', label: 'Prayer', tourId: 'nav-prayer', icon: <HeartHandshake size={20} strokeWidth={1.5} /> },
     ...(canViewGiving(user) ? [{ path: '/giving', label: 'Giving', tourId: 'nav-giving', icon: <HandCoins size={20} strokeWidth={1.5} /> }] : []),
     { path: '/events', label: 'Events', tourId: 'nav-events', icon: <CalendarDays size={20} strokeWidth={1.5} /> },
   ]
@@ -139,59 +143,54 @@ function Shell({ user, token, settings, setSettings, onLogout }: { user: User; t
 
   return (
     <div className="min-h-screen bg-surface pb-16 md:pb-0">
-      {/* Desktop header */}
-      <header className="hidden md:block border-b border-surface-border bg-bg">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
-          <div className="flex items-center gap-6">
-            <NavLink to="/dashboard" className="text-base font-bold text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded-lg">
-              {settings.church_name || 'Church Portal'}
+      {/* Desktop sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-surface-border bg-bg md:flex md:flex-col">
+        <div className="border-b border-surface-divider px-5 py-5">
+          <NavLink to="/dashboard" className="block rounded-lg text-base font-bold text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
+            {settings.church_name || 'Church Portal'}
+          </NavLink>
+          <p className="mt-1 truncate text-xs text-muted">{user.name} · {user.role.replace('_', ' ')}</p>
+        </div>
+        <nav aria-label="Main navigation" className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+          {navItems.map((item) => (
+            <NavLink
+              key={item.path}
+              to={item.path}
+              data-tour-id={item.tourId}
+              className={({ isActive }) =>
+                `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${isActive ? 'bg-primary-light text-primary-text' : 'text-muted hover:bg-surface-hover hover:text-ink'}`
+              }
+            >
+              {item.icon}
+              <span>{item.label}</span>
             </NavLink>
-            <nav aria-label="Main navigation" className="flex gap-1">
-              {navItems.map((item) => (
-                <NavLink
-                  key={item.path}
-                  to={item.path}
-                  data-tour-id={item.tourId}
-                  className={({ isActive }) =>
-                    `inline-flex items-center gap-1.5 rounded-lg px-3 py-2.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${isActive ? 'bg-primary-light text-primary-text' : 'text-muted hover:bg-surface-hover'}`
-                  }
-                >
-                  {item.icon}
-                  {item.label}
-                </NavLink>
-              ))}
-            </nav>
-          </div>
-          <div className="flex items-center gap-3">
+          ))}
+        </nav>
+        <div className="border-t border-surface-divider p-3">
+          <div className="mb-2 flex items-center gap-2">
             <ThemeToggle theme={theme} cycleTheme={cycleTheme} />
             <HelpMenu />
-            {/* User info group */}
-            <div className="flex items-center gap-1 rounded-xl border border-surface-border bg-surface px-1 py-1">
-              <span className="pl-2 pr-1 text-sm font-medium text-ink">{user.name}</span>
-              <span className="hidden rounded-md bg-bg px-2 py-1 text-xs font-medium text-muted lg:inline">{user.role.replace('_', ' ')}</span>
-              <NavLink
-                to="/settings"
-                title="Settings"
-                aria-label="Settings"
-                className={({ isActive }) =>
-                  `rounded-lg p-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${isActive ? 'text-primary' : 'text-muted hover:text-ink hover:bg-surface-hover'}`
-                }
-              >
-                <Settings size={16} strokeWidth={1.5} />
-              </NavLink>
-              <button
-                type="button"
-                onClick={onLogout}
-                title="Log out"
-                aria-label="Log out"
-                className="rounded-lg p-2 text-muted transition hover:text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
-              >
-                <LogOut size={16} strokeWidth={1.5} />
-              </button>
-            </div>
+            <NavLink
+              to="/settings"
+              title="Settings"
+              aria-label="Settings"
+              className={({ isActive }) =>
+                `rounded-lg p-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${isActive ? 'text-primary' : 'text-muted hover:bg-surface-hover hover:text-ink'}`
+              }
+            >
+              <Settings size={16} strokeWidth={1.5} />
+            </NavLink>
           </div>
+          <button
+            type="button"
+            onClick={onLogout}
+            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-muted transition hover:bg-surface-hover hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
+          >
+            <LogOut size={16} strokeWidth={1.5} />
+            Log out
+          </button>
         </div>
-      </header>
+      </aside>
 
       {/* Mobile top bar */}
       <header className="md:hidden border-b border-surface-border bg-bg px-4 py-3 flex items-center justify-between">
@@ -202,18 +201,20 @@ function Shell({ user, token, settings, setSettings, onLogout }: { user: User; t
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-6">
-        <Outlet context={{ token, user, members, events, refreshMembers, refreshEvents, settings, setSettings }} />
+      <main className="px-4 py-6 md:ml-64">
+        <div className="mx-auto max-w-6xl">
+          <Outlet context={{ token, user, members, events, refreshMembers, refreshEvents, settings, setSettings }} />
+        </div>
       </main>
 
       {/* Mobile bottom tab bar */}
-      <nav aria-label="Mobile navigation" className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-surface-border bg-bg flex justify-around py-1 safe-area-pb">
+      <nav aria-label="Mobile navigation" className="fixed inset-x-0 bottom-0 z-40 flex gap-1 overflow-x-auto border-t border-surface-border bg-bg px-2 py-1 safe-area-pb md:hidden">
         {navItems.map((item) => (
           <NavLink
             key={item.path}
             to={item.path}
             className={({ isActive }) =>
-              `flex flex-col items-center gap-0.5 px-3 py-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${isActive ? 'text-primary-text' : 'text-muted'}`
+              `flex min-w-[4.5rem] flex-col items-center gap-0.5 rounded-lg px-3 py-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${isActive ? 'bg-primary-light text-primary-text' : 'text-muted'}`
             }
           >
             {item.icon}
@@ -223,7 +224,7 @@ function Shell({ user, token, settings, setSettings, onLogout }: { user: User; t
         <NavLink
           to="/settings"
           className={({ isActive }) =>
-            `flex flex-col items-center gap-0.5 px-3 py-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${isActive ? 'text-primary-text' : 'text-muted'}`
+            `flex min-w-[4.5rem] flex-col items-center gap-0.5 rounded-lg px-3 py-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${isActive ? 'bg-primary-light text-primary-text' : 'text-muted'}`
           }
         >
           <Settings size={20} strokeWidth={1.5} />
@@ -290,7 +291,9 @@ export default function App() {
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/members" element={<MembersPage />} />
+              <Route path="/households" element={<HouseholdsPage />} />
               <Route path="/groups" element={<GroupsPage />} />
+              <Route path="/prayer-requests" element={<PrayerRequestsPage />} />
               <Route path="/giving" element={canViewGiving(user) ? <GivingPage /> : <Navigate to="/dashboard" replace />} />
               <Route path="/events" element={<EventsPage />} />
               <Route path="/settings" element={<SettingsPage />} />

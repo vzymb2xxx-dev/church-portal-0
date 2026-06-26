@@ -410,13 +410,17 @@ export function MembersPage() {
           {/* Mobile card list */}
           <div className="space-y-3 sm:hidden">
             {sortedMembers.slice(0, showCount).map((m) => (
-              <div key={m.id} className={`rounded-xl border border-surface-border bg-bg p-4 shadow-card ${loadingId === m.id ? 'opacity-60' : ''}`}>
+              <div
+                key={m.id}
+                onClick={() => startViewing(m)}
+                className={`group cursor-pointer rounded-xl border border-surface-border bg-bg p-4 shadow-card transition-colors hover:bg-surface-hover ${loadingId === m.id ? 'opacity-60' : ''}`}
+              >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <button onClick={() => startViewing(m)} disabled={loadingId === m.id} className="text-sm font-medium text-primary-text truncate hover:text-primary-hover hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded disabled:opacity-60">{m.name}</button>
+                    <p className="truncate text-sm font-medium text-ink transition-colors group-hover:text-primary">{m.name}</p>
                     <p className="text-xs text-muted">{m.phone}</p>
                   </div>
-                  <div className="flex gap-1 shrink-0">
+                  <div className="flex gap-1 shrink-0" onClick={(evt) => evt.stopPropagation()}>
                     <button onClick={() => startEditing(m)} disabled={loadingId === m.id} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px] disabled:opacity-60">
                       {loadingId === m.id ? <Loader2 size={14} strokeWidth={1.5} className="animate-spin" /> : <Pencil size={14} strokeWidth={1.5} />}Edit
                     </button>
@@ -425,7 +429,9 @@ export function MembersPage() {
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUSES[m.status].bg} ${STATUSES[m.status].text}`}>{STATUSES[m.status].label}</span>
-                  <GrowthPathPopover currentStage={m.growth_stage} />
+                  <span onClick={(evt) => evt.stopPropagation()}>
+                    <GrowthPathPopover currentStage={m.growth_stage} />
+                  </span>
                   <span className="text-xs text-muted">{m.group?.name ?? '—'}</span>
                   {m.leader && <span className="text-xs text-muted">↑ {m.leader.name}</span>}
                 </div>

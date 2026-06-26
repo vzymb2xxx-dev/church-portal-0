@@ -45,4 +45,15 @@ class UserController extends Controller
 
         return response()->json($user);
     }
+
+    public function destroy(Request $request, User $user): JsonResponse
+    {
+        if ($request->user()->is($user)) {
+            return response()->json(['message' => 'You cannot delete your own account.'], 422);
+        }
+
+        $user->delete();
+
+        return response()->json(['message' => 'User deleted.']);
+    }
 }

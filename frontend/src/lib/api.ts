@@ -10,6 +10,10 @@ export function canManageSetup(user?: Pick<User, 'role'> | null): boolean {
   return user?.role === 'super_admin'
 }
 
+export function canManageUsers(user?: Pick<User, 'role'> | null): boolean {
+  return !!user && ['super_admin', 'head_pastor'].includes(user.role)
+}
+
 export interface User {
   id: number
   name: string
@@ -17,6 +21,18 @@ export interface User {
   role: Role
   is_active: boolean
 }
+
+export interface UserPayload {
+  name: string
+  email: string
+  password?: string
+  role: Role
+  is_active?: boolean
+}
+
+export type PrayerCategory = 'healing' | 'family' | 'employment' | 'financial' | 'salvation' | 'counseling' | 'other'
+export type PrayerPriority = 'low' | 'normal' | 'urgent'
+export type PrayerStatus = 'open' | 'in_prayer' | 'follow_up' | 'closed'
 
 export interface LoginResponse {
   token: string
@@ -96,6 +112,41 @@ export interface HouseholdPayload {
   phone?: string | null
   notes?: string | null
   member_ids?: number[]
+}
+
+export interface PrayerRequest {
+  id: number
+  member_id: number | null
+  assigned_to: number | null
+  created_by: number | null
+  title: string
+  description: string | null
+  category: PrayerCategory
+  priority: PrayerPriority
+  status: PrayerStatus
+  is_confidential: boolean
+  is_answered: boolean
+  answered_at: string | null
+  answer_notes: string | null
+  member: Pick<Member, 'id' | 'name'> | null
+  assignee: Pick<User, 'id' | 'name' | 'email' | 'role' | 'is_active'> | null
+  creator: Pick<User, 'id' | 'name' | 'email' | 'role' | 'is_active'> | null
+  created_at: string
+  updated_at: string
+}
+
+export interface PrayerRequestPayload {
+  member_id?: number | null
+  assigned_to?: number | null
+  title: string
+  description?: string | null
+  category: PrayerCategory
+  priority: PrayerPriority
+  status: PrayerStatus
+  is_confidential?: boolean
+  is_answered?: boolean
+  answered_at?: string | null
+  answer_notes?: string | null
 }
 
 export interface Group {
@@ -233,6 +284,34 @@ export async function logout(token: string): Promise<void> {
   })
 }
 
+// Users
+export async function fetchUsers(token: string): Promise<User[]> {
+  return request<User[]>('/api/users', { headers: headers(token) })
+}
+
+export async function createUser(token: string, payload: UserPayload): Promise<User> {
+  return request<User>('/api/users', {
+    method: 'POST',
+    headers: headers(token),
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function updateUser(token: string, id: number, payload: Partial<UserPayload>): Promise<User> {
+  return request<User>(`/api/users/${id}`, {
+    method: 'PUT',
+    headers: headers(token),
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function deleteUser(token: string, id: number): Promise<void> {
+  await request<{ message: string }>(`/api/users/${id}`, {
+    method: 'DELETE',
+    headers: headers(token),
+  })
+}
+
 // Dashboard
 export async function fetchDashboard(token: string): Promise<DashboardStats> {
   return request<DashboardStats>('/api/dashboard', { headers: headers(token) })
@@ -295,6 +374,35 @@ export async function updateHousehold(token: string, id: number, payload: Partia
 
 export async function deleteHousehold(token: string, id: number): Promise<void> {
   await request<{ message: string }>(`/api/households/${id}`, {
+    method: 'DELETE',
+    headers: headers(token),
+  })
+}
+
+// Prayer requests
+export async function fetchPrayerRequests(token: string, params?: Record<string, string>): Promise<PrayerRequest[]> {
+  const qs = params ? '?' + new URLSearchParams(params).toString() : ''
+  return request<PrayerRequest[]>(`/api/prayer-requests${qs}`, { headers: headers(token) })
+}
+
+export async function createPrayerRequest(token: string, payload: PrayerRequestPayload): Promise<PrayerRequest> {
+  return request<PrayerRequest>('/api/prayer-requests', {
+    method: 'POST',
+    headers: headers(token),
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function updatePrayerRequest(token: string, id: number, payload: Partial<PrayerRequestPayload>): Promise<PrayerRequest> {
+  return request<PrayerRequest>(`/api/prayer-requests/${id}`, {
+    method: 'PUT',
+    headers: headers(token),
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function deletePrayerRequest(token: string, id: number): Promise<void> {
+  await request<{ message: string }>(`/api/prayer-requests/${id}`, {
     method: 'DELETE',
     headers: headers(token),
   })

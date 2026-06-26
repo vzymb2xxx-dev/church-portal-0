@@ -8,6 +8,7 @@ use App\Http\Controllers\GivingRecordController;
 use App\Http\Controllers\GroupController;
 use App\Http\Controllers\HouseholdController;
 use App\Http\Controllers\MemberController;
+use App\Http\Controllers\PrayerRequestController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
@@ -25,13 +26,15 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/members/{member}/attendance', [AttendanceReportController::class, 'memberHistory']);
     Route::apiResource('households', HouseholdController::class)->middleware('role:super_admin,head_pastor,leader');
     Route::apiResource('groups', GroupController::class);
+    Route::apiResource('prayer-requests', PrayerRequestController::class)->except(['show'])
+        ->middleware('role:super_admin,head_pastor,leader');
     Route::apiResource('events', EventController::class);
     Route::post('/events/{event}/attendance', [EventController::class, 'syncAttendance']);
     Route::get('/events/{event}/attendance-summary', [AttendanceReportController::class, 'eventSummary']);
     Route::get('/attendance/absent-members', [AttendanceReportController::class, 'absentMembers']);
     Route::apiResource('giving-records', GivingRecordController::class)
         ->middleware('role:super_admin,head_pastor,finance_staff');
-    Route::apiResource('users', UserController::class)->only(['index', 'store', 'update'])
+    Route::apiResource('users', UserController::class)->only(['index', 'store', 'update', 'destroy'])
         ->middleware('role:super_admin,head_pastor');
 
     // ponytail: settings — GET returns all, PUT batch-upserts whitelisted keys
