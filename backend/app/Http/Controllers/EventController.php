@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Event;
+use App\Models\Setting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -13,7 +14,9 @@ class EventController extends Controller
         $query = Event::withCount('attendees')->latest('date');
 
         if ($request->user()?->hasAnyRole(['super_admin', 'head_pastor', 'finance_staff'])) {
-            $query->withSum('givingRecords as total_giving', 'amount');
+            // ponytail: sum only records in the church's default currency — cross-currency sums are meaningless
+            $defaultCurrency = Setting::get('default_currency', 'USD');
+            $query->withSum(['givingRecords as total_giving' => fn($q) => $q->where('currency_iso', $defaultCurrency)], 'amount');
         }
 
         if ($request->has('search') && $request->input('search') !== '') {
@@ -81,13 +84,14 @@ class EventController extends Controller
                 'member_id' => $r->member_id,
                 'type' => $r->type,
                 'amount' => (float) $r->amount,
+                'currency_iso' => $r->currency_iso ?? 'USD',
                 'given_at' => $r->given_at->toDateString(),
                 'notes' => $r->notes,
                 'member' => $r->member ? ['id' => $r->member->id, 'name' => $r->member->name] : null,
             ]) : [],
             'attendees_count' => $event->attendees->count(),
             'givers_count' => request()->user()?->hasAnyRole(['super_admin', 'head_pastor', 'finance_staff']) ? $event->givingRecords->whereNotNull('member_id')->count() : null,
-            'total_giving' => request()->user()?->hasAnyRole(['super_admin', 'head_pastor', 'finance_staff']) ? $event->givingRecords->sum(fn($r) => (float) $r->amount) : null,
+            'giving_totals' => request()->user()?->hasAnyRole(['super_admin', 'head_pastor', 'finance_staff']) ? $event->givingRecords->groupBy('currency_iso')->map(fn($group) => (float) $group->sum('amount'))->toArray() : null,
         ]);
     }
 

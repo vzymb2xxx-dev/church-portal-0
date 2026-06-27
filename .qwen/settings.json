@@ -43,7 +43,8 @@
       "computer_use__hotkey",
       "computer_use__type_text",
       "computer_use__press_key",
-      "Bash(ls *)"
+      "Bash(ls *)",
+      "Bash(start *)"
     ]
   },
   "$version": 4

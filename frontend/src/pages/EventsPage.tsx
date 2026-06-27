@@ -131,7 +131,7 @@ function EventDetailModal({ eventId, token, members, onClose, onError, onEdit }:
   const [attendanceSearch, setAttendanceSearch] = useState('')
   const dialogRef = useRef<HTMLDialogElement>(null)
   const abortRef = useRef<AbortController | null>(null)
-  const { format } = useCurrency()
+  const { format, currency } = useCurrency()
 
   useEffect(() => {
     abortRef.current?.abort()
@@ -219,7 +219,7 @@ function EventDetailModal({ eventId, token, members, onClose, onError, onEdit }:
               </div>
               <div className="text-center">
                 <HandCoins size={18} strokeWidth={1.5} className="mx-auto text-primary-text mb-1" />
-                <p className="text-lg font-semibold text-ink">{detail.total_giving === null ? '-' : format(detail.total_giving)}</p>
+                <p className="text-lg font-semibold text-ink">{detail.giving_totals === null ? '-' : Object.entries(detail.giving_totals).map(([iso, amt]) => iso === currency ? format(amt) : `${amt.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${iso}`).join(' · ')}</p>
                 <p className="text-xs text-muted">Total giving</p>
               </div>
               <div className="text-center">
@@ -284,7 +284,7 @@ function EventDetailModal({ eventId, token, members, onClose, onError, onEdit }:
                         <tr key={r.id}>
                           <td className="px-3 py-2 text-ink">{r.member?.name ?? <span className="text-muted italic">Anonymous</span>}</td>
                           <td className="px-3 py-2"><span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${GIVING_TYPE_COLORS[r.type as GivingType]?.bg ?? 'bg-surface'} ${GIVING_TYPE_COLORS[r.type as GivingType]?.text ?? 'text-muted'}`}>{r.type}</span></td>
-                          <td className="px-3 py-2 text-right font-medium text-ink">{format(r.amount)}</td>
+                          <td className="px-3 py-2 text-right font-medium text-ink">{r.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span className="ml-1 rounded-full bg-surface px-1.5 py-0.5 text-[10px] font-medium text-muted">{r.currency_iso || 'USD'}</span></td>
                         </tr>
                       ))}
                     </tbody>

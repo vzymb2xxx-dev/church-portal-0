@@ -75,7 +75,7 @@ export interface Member {
   giving_summary?: {
     records_count: number
     latest_given_at: string | null
-    total_amount: number
+    totals_by_currency: Record<string, number>
   }
   created_at: string
   updated_at: string
@@ -221,13 +221,14 @@ export interface EventPayload {
 export interface EventDetail extends Event {
   attendees: Pick<Member, 'id' | 'name'>[]
   giving_records: GivingRecord[]
+  giving_totals: Record<string, number> | null
 }
 
 export interface DashboardStats {
   total_members: number
   total_groups: number
   total_events: number
-  giving_total?: number
+  giving_totals?: Record<string, number>
   by_status: Record<string, number>
   by_growth_stage: Record<string, number>
   recent_members: Member[]

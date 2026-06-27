@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback, forwardRef, createContext, useContext, useMemo, useId } from 'react'
-import { AlertCircle, X, Trash2, Sun, Moon, Monitor, ArrowUpRight, Pencil, CheckCircle, Undo2, ChevronRight, ChevronDown, ArrowUpDown, RefreshCw } from 'lucide-react'
+import { AlertCircle, X, Trash2, Sun, Moon, Monitor, ArrowUpRight, Pencil, CheckCircle, Undo2, ChevronRight, ChevronDown, ArrowUpDown } from 'lucide-react'
 import { GROWTH_STAGES, STATUSES, type GrowthLog, type Member, fetchSettings, updateSettings } from './api'
 
 const GROWTH_KEYS = Object.keys(GROWTH_STAGES) as Member['growth_stage'][]
@@ -555,6 +555,7 @@ export function MemberDetailModal({ member, onClose, onEdit }: {
   onEdit: () => void
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const { format, currency } = useCurrency()
 
   useEffect(() => {
     dialogRef.current?.showModal()
@@ -644,7 +645,7 @@ export function MemberDetailModal({ member, onClose, onEdit }: {
             </div>
             <div>
               <p className="text-xs text-muted">Total recorded</p>
-              <p className="font-semibold text-ink">{member.giving_summary.total_amount.toLocaleString()}</p>
+              <p className="font-semibold text-ink">{Object.entries(member.giving_summary.totals_by_currency).map(([iso, amt]) => iso === currency ? format(amt) : `${amt.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${iso}`).join(' · ')}</p>
             </div>
             <div>
               <p className="text-xs text-muted">Latest gift</p>
@@ -922,22 +923,6 @@ export function TableHead({ children, sticky }: { children: React.ReactNode; sti
 /* ─── Currency Context & Converter ─── */
 export type Currency = 'USD' | 'EUR' | 'GBP' | 'SGD' | 'PHP'
 
-export interface CurrencyConfig {
-  id: Currency
-  symbol: string
-  label: string
-  rate: number
-}
-
-// Fallback rates if fetch fails or user is offline
-const DEFAULT_RATES: Record<Currency, number> = {
-  USD: 1.0,
-  EUR: 0.92,
-  GBP: 0.79,
-  SGD: 1.35,
-  PHP: 58.5,
-}
-
 const CURRENCY_SYMBOLS: Record<Currency, string> = {
   USD: '$',
   EUR: '€',
@@ -948,18 +933,37 @@ const CURRENCY_SYMBOLS: Record<Currency, string> = {
 
 const VALID_CURRENCIES = new Set<string>(['USD', 'EUR', 'GBP', 'SGD', 'PHP'])
 
+// ponytail: module-level cache — Intl.NumberFormat construction is expensive.
+const _fmtCache = new Map<string, Intl.NumberFormat>()
+export function formatCurrency(amount: number, iso: string): string {
+  let f = _fmtCache.get(iso)
+  if (!f) {
+    f = new Intl.NumberFormat(undefined, { style: 'currency', currency: iso, minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    _fmtCache.set(iso, f)
+  }
+  return f.format(amount)
+}
+
+// ponytail: fallback rates if fetch fails. Rates are relative to USD.
+const FALLBACK_RATES: Record<Currency, number> = {
+  USD: 1.0, EUR: 0.92, GBP: 0.79, SGD: 1.35, PHP: 58.5,
+}
+
+export const CURRENCY_OPTIONS: { id: Currency; name: string }[] = [
+  { id: 'USD', name: 'US Dollar' },
+  { id: 'EUR', name: 'Euro' },
+  { id: 'GBP', name: 'British Pound' },
+  { id: 'SGD', name: 'Singapore Dollar' },
+  { id: 'PHP', name: 'Philippine Peso' },
+]
 
 interface CurrencyContextType {
   currency: Currency
   setCurrency: (c: Currency) => void
   symbol: string
-  rates: Record<Currency, number>
-  lastSynced: string | null
-  syncing: boolean
-  syncRates: () => Promise<void>
   format: (amount: number) => string
-  toBase: (amount: number) => number
-  fromBase: (amount: number) => number
+  rates: Record<Currency, number>
+  convert: (amount: number, from: Currency, to: Currency) => number
 }
 
 const CurrencyContext = createContext<CurrencyContextType | null>(null)
@@ -972,53 +976,28 @@ export function CurrencyProvider({ token, children }: { token?: string; children
 
   const [rates, setRates] = useState<Record<Currency, number>>(() => {
     const stored = localStorage.getItem('church_portal_rates')
-    if (stored) {
-      try { return JSON.parse(stored) } catch { /* ignore */ }
-    }
-    return DEFAULT_RATES
+    if (stored) { try { return JSON.parse(stored) } catch { /* ignore */ } }
+    return FALLBACK_RATES
   })
 
-  const [lastSynced, setLastSynced] = useState<string | null>(() => {
-    return localStorage.getItem('church_portal_rates_time')
-  })
-
-  const [syncing, setSyncing] = useState(false)
-
-  const syncRates = useCallback(async () => {
-    setSyncing(true)
-    try {
-      const res = await fetch('https://open.er-api.com/v6/latest/USD')
-      if (!res.ok) throw new Error('Failed to fetch rates')
-      const data = await res.json()
-      if (data && data.rates) {
-        const newRates: Record<Currency, number> = {
-          USD: 1.0,
-          EUR: data.rates.EUR || DEFAULT_RATES.EUR,
-          GBP: data.rates.GBP || DEFAULT_RATES.GBP,
-          SGD: data.rates.SGD || DEFAULT_RATES.SGD,
-          PHP: data.rates.PHP || DEFAULT_RATES.PHP,
-        }
-        setRates(newRates)
-        const timeStr = new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
-        const dateStr = new Date().toLocaleDateString()
-        const fullTime = `${dateStr} ${timeStr}`
-        setLastSynced(fullTime)
-        localStorage.setItem('church_portal_rates', JSON.stringify(newRates))
-        localStorage.setItem('church_portal_rates_time', fullTime)
-      }
-    } catch (e) {
-      console.error('Error syncing rates:', e)
-    } finally {
-      setSyncing(false)
-    }
-  }, [])
-
-  // Auto-sync on mount if no rates synced yet
+  // ponytail: fetch live rates once on mount. No sync UI — rates are display-only.
   useEffect(() => {
-    if (!lastSynced) {
-      syncRates()
-    }
-  }, [lastSynced, syncRates])
+    fetch('https://open.er-api.com/v6/latest/USD')
+      .then(r => r.ok ? r.json() : Promise.reject())
+      .then(data => {
+        if (!data?.rates) return
+        const next: Record<Currency, number> = {
+          USD: 1.0,
+          EUR: data.rates.EUR || FALLBACK_RATES.EUR,
+          GBP: data.rates.GBP || FALLBACK_RATES.GBP,
+          SGD: data.rates.SGD || FALLBACK_RATES.SGD,
+          PHP: data.rates.PHP || FALLBACK_RATES.PHP,
+        }
+        setRates(next)
+        localStorage.setItem('church_portal_rates', JSON.stringify(next))
+      })
+      .catch(() => { /* keep fallback */ })
+  }, [])
 
   // ponytail: on mount, fetch server default_currency so the DB setting is the source
   // of truth. We only apply it if it differs from localStorage (avoids flicker).
@@ -1028,7 +1007,6 @@ export function CurrencyProvider({ token, children }: { token?: string; children
       .then((s) => {
         if (s.default_currency && VALID_CURRENCIES.has(s.default_currency as Currency)) {
           const serverCurrency = s.default_currency as Currency
-          // Server wins — update local state and localStorage
           setCurrencyState(serverCurrency)
           localStorage.setItem('church_portal_currency', serverCurrency)
         }
@@ -1038,35 +1016,32 @@ export function CurrencyProvider({ token, children }: { token?: string; children
   }, [token])
 
   const symbol = CURRENCY_SYMBOLS[currency] || '$'
-  const rate = rates[currency] || 1.0
 
-  const fromBase = useCallback((amount: number) => amount * rate, [rate])
-  const toBase = useCallback((amount: number) => amount / rate, [rate])
-
+  // ponytail: amounts are stored as-entered in their original currency_iso —
+  // no exchange-rate conversion. format() just prepends the church's currency symbol.
   const format = useCallback((amount: number) => {
-    const converted = fromBase(amount)
-    return `${symbol}${converted.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-  }, [fromBase, symbol])
+    return `${symbol}${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  }, [symbol])
+
+  // ponytail: convert via USD cross-rate. amount * (rate_to / rate_from)
+  const convert = useCallback((amount: number, from: Currency, to: Currency) => {
+    return amount * (rates[to] || 1) / (rates[from] || 1)
+  }, [rates])
 
   const value = useMemo(() => ({
     currency,
     setCurrency: (c: Currency) => {
       setCurrencyState(c)
       localStorage.setItem('church_portal_currency', c)
-      // ponytail: persist to server so the default_currency setting is kept in sync
       if (token) {
         updateSettings(token, { default_currency: c }).catch(() => { /* non-critical */ })
       }
     },
     symbol,
-    rates,
-    lastSynced,
-    syncing,
-    syncRates,
     format,
-    toBase,
-    fromBase,
-  }), [currency, symbol, rates, lastSynced, syncing, syncRates, format, toBase, fromBase, token])
+    rates,
+    convert,
+  }), [currency, symbol, format, rates, convert, token])
 
   return (
     <CurrencyContext.Provider value={value}>
@@ -1082,58 +1057,32 @@ export function useCurrency() {
 }
 
 export function CurrencySelector() {
-  const { currency, setCurrency, rates, lastSynced, syncing, syncRates } = useCurrency()
-
-  const currencyList: { id: Currency; name: string }[] = [
-    { id: 'USD', name: 'US Dollar' },
-    { id: 'EUR', name: 'Euro' },
-    { id: 'GBP', name: 'British Pound' },
-    { id: 'SGD', name: 'Singapore Dollar' },
-    { id: 'PHP', name: 'Philippine Peso' },
-  ]
+  const { currency, setCurrency } = useCurrency()
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3" role="radiogroup" aria-label="Currency selection">
-        {currencyList.map(c => {
-          const isSelected = currency === c.id
-          const rateVal = rates[c.id] || DEFAULT_RATES[c.id]
-          const sym = CURRENCY_SYMBOLS[c.id]
+    <div className="grid grid-cols-2 sm:grid-cols-5 gap-3" role="radiogroup" aria-label="Currency selection">
+      {CURRENCY_OPTIONS.map(c => {
+        const isSelected = currency === c.id
+        const sym = CURRENCY_SYMBOLS[c.id]
 
-          return (
-            <button
-              key={c.id}
-              role="radio"
-              aria-checked={isSelected}
-              onClick={() => setCurrency(c.id)}
-              className={`rounded-xl border p-4 transition text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${
-                isSelected
-                  ? 'border-primary ring-2 ring-input-focus-ring bg-surface'
-                  : 'border-surface-border hover:bg-surface-hover'
-              }`}
-            >
-              <p className="text-sm font-semibold text-ink">{c.id}</p>
-              <p className="text-2xl font-bold text-primary mt-1">{sym}</p>
-              <p className="text-xs text-muted mt-2 truncate" title={c.name}>{c.name}</p>
-              <p className="text-[10px] text-muted mt-1">Rate: {rateVal.toFixed(2)}</p>
-            </button>
-          )
-        })}
-      </div>
-      <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
-        <button
-          type="button"
-          onClick={syncRates}
-          disabled={syncing}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-surface-border px-3 py-1.5 font-medium text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-50"
-        >
-          <RefreshCw size={12} className={syncing ? 'animate-spin' : ''} />
-          {syncing ? 'Syncing...' : 'Sync Live Rates'}
-        </button>
-        {lastSynced && (
-          <span>Rates last updated: <span className="font-medium text-ink">{lastSynced}</span></span>
-        )}
-      </div>
+        return (
+          <button
+            key={c.id}
+            role="radio"
+            aria-checked={isSelected}
+            onClick={() => setCurrency(c.id)}
+            className={`rounded-xl border p-4 transition text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${
+              isSelected
+                ? 'border-primary ring-2 ring-input-focus-ring bg-surface'
+                : 'border-surface-border hover:bg-surface-hover'
+            }`}
+          >
+            <p className="text-sm font-semibold text-ink">{c.id}</p>
+            <p className="text-2xl font-bold text-primary mt-1">{sym}</p>
+            <p className="text-xs text-muted mt-2 truncate" title={c.name}>{c.name}</p>
+          </button>
+        )
+      })}
     </div>
   )
 }

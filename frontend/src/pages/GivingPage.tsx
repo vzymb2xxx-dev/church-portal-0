@@ -11,7 +11,7 @@ import {
   type Member,
   type Event as ApiEvent,
 } from '../lib/api'
-import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, FormModal, SearchableSelect, SortHeader, fmtDate, Table, TableHead, useCurrency } from '../lib/ui'
+import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, FormModal, SearchableSelect, SortHeader, fmtDate, Table, TableHead, useCurrency, CURRENCY_OPTIONS, formatCurrency, type Currency } from '../lib/ui'
 import { Plus, Pencil, Trash2, Search, HandCoins, X, CalendarDays } from 'lucide-react'
 
 const GIVING_TYPES = ['tithe', 'offering', 'pledge', 'donation', 'others'] as const
@@ -91,7 +91,7 @@ type LineItem = { id: number; type: GivingType; amount: string }
 let _lid = 0
 function newItem(type: GivingType = 'tithe'): LineItem { return { id: ++_lid, type, amount: '' } }
 
-function GivingAddForm({ members, events, token, onSave, onCancel, saving, onDirtyChange, initialDate }: {
+function GivingAddForm({ members, events, token, onSave, onCancel, saving, onDirtyChange, initialDate, initialEventId }: {
   members: Member[]
   events: ApiEvent[]
   token: string
@@ -100,17 +100,19 @@ function GivingAddForm({ members, events, token, onSave, onCancel, saving, onDir
   saving: boolean
   onDirtyChange?: (dirty: boolean) => void
   initialDate?: string | null
+  initialEventId?: number | null
 }) {
   const [items, setItems] = useState<LineItem[]>([newItem('tithe')])
   const [memberId, setMemberId] = useState<number | null>(null)
-  const [eventId, setEventId] = useState<number | null>(null)
+  const [eventId, setEventId] = useState<number | null>(initialEventId ?? null)
   const [givenAt, setGivenAt] = useState(initialDate ?? new Date().toISOString().slice(0, 10))
   const [notes, setNotes] = useState('')
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [attendeeIds, setAttendeeIds] = useState<Set<number> | null>(null)
   const attendeeAbortRef = useRef<AbortController | null>(null)
 
-  const { currency, symbol } = useCurrency()
+  const { currency } = useCurrency()
+  const [formCurrency, setFormCurrency] = useState<Currency>(currency)
 
   useEffect(() => {
     if (eventId) {
@@ -152,14 +154,12 @@ function GivingAddForm({ members, events, token, onSave, onCancel, saving, onDir
     const negative = valid.find(i => Number(i.amount) < 0)
     if (negative) { setFieldErrors({ _form: 'Amounts must be positive.' }); return }
     try {
-      // ponytail: amounts stored as-entered with currency_iso — no server-side conversion.
-      // Display conversion happens on the frontend using live rates.
       const payloads: GivingRecordPayload[] = valid.map(i => ({
         member_id: memberId,
         event_id: eventId,
         type: i.type,
         amount: Number(i.amount),
-        currency_iso: currency,
+        currency_iso: formCurrency,
         given_at: givenAt,
         notes: notes || null,
       }))
@@ -215,15 +215,25 @@ function GivingAddForm({ members, events, token, onSave, onCancel, saving, onDir
           ))}
         </div>
         <div className="mt-2 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => setItems(prev => [...prev, newItem('offering')])}
-            className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded"
-          >
-            <Plus size={13} strokeWidth={2} />Add another entry
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setItems(prev => [...prev, newItem('offering')])}
+              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded"
+            >
+              <Plus size={13} strokeWidth={2} />Add another entry
+            </button>
+            <select
+              value={formCurrency}
+              onChange={(e) => setFormCurrency(e.target.value as Currency)}
+              aria-label="Currency for entries"
+              className="rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring min-h-[44px]"
+            >
+              {CURRENCY_OPTIONS.map(c => <option key={c.id} value={c.id}>{c.id} {c.name}</option>)}
+            </select>
+          </div>
           {totalPreview > 0 && (
-            <span className="text-xs font-medium text-muted">Total: <span className="text-ink font-semibold">{symbol}{fmtAmt(totalPreview)}</span></span>
+            <span className="text-xs font-medium text-muted">Total: <span className="text-ink font-semibold">{formatCurrency(totalPreview, formCurrency)}</span></span>
           )}
         </div>
       </div>
@@ -262,9 +272,8 @@ function GivingEditForm({ record, members, events, token, onSave, onCancel, savi
 }) {
   const { currency } = useCurrency()
   const [type, setType] = useState<GivingType>(record.type as GivingType)
-  // ponytail: amount is stored as-entered in its original currency_iso — show it as-is.
-  // No fromBase() conversion needed any more.
   const [amount, setAmount] = useState(() => String(Number(record.amount).toFixed(2)))
+  const [formCurrency, setFormCurrency] = useState<Currency>((record.currency_iso || currency) as Currency)
   const [memberId, setMemberId] = useState<number | null>(record.member_id ?? null)
   const [eventId, setEventId] = useState<number | null>(record.event_id ?? null)
   const [givenAt, setGivenAt] = useState(record.given_at)
@@ -272,7 +281,7 @@ function GivingEditForm({ record, members, events, token, onSave, onCancel, savi
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [attendeeIds, setAttendeeIds] = useState<Set<number> | null>(null)
   const attendeeAbortRef = useRef<AbortController | null>(null)
-  const initialRef = useRef(JSON.stringify({ type, amount: String(Number(record.amount).toFixed(2)), memberId, eventId, givenAt, notes }))
+  const initialRef = useRef(JSON.stringify({ type, amount: String(Number(record.amount).toFixed(2)), formCurrency, memberId, eventId, givenAt, notes }))
 
   useEffect(() => {
     if (eventId) {
@@ -294,8 +303,8 @@ function GivingEditForm({ record, members, events, token, onSave, onCancel, savi
   const filteredMembers = attendeeIds ? members.filter(m => attendeeIds.has(m.id)) : members
 
   useEffect(() => {
-    onDirtyChange?.(JSON.stringify({ type, amount, memberId, eventId, givenAt, notes }) !== initialRef.current)
-  }, [type, amount, memberId, eventId, givenAt, notes, onDirtyChange])
+    onDirtyChange?.(JSON.stringify({ type, amount, formCurrency, memberId, eventId, givenAt, notes }) !== initialRef.current)
+  }, [type, amount, formCurrency, memberId, eventId, givenAt, notes, onDirtyChange])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -303,8 +312,7 @@ function GivingEditForm({ record, members, events, token, onSave, onCancel, savi
     const amt = Number(amount)
     if (!amt || amt <= 0) { setFieldErrors({ _form: 'Enter a valid amount.' }); return }
     try {
-      // ponytail: store as-entered with the record's original currency_iso preserved
-      await onSave([{ member_id: memberId, event_id: eventId, type, amount: amt, currency_iso: record.currency_iso || currency, given_at: givenAt, notes: notes || null }])
+      await onSave([{ member_id: memberId, event_id: eventId, type, amount: amt, currency_iso: formCurrency, given_at: givenAt, notes: notes || null }])
     } catch (err) {
       setFieldErrors(parseValidationErrors(err))
     }
@@ -324,7 +332,17 @@ function GivingEditForm({ record, members, events, token, onSave, onCancel, savi
         </div>
         <div>
           <label htmlFor="giving-edit-amount" className="mb-1 block text-sm font-medium text-ink">Amount</label>
-          <input id="giving-edit-amount" type="number" step="0.01" min="0" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} required className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
+          <div className="flex gap-2">
+            <input id="giving-edit-amount" type="number" step="0.01" min="0" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} required className="min-w-0 flex-1 rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
+            <select
+              value={formCurrency}
+              onChange={(e) => setFormCurrency(e.target.value as Currency)}
+              aria-label="Currency"
+              className="rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring min-h-[44px]"
+            >
+              {CURRENCY_OPTIONS.map(c => <option key={c.id} value={c.id}>{c.id}</option>)}
+            </select>
+          </div>
         </div>
       </div>
       <GivingContextFields
@@ -428,8 +446,6 @@ function GivingDetailModal({ record, onClose, onEdit }: { record: GivingRecord; 
   )
 }
 
-const fmtAmt = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 2 })
-
 export function GivingPage() {
   const { token, members, events } = useOutletContext<{ token: string; members: Member[]; events: ApiEvent[] }>()
   const [records, setRecords] = useState<GivingRecord[]>([])
@@ -445,6 +461,7 @@ export function GivingPage() {
   const [formDirty, setFormDirty] = useState(false)
   const [formKey, setFormKey] = useState(0)
   const [sessionDate, setSessionDate] = useState<string | null>(null)
+  const [sessionEventId, setSessionEventId] = useState<number | null>(null)
   const [showCount, setShowCount] = useState(50)
   const [sortKey, setSortKey] = useState<SortKey>('given_at')
   const [sortDir, setSortDir] = useState<SortDir>('desc')
@@ -532,6 +549,7 @@ export function GivingPage() {
         toast(`${payloads.length === 1 ? 'Record' : 'Records'} added`)
         // ponytail: session mode — remount form with fresh fields, keep date for same-Sunday flow
         setSessionDate(payloads[0].given_at)
+        setSessionEventId(payloads[0].event_id ?? null)
         setFormKey(prev => prev + 1)
       }
       load()
@@ -635,11 +653,11 @@ export function GivingPage() {
       )}
 
       {showForm && (
-        <FormModal title={editing ? 'Edit Record' : 'New Giving Record'} onClose={() => { setShowForm(false); setEditing(null); setFormDirty(false); setSessionDate(null) }} dirty={formDirty}>
+        <FormModal title={editing ? 'Edit Record' : 'New Giving Record'} onClose={() => { setShowForm(false); setEditing(null); setFormDirty(false); setSessionDate(null); setSessionEventId(null) }} dirty={formDirty}>
           {editing ? (
             <GivingEditForm key={editing.id} record={editing} members={members} events={events} token={token} onSave={handleSave} onCancel={() => { setShowForm(false); setEditing(null); setFormDirty(false) }} saving={saving} onDirtyChange={setFormDirty} />
           ) : (
-            <GivingAddForm key={formKey} members={members} events={events} token={token} onSave={handleSave} onCancel={() => { setShowForm(false); setFormDirty(false); setSessionDate(null) }} saving={saving} onDirtyChange={setFormDirty} initialDate={sessionDate} />
+            <GivingAddForm key={formKey} members={members} events={events} token={token} onSave={handleSave} onCancel={() => { setShowForm(false); setFormDirty(false); setSessionDate(null); setSessionEventId(null) }} saving={saving} onDirtyChange={setFormDirty} initialDate={sessionDate} initialEventId={sessionEventId} />
           )}
         </FormModal>
       )}

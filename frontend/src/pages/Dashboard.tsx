@@ -14,6 +14,8 @@ import {
   Skeleton,
   useCurrency,
   Disclosure,
+  type Currency,
+  formatCurrency,
 } from '../lib/ui'
 import {
   MemberGrowthChart,
@@ -170,7 +172,7 @@ import { Play } from 'lucide-react'
 export function Dashboard() {
   const { token } = useOutletContext<{ token: string }>()
   const navigate = useNavigate()
-  const { format } = useCurrency()
+  const { format, currency, convert } = useCurrency()
   const { startTour, seenTours, dismissTour } = useTour()
 
   const [stats, setStats] = useState<DashboardStats | null>(null)
@@ -198,17 +200,22 @@ export function Dashboard() {
   const financialMetrics = useMemo(() => {
     if (!givingRecords.length) return null
 
-    const totalGiving = givingRecords.reduce((s, r) => s + r.amount, 0)
+    // ponytail: group by currency_iso — cross-currency sums are meaningless.
+    // Main totals use the church's default currency; foreign-currency records
+    // are tracked separately for display.
+    const inCurrency = givingRecords.filter(r => (r.currency_iso || 'USD') === currency)
+
+    const totalGiving = inCurrency.reduce((s, r) => s + r.amount, 0)
 
     // By type
     const byType: Record<string, number> = {}
-    for (const r of givingRecords) {
+    for (const r of inCurrency) {
       byType[r.type] = (byType[r.type] || 0) + r.amount
     }
 
     // Monthly trend
     const monthMap: Record<string, number> = {}
-    for (const r of givingRecords) {
+    for (const r of inCurrency) {
       const key = r.given_at.slice(0, 7)
       monthMap[key] = (monthMap[key] || 0) + r.amount
     }
@@ -218,11 +225,34 @@ export function Dashboard() {
       total: monthMap[k],
     }))
 
-    const avgPerRecord = totalGiving / givingRecords.length
-    const uniqueGivers = new Set(givingRecords.map(r => r.member_id).filter(Boolean)).size
+    const avgPerRecord = inCurrency.length ? totalGiving / inCurrency.length : 0
+    const uniqueGivers = new Set(inCurrency.map(r => r.member_id).filter(Boolean)).size
+    const hasForeign = givingRecords.some(r => (r.currency_iso || 'USD') !== currency)
 
-    return { totalGiving, byType, monthlyTrend, avgPerRecord, uniqueGivers }
-  }, [givingRecords])
+    return { totalGiving, byType, monthlyTrend, avgPerRecord, uniqueGivers, hasForeign }
+  }, [givingRecords, currency])
+
+  // ── Per-currency breakdown with conversion to default currency ──────────
+  const currencyBreakdown = useMemo(() => {
+    if (!givingRecords.length) return null
+
+    const byIso = givingRecords.reduce<Record<string, number>>((acc, r) => {
+      const iso = r.currency_iso || 'USD'
+      acc[iso] = (acc[iso] || 0) + r.amount
+      return acc
+    }, {})
+
+    const rows = Object.entries(byIso).map(([iso, raw]) => ({
+      iso: iso as Currency,
+      raw,
+      converted: convert(raw, iso as Currency, currency),
+    }))
+
+    const grandTotal = rows.reduce((s, r) => s + r.converted, 0)
+    const hasMultiple = rows.length > 1
+
+    return { rows, grandTotal, hasMultiple }
+  }, [givingRecords, convert, currency])
 
   // ── Derived economical metrics ───────────────────────────────────────────
   const economicalMetrics = useMemo(() => {
@@ -448,8 +478,12 @@ export function Dashboard() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
               <div className="rounded-xl border border-surface-border bg-bg p-4 shadow-card">
                 <p className="text-xs text-muted font-medium">Total giving</p>
-                <p className="mt-1 text-xl font-bold text-ink">{format(financialMetrics.totalGiving)}</p>
-                <p className="text-xs text-muted mt-1">{givingRecords.length} records</p>
+                <p className="mt-1 text-xl font-bold text-ink">
+                  {currencyBreakdown?.hasMultiple ? format(currencyBreakdown.grandTotal) : format(financialMetrics.totalGiving)}
+                </p>
+                <p className="text-xs text-muted mt-1">
+                  {givingRecords.length} records{currencyBreakdown?.hasMultiple ? ' (all currencies converted)' : financialMetrics.hasForeign ? ' (default currency only)' : ''}
+                </p>
               </div>
               <div className="rounded-xl border border-surface-border bg-bg p-4 shadow-card">
                 <p className="text-xs text-muted font-medium">Avg per record</p>
@@ -466,6 +500,27 @@ export function Dashboard() {
                 </p>
               </div>
             </div>
+
+            {/* Currency Breakdown */}
+            {currencyBreakdown && currencyBreakdown.hasMultiple && (
+              <div className="mb-4 rounded-xl border border-surface-border bg-bg p-4 shadow-card">
+                <div className="flex items-center justify-between mb-3">
+                  <h4 className="text-xs font-medium text-muted">Giving by currency</h4>
+                  <p className="text-xs text-muted">Grand total: <span className="font-bold text-ink">{format(currencyBreakdown.grandTotal)}</span></p>
+                </div>
+                <div className="space-y-2">
+                  {currencyBreakdown.rows.map(r => (
+                    <div key={r.iso} className="flex items-center justify-between gap-x-2 gap-y-1 text-sm flex-wrap">
+                      <span className="text-muted">{r.iso}</span>
+                      <span className="font-medium text-ink">{formatCurrency(r.raw, r.iso)}</span>
+                      <span className="text-muted" aria-hidden="true">→</span>
+                      <span className="font-medium text-ink">{format(r.converted)}</span>
+                    </div>
+                  ))}
+                </div>
+                <p className="mt-2 text-xs text-muted">Converted to {currency} using live rates. Individual records remain in their original currency.</p>
+              </div>
+            )}
 
             <div className="grid gap-4 lg:grid-cols-3">
               <ChartCard title="Giving by type (amount)">

@@ -45,7 +45,12 @@ class DashboardController extends Controller
         ];
 
         if ($request->user()?->hasAnyRole(['super_admin', 'head_pastor', 'finance_staff'])) {
-            $payload['giving_total'] = (float) GivingRecord::sum('amount');
+            // ponytail: group by currency_iso — summing across currencies is meaningless
+            $payload['giving_totals'] = GivingRecord::selectRaw('currency_iso, sum(amount) as total')
+                ->groupBy('currency_iso')
+                ->pluck('total', 'currency_iso')
+                ->map(fn($v) => (float) $v)
+                ->toArray();
         }
 
         return response()->json($payload);

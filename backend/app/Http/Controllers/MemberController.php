@@ -158,7 +158,14 @@ class MemberController extends Controller
             $payload['giving_summary'] = [
                 'records_count' => $member->givingRecords()->count(),
                 'latest_given_at' => $latestGiving?->given_at?->toDateString(),
-                'total_amount' => (float) $member->givingRecords()->sum('amount'),
+                // ponytail: group by currency_iso — cross-currency sums are meaningless
+                'totals_by_currency' => $member->givingRecords()
+                    ->reorder()
+                    ->selectRaw('currency_iso, sum(amount) as total')
+                    ->groupBy('currency_iso')
+                    ->pluck('total', 'currency_iso')
+                    ->map(fn($v) => (float) $v)
+                    ->toArray(),
             ];
         }
 
