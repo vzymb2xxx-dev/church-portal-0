@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef, useCallback, forwardRef, createContext, useContext, useMemo } from 'react'
-import { AlertCircle, X, Trash2, Sun, Moon, Monitor, ArrowUpRight, Pencil, CheckCircle, Undo2, ChevronRight, ArrowUpDown, RefreshCw } from 'lucide-react'
+import { useState, useEffect, useRef, useCallback, forwardRef, createContext, useContext, useMemo, useId } from 'react'
+import { AlertCircle, X, Trash2, Sun, Moon, Monitor, ArrowUpRight, Pencil, CheckCircle, Undo2, ChevronRight, ChevronDown, ArrowUpDown, RefreshCw } from 'lucide-react'
 import { GROWTH_STAGES, STATUSES, type GrowthLog, type Member, fetchSettings, updateSettings } from './api'
 
 const GROWTH_KEYS = Object.keys(GROWTH_STAGES) as Member['growth_stage'][]
@@ -62,6 +62,61 @@ export function GrowthPathPopover({ currentStage }: { currentStage: Member['grow
         </div>
       )}
     </span>
+  )
+}
+
+/* ─── Disclosure (Progressive Disclosure) ─── */
+export function Disclosure({ title, icon, badge, defaultOpen = false, children }: {
+  title: string
+  icon: React.ReactNode
+  badge?: string
+  defaultOpen?: boolean
+  children: React.ReactNode
+}) {
+  const [open, setOpen] = useState(defaultOpen)
+  const panelId = useId()
+
+  return (
+    <section>
+      <h2>
+        <button
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+          aria-controls={panelId}
+          className="flex w-full items-center gap-2 rounded-lg px-3 py-3 text-left transition hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
+        >
+          <span className="text-primary shrink-0">{icon}</span>
+          <span className="text-sm font-semibold text-ink">{title}</span>
+          {badge && (
+            <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-primary-light px-2 py-0.5 text-xs font-medium text-primary-text">
+              {badge}
+            </span>
+          )}
+          <ChevronDown
+            size={16}
+            strokeWidth={1.5}
+            className={`text-muted transition-transform duration-200 ${open ? 'rotate-180' : ''} ${badge ? 'ml-2' : 'ml-auto'}`}
+            aria-hidden="true"
+          />
+        </button>
+      </h2>
+      <div
+        id={panelId}
+        role="region"
+        aria-label={title}
+        className="grid"
+        style={{
+          gridTemplateRows: open ? '1fr' : '0fr',
+          transition: 'grid-template-rows 200ms cubic-bezier(0.25, 1, 0.5, 1)',
+        }}
+      >
+        <div className="overflow-hidden">
+          <div className="pt-4">
+            {children}
+          </div>
+        </div>
+      </div>
+    </section>
   )
 }
 

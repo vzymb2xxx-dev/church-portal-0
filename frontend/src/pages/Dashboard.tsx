@@ -13,6 +13,7 @@ import {
   ErrorBanner,
   Skeleton,
   useCurrency,
+  Disclosure,
 } from '../lib/ui'
 import {
   MemberGrowthChart,
@@ -102,20 +103,6 @@ function KpiCard({
           </p>
         )}
       </div>
-    </div>
-  )
-}
-
-function SectionHeader({ title, icon, badge, id }: { title: string; icon: React.ReactNode; badge?: string; id?: string }) {
-  return (
-    <div className="flex items-center gap-2 mb-4">
-      <span className="text-primary">{icon}</span>
-      <h2 id={id} className="text-sm font-semibold text-ink">{title}</h2>
-      {badge && (
-        <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-primary-light px-2 py-0.5 text-xs font-medium text-primary-text">
-          {badge}
-        </span>
-      )}
     </div>
   )
 }
@@ -369,13 +356,12 @@ export function Dashboard() {
       </section>
 
       {/* ── Technical ── */}
-      <section aria-labelledby="section-technical">
-        <SectionHeader
-          id="section-technical"
-          title="Technical Analysis"
-          icon={<Activity size={15} strokeWidth={2} />}
-          badge={`${totalMembers} members`}
-        />
+      <Disclosure
+        title="Technical Analysis"
+        icon={<Activity size={15} strokeWidth={2} />}
+        badge={`${totalMembers} members`}
+        defaultOpen
+      >
         <div className="grid gap-4 lg:grid-cols-3">
           <ChartCard title="Member stage transitions over time" span2={false}>
             {Object.keys(stats.monthly_transitions).length > 0 ? (
@@ -447,16 +433,15 @@ export function Dashboard() {
             </ul>
           </div>
         )}
-      </section>
+      </Disclosure>
 
       {/* ── Financial ── */}
-      <section aria-labelledby="section-financial">
-        <SectionHeader
-          id="section-financial"
-          title="Financial Analysis"
-          icon={<HandCoins size={15} strokeWidth={2} />}
-          badge={financialMetrics ? format(financialMetrics.totalGiving) : undefined}
-        />
+      <Disclosure
+        title="Financial Analysis"
+        icon={<HandCoins size={15} strokeWidth={2} />}
+        badge={financialMetrics ? format(financialMetrics.totalGiving) : 'Coming soon'}
+        defaultOpen={!!financialMetrics}
+      >
         {financialMetrics ? (
           <>
             {/* Financial KPIs */}
@@ -519,15 +504,15 @@ export function Dashboard() {
             />
           </div>
         )}
-      </section>
+      </Disclosure>
 
       {/* ── Economical ── */}
-      <section aria-labelledby="section-economical">
-        <SectionHeader
-          id="section-economical"
-          title="Economical Analysis"
-          icon={<TrendingUp size={15} strokeWidth={2} />}
-        />
+      <Disclosure
+        title="Economical Analysis"
+        icon={<TrendingUp size={15} strokeWidth={2} />}
+        badge={economicalMetrics?.attendanceGivingData?.length ? `${economicalMetrics.avgAttendance} avg` : 'Coming soon'}
+        defaultOpen={!!economicalMetrics?.attendanceGivingData?.length}
+      >
         {economicalMetrics && economicalMetrics.attendanceGivingData.length > 0 ? (
           <div className="grid gap-4 lg:grid-cols-2">
             <ChartCard title="Attendance vs givers per event">
@@ -567,15 +552,14 @@ export function Dashboard() {
             />
           </div>
         )}
-      </section>
+      </Disclosure>
 
       {/* ── Environmental ── */}
-      <section aria-labelledby="section-environmental">
-        <SectionHeader
-          id="section-environmental"
-          title="Environmental Analysis"
-          icon={<Leaf size={15} strokeWidth={2} />}
-        />
+      <Disclosure
+        title="Environmental Analysis"
+        icon={<Leaf size={15} strokeWidth={2} />}
+        badge="Coming soon"
+      >
         <div className="grid gap-4 lg:grid-cols-3">
           <ComingSoonCard
             title="Community impact map"
@@ -593,15 +577,14 @@ export function Dashboard() {
             icon={<TrendingUp size={22} strokeWidth={1.5} />}
           />
         </div>
-      </section>
+      </Disclosure>
 
       {/* ── Legal ── */}
-      <section aria-labelledby="section-legal">
-        <SectionHeader
-          id="section-legal"
-          title="Legal & Compliance"
-          icon={<Scale size={15} strokeWidth={2} />}
-        />
+      <Disclosure
+        title="Legal & Compliance"
+        icon={<Scale size={15} strokeWidth={2} />}
+        badge="Coming soon"
+      >
         <div className="grid gap-4 lg:grid-cols-3">
           <ComingSoonCard
             title="Registration status"
@@ -619,7 +602,7 @@ export function Dashboard() {
             icon={<Users size={22} strokeWidth={1.5} />}
           />
         </div>
-      </section>
+      </Disclosure>
     </div>
   )
 }

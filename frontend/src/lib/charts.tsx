@@ -99,6 +99,24 @@ function useChartColors(): ChartPalette {
   return useMemo(() => buildPalette(isDark()), [tick])
 }
 
+// ── Custom HTML Legend (CSS circles — no canvas distortion) ──────────────────
+function ChartLegend({ items }: { items: { label: string; color: string }[] }) {
+  return (
+    <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5" role="list">
+      {items.map((item) => (
+        <li key={item.label} className="flex items-center gap-1.5">
+          <span
+            className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
+            style={{ backgroundColor: item.color }}
+            aria-hidden="true"
+          />
+          <span className="text-xs text-muted">{item.label}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 // ── Base option factories ────────────────────────────────────────────────────
 // These are called inside each chart component (wrapped in useMemo) so the
 // palette is always fresh from the accent hook.
@@ -169,16 +187,7 @@ function makeDoughnutOptions(p: ChartPalette): ChartOptions<'doughnut'> {
     maintainAspectRatio: false,
     cutout: '68%',
     plugins: {
-      legend: {
-        position: 'bottom',
-        labels: {
-          color: p.textColor,
-          font: { size: 11 },
-          padding: 12,
-          usePointStyle: true,
-          pointStyleWidth: 8,
-        },
-      },
+      legend: { display: false },
       tooltip: {
         backgroundColor: p.tooltipBg,
         borderColor: p.tooltipBorder,
@@ -256,9 +265,10 @@ export function StatusDoughnutChart({ counts }: { counts: Record<string, number>
   return (
     <figure aria-label="Member status breakdown">
       <figcaption className="sr-only">Member status breakdown. {summary}</figcaption>
-      <div style={{ height: 220 }}>
+      <div style={{ height: 200 }}>
         <Doughnut data={data} options={options} />
       </div>
+      <ChartLegend items={STATUS_KEYS.map((k, i) => ({ label: STATUSES[k].label, color: p.status[i] }))} />
     </figure>
   )
 }
@@ -337,9 +347,10 @@ export function GivingTypeDoughnutChart({ byType }: { byType: Record<string, num
   return (
     <figure aria-label="Giving type distribution">
       <figcaption className="sr-only">Giving type distribution. {summary}</figcaption>
-      <div style={{ height: 220 }}>
+      <div style={{ height: 200 }}>
         <Doughnut data={data} options={options} />
       </div>
+      <ChartLegend items={keys.map((k, i) => ({ label: TYPE_LABELS[k] || k, color: p.financial[i] }))} />
     </figure>
   )
 }
@@ -406,17 +417,7 @@ export function AttendanceGivingChart({ data: rows }: { data: { label: string; a
     ...makeBarOptions(p),
     plugins: {
       ...makeBarOptions(p).plugins,
-      legend: {
-        display: true,
-        position: 'bottom',
-        labels: {
-          color: p.textColor,
-          font: { size: 11 },
-          padding: 12,
-          usePointStyle: true,
-          pointStyleWidth: 8,
-        },
-      },
+      legend: { display: false },
     },
   }), [p])
 
@@ -427,6 +428,10 @@ export function AttendanceGivingChart({ data: rows }: { data: { label: string; a
       <div style={{ height: 220 }}>
         <Bar data={data} options={opts} />
       </div>
+      <ChartLegend items={[
+        { label: 'Attendees', color: p.status[0] },
+        { label: 'Givers', color: p.growth[2] },
+      ]} />
     </figure>
   )
 }
