@@ -15,7 +15,7 @@ import {
   type Member,
 } from '../lib/api'
 import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, FormModal, SortHeader, fmtDate, Table, TableHead, useCurrency } from '../lib/ui'
-import { Plus, Pencil, Trash2, Search, CalendarDays, X, HandCoins, Users, Check } from 'lucide-react'
+import { Plus, Pencil, Trash2, Search, CalendarDays, X, HandCoins, Users, UserCheck, Check } from 'lucide-react'
 
 const EVENT_TYPES = ['worship', 'cell_group', 'encounter', 'outreach', 'retreat', 'prayer', 'seminar', 'other'] as const
 type EventType = typeof EVENT_TYPES[number]
@@ -223,6 +223,7 @@ function EventDetailModal({ eventId, token, members, onClose, onError, onEdit }:
                 <p className="text-xs text-muted">Total giving</p>
               </div>
               <div className="text-center">
+                <UserCheck size={18} strokeWidth={1.5} className="mx-auto text-primary-text mb-1" />
                 <p className="text-lg font-semibold text-ink">{detail.givers_count ?? '-'}</p>
                 <p className="text-xs text-muted">Givers</p>
               </div>
