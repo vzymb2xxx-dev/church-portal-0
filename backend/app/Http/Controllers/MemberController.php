@@ -45,7 +45,7 @@ class MemberController extends Controller
             'notes' => ['nullable', 'string'],
         ]);
 
-        if (!empty($validated['leader_id']) && (int) $validated['leader_id'] === 0) {
+        if (! empty($validated['leader_id']) && (int) $validated['leader_id'] === 0) {
             $validated['leader_id'] = null;
         }
 
@@ -69,7 +69,9 @@ class MemberController extends Controller
             'group_id' => ['nullable', 'exists:groups,id'],
             'household_id' => ['nullable', 'exists:households,id'],
             'leader_id' => ['nullable', 'exists:members,id', function ($attr, $val, $fail) use ($member) {
-                if ((int) $val === $member->id) $fail('A member cannot be their own leader.');
+                if ((int) $val === $member->id) {
+                    $fail('A member cannot be their own leader.');
+                }
             }],
             'growth_stage' => ['sometimes', 'required', 'in:new,connected,growing,serving,leader_ready'],
             'growth_stage_note' => ['nullable', 'string'],
@@ -98,6 +100,27 @@ class MemberController extends Controller
         $member->delete();
 
         return response()->json(['message' => 'Member deleted']);
+    }
+
+    public function tree(): JsonResponse
+    {
+        $members = Member::with('group:id,name')
+            ->get(['id', 'name', 'status', 'growth_stage', 'leader_id', 'group_id']);
+
+        $byLeader = $members->groupBy('leader_id');
+
+        $build = function (Member $m) use (&$build, $byLeader): array {
+            return [
+                'id' => $m->id,
+                'name' => $m->name,
+                'status' => $m->status,
+                'growth_stage' => $m->growth_stage,
+                'group' => $m->group?->only(['id', 'name']),
+                'children' => ($byLeader[$m->id] ?? collect())->map($build)->values(),
+            ];
+        };
+
+        return response()->json(($byLeader[null] ?? collect())->map($build)->values());
     }
 
     public function growthLogs(Member $member): JsonResponse
@@ -164,7 +187,7 @@ class MemberController extends Controller
                     ->selectRaw('currency_iso, sum(amount) as total')
                     ->groupBy('currency_iso')
                     ->pluck('total', 'currency_iso')
-                    ->map(fn($v) => (float) $v)
+                    ->map(fn ($v) => (float) $v)
                     ->toArray(),
             ];
         }

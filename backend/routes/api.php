@@ -1,13 +1,14 @@
 <?php
 
-use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AttendanceReportController;
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\GivingRecordController;
 use App\Http\Controllers\GroupController;
 use App\Http\Controllers\HouseholdController;
 use App\Http\Controllers\MemberController;
+use App\Http\Controllers\MinistryController;
 use App\Http\Controllers\PrayerRequestController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\UserController;
@@ -20,6 +21,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user', [AuthController::class, 'user']);
     Route::get('/dashboard', [DashboardController::class, 'stats']);
 
+    Route::get('/members/tree', [MemberController::class, 'tree']);
     Route::apiResource('members', MemberController::class);
     Route::get('/members/{member}/growth-logs', [MemberController::class, 'growthLogs']);
     Route::post('/members/{member}/growth-logs', [MemberController::class, 'storeGrowthLog']);
@@ -32,6 +34,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/events/{event}/attendance', [EventController::class, 'syncAttendance']);
     Route::get('/events/{event}/attendance-summary', [AttendanceReportController::class, 'eventSummary']);
     Route::get('/attendance/absent-members', [AttendanceReportController::class, 'absentMembers']);
+    Route::apiResource('ministries', MinistryController::class);
+    Route::post('/ministries/{ministry}/members', [MinistryController::class, 'syncMember']);
+    Route::delete('/ministries/{ministry}/members', [MinistryController::class, 'removeMember']);
     Route::apiResource('giving-records', GivingRecordController::class)
         ->middleware('role:super_admin,head_pastor,finance_staff');
     Route::apiResource('users', UserController::class)->only(['index', 'store', 'update', 'destroy'])

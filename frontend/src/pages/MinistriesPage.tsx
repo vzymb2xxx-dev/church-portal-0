@@ -1,0 +1,420 @@
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { useOutletContext } from 'react-router-dom'
+import {
+  fetchMinistries,
+  fetchMinistry,
+  createMinistry,
+  updateMinistry,
+  deleteMinistry,
+  syncMinistryMember,
+  removeMinistryMember,
+  GROWTH_STAGES,
+  type Ministry,
+  type MinistryDetail,
+  type MinistryPayload,
+  type MinistryRole,
+  type Member,
+} from '../lib/api'
+import { useConfirm, useToast, ErrorBanner, FieldError, EmptyState, FormModal } from '../lib/ui'
+import { Plus, Pencil, Trash2, Search, X, Users } from 'lucide-react'
+
+const ROLE_COLORS: Record<MinistryRole, { bg: string; text: string }> = {
+  leader: { bg: 'bg-primary-light', text: 'text-primary-text' },
+  assistant: { bg: 'bg-accent-light', text: 'text-accent-text' },
+  member: { bg: 'bg-surface', text: 'text-muted' },
+}
+
+function MinistryForm({ ministry, onSave, onCancel, saving, onDirtyChange }: {
+  ministry?: Ministry | null
+  onSave: (payload: MinistryPayload) => Promise<void>
+  onCancel: () => void
+  saving: boolean
+  onDirtyChange: (dirty: boolean) => void
+}) {
+  const [name, setName] = useState(ministry?.name ?? '')
+  const [description, setDescription] = useState(ministry?.description ?? '')
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [dirty, setDirty] = useState(false)
+
+  function setField<T>(setter: (v: T) => void, value: T) {
+    setter(value)
+    if (!dirty) { setDirty(true); onDirtyChange(true) }
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    setErrors({})
+    if (!name.trim()) { setErrors({ name: 'Name is required' }); return }
+    await onSave({ name: name.trim(), description: description.trim() || null })
+  }
+
+  return (
+    <FormModal title={ministry ? 'Edit Ministry' : 'New Ministry'} onClose={onCancel} dirty={dirty}>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label htmlFor="ministry-name" className="mb-1 block text-sm font-medium text-ink">Name</label>
+          <input id="ministry-name" type="text" value={name} onChange={e => setField(setName, e.target.value)} className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" autoFocus />
+          {errors.name && <FieldError message={errors.name} />}
+        </div>
+        <div>
+          <label htmlFor="ministry-desc" className="mb-1 block text-sm font-medium text-ink">Description</label>
+          <textarea id="ministry-desc" rows={3} value={description} onChange={e => setField(setDescription, e.target.value)} className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
+        </div>
+        <div className="flex justify-end gap-2">
+          <button type="button" onClick={onCancel} disabled={saving} className="rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60">Cancel</button>
+          <button type="submit" disabled={saving} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60">{saving ? 'Saving…' : ministry ? 'Update' : 'Add Ministry'}</button>
+        </div>
+      </form>
+    </FormModal>
+  )
+}
+
+function MinistryDetailModal({ ministryId, token, onClose, onEdit }: {
+  ministryId: number
+  token: string
+  onClose: () => void
+  onEdit: () => void
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const [detail, setDetail] = useState<MinistryDetail | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [addMemberId, setAddMemberId] = useState<number | null>(null)
+  const [addRole, setAddRole] = useState<MinistryRole>('member')
+  const [error, setError] = useState('')
+  const [memberSearch, setMemberSearch] = useState('')
+  const [dropdownOpen, setDropdownOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const dropRef = useRef<HTMLDivElement>(null)
+
+  const allMembers = useOutletContext<{ members: Member[] }>().members
+
+  useEffect(() => { dialogRef.current?.showModal() }, [])
+  useEffect(() => {
+    fetchMinistry(token, ministryId)
+      .then(setDetail)
+      .catch(() => setError('Failed to load ministry'))
+      .finally(() => setLoading(false))
+  }, [token, ministryId])
+
+  useEffect(() => {
+    function outside(e: MouseEvent) { if (dropRef.current && !dropRef.current.contains(e.target as Node)) setDropdownOpen(false) }
+    document.addEventListener('mousedown', outside)
+    return () => document.removeEventListener('mousedown', outside)
+  }, [])
+
+  const assignedIds = new Set(detail?.members.map(m => m.id) ?? [])
+  const available = allMembers.filter(m => !assignedIds.has(m.id))
+  const filtered = memberSearch
+    ? available.filter(m => m.name.toLowerCase().includes(memberSearch.toLowerCase()))
+    : available
+
+  async function handleAddMember() {
+    if (!addMemberId || !detail) return
+    setBusy(true)
+    setError('')
+    try {
+      const res = await syncMinistryMember(token, detail.id, addMemberId, addRole)
+      setDetail({ ...detail, members: res.members, members_count: res.members_count })
+      setAddMemberId(null)
+      setMemberSearch('')
+      setDropdownOpen(false)
+    } catch { setError('Failed to add member') }
+    finally { setBusy(false) }
+  }
+
+  async function handleRoleChange(memberId: number, role: MinistryRole) {
+    if (!detail) return
+    setBusy(true)
+    try {
+      const res = await syncMinistryMember(token, detail.id, memberId, role)
+      setDetail({ ...detail, members: res.members })
+    } catch { setError('Failed to update role') }
+    finally { setBusy(false) }
+  }
+
+  async function handleRemove(memberId: number) {
+    if (!detail) return
+    setBusy(true)
+    try {
+      const res = await removeMinistryMember(token, detail.id, memberId)
+      setDetail({ ...detail, members: res.members, members_count: res.members_count })
+    } catch { setError('Failed to remove member') }
+    finally { setBusy(false) }
+  }
+
+  function handleClose() { dialogRef.current?.close(); onClose() }
+  function handleEdit() { dialogRef.current?.close(); onEdit() }
+
+  return (
+    <dialog ref={dialogRef} onClose={handleClose} aria-label="Ministry details" className="rounded-xl border border-surface-border bg-bg p-0 shadow-card backdrop:bg-ink/30 max-w-[600px] w-full m-auto">
+      <div className="px-6 py-5">
+        {loading ? (
+          <div className="flex items-center justify-center py-12">
+            <div className="text-sm text-muted">Loading…</div>
+          </div>
+        ) : detail ? (
+          <>
+            <div className="flex items-start justify-between gap-3 mb-4">
+              <div>
+                <h2 className="text-lg font-semibold text-ink">{detail.name}</h2>
+                <p className="text-xs text-muted mt-0.5">{detail.members_count} member{detail.members_count !== 1 ? 's' : ''}</p>
+              </div>
+              <button onClick={handleClose} className="rounded-lg p-1.5 text-muted hover:text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring" aria-label="Close"><X size={20} strokeWidth={1.5} /></button>
+            </div>
+
+            {detail.description && (
+              <p className="mb-4 text-sm text-muted leading-relaxed">{detail.description}</p>
+            )}
+
+            {error && <div className="mb-3 rounded-lg bg-error-light px-3 py-2 text-sm text-error-text" role="alert">{error}</div>}
+
+            {/* Add member */}
+            <div className="mb-4">
+              <label className="mb-1 block text-sm font-medium text-ink">Add member</label>
+              <div className="flex gap-2" ref={dropRef}>
+                <div className="relative flex-1">
+                  <Search size={16} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+                  <input
+                    type="text"
+                    placeholder="Search member…"
+                    value={memberSearch}
+                    onChange={e => { setMemberSearch(e.target.value); setDropdownOpen(true); setAddMemberId(null) }}
+                    onFocus={() => setDropdownOpen(true)}
+                    className="w-full rounded-lg border border-input-border bg-bg pl-9 pr-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring"
+                  />
+                  {dropdownOpen && filtered.length > 0 && (
+                    <ul className="absolute z-10 mt-1 max-h-48 w-full overflow-y-auto rounded-lg border border-surface-border bg-bg shadow-card">
+                      {filtered.slice(0, 20).map(m => (
+                        <li key={m.id}>
+                          <button
+                            type="button"
+                            onClick={() => { setAddMemberId(m.id); setMemberSearch(m.name); setDropdownOpen(false) }}
+                            className="w-full text-left px-3 py-2 text-sm text-ink hover:bg-surface-hover"
+                          >
+                            {m.name}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                <select value={addRole} onChange={e => setAddRole(e.target.value as MinistryRole)} className="rounded-lg border border-input-border bg-bg px-2 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring">
+                  <option value="member">Member</option>
+                  <option value="assistant">Assistant</option>
+                  <option value="leader">Leader</option>
+                </select>
+                <button onClick={handleAddMember} disabled={!addMemberId || busy} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60">
+                  <Plus size={18} strokeWidth={1.5} />
+                </button>
+              </div>
+            </div>
+
+            {/* Members list */}
+            <div className="max-h-[16rem] overflow-y-auto rounded-xl border border-surface-border">
+              {detail.members.length === 0 ? (
+                <p className="px-3 py-4 text-sm text-muted text-center">No members assigned yet.</p>
+              ) : (
+                <table className="w-full text-sm text-left">
+                  <thead className="bg-surface border-b border-surface-divider sticky top-0">
+                    <tr>
+                      <th scope="col" className="px-4 py-2 font-medium text-muted text-xs uppercase tracking-wider">Name</th>
+                      <th scope="col" className="px-4 py-2 font-medium text-muted text-xs uppercase tracking-wider">Stage</th>
+                      <th scope="col" className="px-4 py-2 font-medium text-muted text-xs uppercase tracking-wider">Role</th>
+                      <th scope="col" className="px-4 py-2 text-right font-medium text-muted text-xs uppercase tracking-wider">Remove</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-surface-divider text-ink">
+                    {detail.members.map(m => (
+                      <tr key={m.id}>
+                        <td className="px-4 py-2 font-medium">{m.name}</td>
+                        <td className="px-4 py-2">
+                          <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${GROWTH_STAGES[m.growth_stage].bg} ${GROWTH_STAGES[m.growth_stage].text}`}>
+                            {GROWTH_STAGES[m.growth_stage].label}
+                          </span>
+                        </td>
+                        <td className="px-4 py-2">
+                          <select
+                            value={m.pivot.role}
+                            onChange={e => handleRoleChange(m.id, e.target.value as MinistryRole)}
+                            disabled={busy}
+                            className={`rounded-full px-2 py-0.5 text-xs font-medium border-0 outline-none focus:ring-2 focus:ring-input-focus-ring ${ROLE_COLORS[m.pivot.role].bg} ${ROLE_COLORS[m.pivot.role].text}`}
+                          >
+                            <option value="leader">Leader</option>
+                            <option value="assistant">Assistant</option>
+                            <option value="member">Member</option>
+                          </select>
+                        </td>
+                        <td className="px-4 py-2 text-right">
+                          <button onClick={() => handleRemove(m.id)} disabled={busy} className="rounded p-1.5 text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60" aria-label={`Remove ${m.name}`}>
+                            <X size={16} strokeWidth={1.5} />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+
+            <div className="mt-5 pt-4 border-t border-surface-divider flex justify-end gap-2">
+              <button onClick={handleClose} className="rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">Close</button>
+              <button onClick={handleEdit} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Pencil size={14} strokeWidth={1.5} />Edit Ministry</button>
+            </div>
+          </>
+        ) : (
+          <div className="text-sm text-muted text-center py-12">{error || 'Ministry not found'}</div>
+        )}
+      </div>
+    </dialog>
+  )
+}
+
+export function MinistriesPage() {
+  const { token } = useOutletContext<{ token: string }>()
+  const [ministries, setMinistries] = useState<Ministry[]>([])
+  const [search, setSearch] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
+  const [showForm, setShowForm] = useState(false)
+  const [editing, setEditing] = useState<Ministry | null>(null)
+  const [detailId, setDetailId] = useState<number | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const { confirm, dialog } = useConfirm()
+  const { toast, toastElements } = useToast()
+
+  const load = useCallback(() => {
+    setLoading(true)
+    setError('')
+    const params: Record<string, string> = {}
+    if (debouncedSearch) params.search = debouncedSearch
+    fetchMinistries(token, params)
+      .then(setMinistries)
+      .catch(() => { setError('Failed to load ministries'); setMinistries([]) })
+      .finally(() => setLoading(false))
+  }, [token, debouncedSearch])
+
+  useEffect(() => { load() }, [load])
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search), 300)
+    return () => clearTimeout(timer)
+  }, [search])
+
+  async function handleSave(payload: MinistryPayload) {
+    setSaving(true)
+    try {
+      if (editing) {
+        await updateMinistry(token, editing.id, payload)
+        toast('Ministry updated')
+      } else {
+        await createMinistry(token, payload)
+        toast('Ministry created')
+      }
+      setShowForm(false)
+      setEditing(null)
+      load()
+    } catch {
+      setError('Failed to save ministry')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function handleDelete(id: number) {
+    const ministry = ministries.find(m => m.id === id)
+    const name = ministry?.name ?? 'this ministry'
+    const ok = await confirm(`Delete ${name}?${ministry && ministry.members_count > 0 ? ` ${ministry.members_count} member${ministry.members_count === 1 ? '' : 's'} will be unassigned.` : ''}`)
+    if (!ok) return
+    try {
+      await deleteMinistry(token, id)
+      toast(`${name} deleted`)
+      load()
+    } catch { setError('Failed to delete ministry') }
+  }
+
+  return (
+    <div className="space-y-4">
+      {dialog}
+      {toastElements}
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-semibold text-ink">Ministries</h1>
+        <button onClick={() => { setEditing(null); setShowForm(true) }} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Plus size={18} strokeWidth={1.5} />Add Ministry</button>
+      </div>
+
+      {error && <ErrorBanner message={error} onDismiss={() => setError('')} />}
+
+      <div className="flex flex-wrap gap-2">
+        <div className="min-w-[10rem] flex-1 relative">
+          <label htmlFor="ministries-search" className="sr-only">Search ministries</label>
+          <Search size={16} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
+          <input id="ministries-search" type="search" placeholder="Search by ministry name…" value={search} onChange={e => setSearch(e.target.value)} className="w-full rounded-lg border border-input-border bg-bg pl-9 pr-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
+        </div>
+      </div>
+
+      {showForm && (
+        <MinistryForm
+          ministry={editing}
+          onSave={handleSave}
+          onCancel={() => { setShowForm(false); setEditing(null) }}
+          saving={saving}
+          onDirtyChange={() => {}}
+        />
+      )}
+
+      {detailId && (
+        <MinistryDetailModal
+          ministryId={detailId}
+          token={token}
+          onClose={() => setDetailId(null)}
+          onEdit={() => {
+            const m = ministries.find(m => m.id === detailId)
+            setDetailId(null)
+            if (m) { setEditing(m); setShowForm(true) }
+          }}
+        />
+      )}
+
+      {loading ? (
+        <div className="space-y-3">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-16 rounded-xl bg-surface animate-pulse" />
+          ))}
+        </div>
+      ) : ministries.length === 0 && !debouncedSearch ? (
+        <EmptyState title="No ministries yet" description="Create your first ministry to organize functional teams and volunteer assignments." actionLabel="Add Ministry" onAction={() => { setEditing(null); setShowForm(true) }} />
+      ) : ministries.length === 0 ? (
+        <div className="rounded-xl border border-surface-border bg-bg p-8 shadow-card text-center">
+          <h2 className="text-sm font-semibold text-ink">No ministries match your search</h2>
+          <p className="mt-1 text-sm text-muted">Try a different search term.</p>
+          <button onClick={() => setSearch('')} className="mt-4 rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">Clear search</button>
+        </div>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {ministries.map(m => (
+            <div
+              key={m.id}
+              onClick={() => setDetailId(m.id)}
+              className="group rounded-xl border border-surface-border bg-bg p-4 shadow-card cursor-pointer hover:bg-surface-hover transition-colors"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-ink group-hover:text-primary transition-colors truncate">{m.name}</p>
+                  {m.description && <p className="text-xs text-muted mt-1 line-clamp-2">{m.description}</p>}
+                </div>
+                <div className="flex gap-1 shrink-0" onClick={e => e.stopPropagation()}>
+                  <button onClick={() => { setEditing(m); setShowForm(true) }} className="rounded p-2 text-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring" aria-label={`Edit ${m.name}`}><Pencil size={14} strokeWidth={1.5} /></button>
+                  <button onClick={() => handleDelete(m.id)} className="rounded p-2 text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring" aria-label={`Delete ${m.name}`}><Trash2 size={14} strokeWidth={1.5} /></button>
+                </div>
+              </div>
+              <div className="mt-3 flex items-center gap-1.5 text-xs text-muted">
+                <Users size={14} strokeWidth={1.5} />
+                <span>{m.members_count} member{m.members_count !== 1 ? 's' : ''}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}

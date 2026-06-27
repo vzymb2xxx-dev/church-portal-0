@@ -94,6 +94,15 @@ export interface MemberPayload {
   notes?: string | null
 }
 
+export interface TreeNode {
+  id: number
+  name: string
+  status: Member['status']
+  growth_stage: Member['growth_stage']
+  group: Pick<Group, 'id' | 'name'> | null
+  children: TreeNode[]
+}
+
 export interface Household {
   id: number
   name: string
@@ -224,6 +233,33 @@ export interface EventDetail extends Event {
   giving_totals: Record<string, number> | null
 }
 
+export type MinistryRole = 'leader' | 'assistant' | 'member'
+
+export interface Ministry {
+  id: number
+  name: string
+  description: string | null
+  members_count: number
+  created_at: string
+}
+
+export interface MinistryPayload {
+  name: string
+  description?: string | null
+}
+
+export interface MinistryMember {
+  id: number
+  name: string
+  status: Member['status']
+  growth_stage: Member['growth_stage']
+  pivot: { role: MinistryRole }
+}
+
+export interface MinistryDetail extends Ministry {
+  members: MinistryMember[]
+}
+
 export interface DashboardStats {
   total_members: number
   total_groups: number
@@ -349,6 +385,10 @@ export async function deleteMember(token: string, id: number): Promise<void> {
     method: 'DELETE',
     headers: headers(token),
   })
+}
+
+export async function fetchMemberTree(token: string): Promise<TreeNode[]> {
+  return request<TreeNode[]>('/api/members/tree', { headers: headers(token) })
 }
 
 // Households
@@ -511,6 +551,54 @@ export async function syncAttendance(token: string, eventId: number, memberId: n
 export async function fetchAbsentMembers(token: string, params?: Record<string, string>): Promise<AbsentMembersReport> {
   const qs = params ? '?' + new URLSearchParams(params).toString() : ''
   return request<AbsentMembersReport>(`/api/attendance/absent-members${qs}`, { headers: headers(token) })
+}
+
+// Ministries
+export async function fetchMinistries(token: string, params?: Record<string, string>): Promise<Ministry[]> {
+  const qs = params ? '?' + new URLSearchParams(params).toString() : ''
+  return request<Ministry[]>(`/api/ministries${qs}`, { headers: headers(token) })
+}
+
+export async function fetchMinistry(token: string, id: number): Promise<MinistryDetail> {
+  return request<MinistryDetail>(`/api/ministries/${id}`, { headers: headers(token) })
+}
+
+export async function createMinistry(token: string, payload: MinistryPayload): Promise<Ministry> {
+  return request<Ministry>('/api/ministries', {
+    method: 'POST',
+    headers: headers(token),
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function updateMinistry(token: string, id: number, payload: Partial<MinistryPayload>): Promise<Ministry> {
+  return request<Ministry>(`/api/ministries/${id}`, {
+    method: 'PUT',
+    headers: headers(token),
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function deleteMinistry(token: string, id: number): Promise<void> {
+  await request<{ message: string }>(`/api/ministries/${id}`, {
+    method: 'DELETE',
+    headers: headers(token),
+  })
+}
+
+export async function syncMinistryMember(token: string, ministryId: number, memberId: number, role: MinistryRole): Promise<{ members: MinistryMember[]; members_count: number }> {
+  return request<{ members: MinistryMember[]; members_count: number }>(`/api/ministries/${ministryId}/members`, {
+    method: 'POST',
+    headers: headers(token),
+    body: JSON.stringify({ member_id: memberId, role }),
+  })
+}
+
+export async function removeMinistryMember(token: string, ministryId: number, memberId: number): Promise<{ members: MinistryMember[]; members_count: number }> {
+  return request<{ members: MinistryMember[]; members_count: number }>(`/api/ministries/${ministryId}/members?member_id=${memberId}`, {
+    method: 'DELETE',
+    headers: headers(token),
+  })
 }
 
 export const TOKEN_KEY = 'church_portal_token'

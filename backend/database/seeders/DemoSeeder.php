@@ -4,10 +4,11 @@ namespace Database\Seeders;
 
 use App\Models\Event;
 use App\Models\GivingRecord;
-use App\Models\GrowthLog;
 use App\Models\Group;
+use App\Models\GrowthLog;
 use App\Models\Household;
 use App\Models\Member;
+use App\Models\Ministry;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -92,6 +93,7 @@ class DemoSeeder extends Seeder
                 if (fake()->boolean(20)) {
                     $member->update(['group_id' => $groups->random()->id]);
                 }
+
                 continue;
             }
             // Most attendees and members belong to a group
@@ -110,7 +112,7 @@ class DemoSeeder extends Seeder
         $memberChunks = Member::where('status', '!=', 'visitor')->take(36)->get()->chunk(3);
         foreach ($memberChunks as $index => $chunk) {
             $household = Household::create([
-                'name' => fake()->lastName() . ' Household',
+                'name' => fake()->lastName().' Household',
                 'address' => fake()->streetAddress(),
                 'phone' => fake()->phoneNumber(),
                 'notes' => $index % 4 === 0 ? 'Pastoral visit recommended this quarter.' : null,
@@ -187,7 +189,7 @@ class DemoSeeder extends Seeder
             $date = now()->startOfWeek()->subWeeks($weeksAgo)->addDays(6);
 
             return Event::create([
-                'name' => $weeksAgo === 0 ? 'Sunday Worship Celebration' : 'Sunday Worship ' . $date->format('M j'),
+                'name' => $weeksAgo === 0 ? 'Sunday Worship Celebration' : 'Sunday Worship '.$date->format('M j'),
                 'date' => $date->toDateString(),
                 'type' => 'worship',
                 'notes' => 'Weekly worship gathering with attendance and giving records.',
@@ -199,7 +201,7 @@ class DemoSeeder extends Seeder
             $date = now()->startOfWeek()->subWeeks($weeksAgo)->addDays(2);
 
             return Event::create([
-                'name' => 'Midweek Cell Groups ' . $date->format('M j'),
+                'name' => 'Midweek Cell Groups '.$date->format('M j'),
                 'date' => $date->toDateString(),
                 'type' => 'cell_group',
                 'notes' => 'Combined record for weekly cell group attendance.',
@@ -264,5 +266,25 @@ class DemoSeeder extends Seeder
                 ->merge(Member::whereIn('growth_stage', ['serving', 'leader_ready'])->take(18)->pluck('id'))
                 ->all()
         );
+
+        // ── Ministries ──
+        $ministries = [
+            ['name' => 'Worship Team',     'description' => 'Sunday worship music and vocals'],
+            ['name' => 'Media & Tech',     'description' => 'Sound, projection, and livestream'],
+            ['name' => 'Ushering',         'description' => 'Welcome, seating, and offering collection'],
+            ['name' => 'Children\'s Church', 'description' => 'Kids ministry during Sunday service'],
+        ];
+
+        $servingMembers = Member::whereIn('growth_stage', ['serving', 'leader_ready'])->get();
+
+        foreach ($ministries as $data) {
+            $ministry = Ministry::create($data);
+            $assigned = $servingMembers->shuffle()->take(rand(3, 6));
+            $leader = $assigned->first();
+            foreach ($assigned as $m) {
+                $role = $m->id === $leader?->id ? 'leader' : fake()->randomElement(['assistant', 'member']);
+                $ministry->members()->attach($m->id, ['role' => $role]);
+            }
+        }
     }
 }

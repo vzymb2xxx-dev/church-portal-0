@@ -22,8 +22,10 @@ import { GroupsPage } from './pages/GroupsPage'
 import { PrayerRequestsPage } from './pages/PrayerRequestsPage'
 import { GivingPage } from './pages/GivingPage'
 import { EventsPage } from './pages/EventsPage'
+import { HierarchyPage } from './pages/HierarchyPage'
+import { MinistriesPage } from './pages/MinistriesPage'
 import { SettingsPage } from './pages/SettingsPage'
-import { LayoutDashboard, Users, LayoutGrid, HandCoins, CalendarDays, Settings, LogOut, LogIn, HelpCircle, Home, HeartHandshake } from 'lucide-react'
+import { LayoutDashboard, Users, LayoutGrid, HandCoins, CalendarDays, Settings, LogOut, LogIn, HelpCircle, Home, HeartHandshake, GitBranch, Shield } from 'lucide-react'
 import { useTheme, useAccent, ThemeToggle, CurrencyProvider } from './lib/ui'
 import { TourProvider, useTour, TOURS } from './lib/tour'
 
@@ -131,9 +133,11 @@ function Shell({ user, token, settings, setSettings, onLogout }: { user: User; t
   const navItems = [
     { path: '/dashboard', label: 'Dashboard', tourId: 'nav-dashboard', icon: <LayoutDashboard size={20} strokeWidth={1.5} /> },
     { path: '/members', label: 'Members', tourId: 'nav-members', icon: <Users size={20} strokeWidth={1.5} /> },
+    { path: '/hierarchy', label: 'Tree', tourId: 'nav-hierarchy', icon: <GitBranch size={20} strokeWidth={1.5} /> },
     { path: '/households', label: 'Households', tourId: 'nav-households', icon: <Home size={20} strokeWidth={1.5} /> },
     { path: '/groups', label: 'Groups', tourId: 'nav-groups', icon: <LayoutGrid size={20} strokeWidth={1.5} /> },
     { path: '/prayer-requests', label: 'Prayer', tourId: 'nav-prayer', icon: <HeartHandshake size={20} strokeWidth={1.5} /> },
+    { path: '/ministries', label: 'Ministries', tourId: 'nav-ministries', icon: <Shield size={20} strokeWidth={1.5} /> },
     ...(canViewGiving(user) ? [{ path: '/giving', label: 'Giving', tourId: 'nav-giving', icon: <HandCoins size={20} strokeWidth={1.5} /> }] : []),
     { path: '/events', label: 'Events', tourId: 'nav-events', icon: <CalendarDays size={20} strokeWidth={1.5} /> },
   ]
@@ -291,9 +295,11 @@ export default function App() {
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/members" element={<MembersPage />} />
+              <Route path="/hierarchy" element={<HierarchyPage />} />
               <Route path="/households" element={<HouseholdsPage />} />
               <Route path="/groups" element={<GroupsPage />} />
               <Route path="/prayer-requests" element={<PrayerRequestsPage />} />
+              <Route path="/ministries" element={<MinistriesPage />} />
               <Route path="/giving" element={canViewGiving(user) ? <GivingPage /> : <Navigate to="/dashboard" replace />} />
               <Route path="/events" element={<EventsPage />} />
               <Route path="/settings" element={<SettingsPage />} />
