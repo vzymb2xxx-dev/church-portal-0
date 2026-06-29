@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { BrowserRouter, Routes, Route, Navigate, NavLink, Outlet } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
   TOKEN_KEY,
   fetchUser,
@@ -25,7 +25,7 @@ import { EventsPage } from './pages/EventsPage'
 import { HierarchyPage } from './pages/HierarchyPage'
 import { MinistriesPage } from './pages/MinistriesPage'
 import { SettingsPage } from './pages/SettingsPage'
-import { LayoutDashboard, Users, LayoutGrid, HandCoins, CalendarDays, Settings, LogOut, LogIn, HelpCircle, Home, HeartHandshake, GitBranch, Shield } from 'lucide-react'
+import { LayoutDashboard, Users, LayoutGrid, HandCoins, CalendarDays, Settings, LogOut, LogIn, HelpCircle, Home, HeartHandshake, GitBranch, Shield, MoreHorizontal } from 'lucide-react'
 import { useTheme, useAccent, ThemeToggle, CurrencyProvider } from './lib/ui'
 import { TourProvider, useTour, TOURS } from './lib/tour'
 
@@ -40,13 +40,14 @@ function HelpMenu() {
         className="rounded-lg p-2 text-muted hover:text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
         title="Help & Guides"
         aria-label="Help & Guides"
+        aria-expanded={open}
       >
         <HelpCircle size={16} strokeWidth={1.5} />
       </button>
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 mt-2 w-56 rounded-xl border border-surface-border bg-bg p-3 shadow-xl z-50 animate-tourFadeIn">
+          <div className="absolute bottom-full right-0 mb-2 w-56 rounded-xl border border-surface-border bg-bg p-3 shadow-xl z-50 animate-dropdown-in">
             <h4 className="text-xs font-bold text-ink px-2 pb-2 border-b border-surface-divider">Interactive Guides</h4>
             <div className="mt-1 space-y-1">
               {TOURS.map(t => (

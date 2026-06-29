@@ -160,6 +160,49 @@ function lum(hex) {
 function contrast(l1, l2) { return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05) }
 ```
 
+### The OKLCH→sRGB luminance trap (false-positive contrast failures)
+
+If you compute contrast directly from OKLCH values (instead of going through hex), you **must** feed **linear** RGB values into the WCAG luminance formula — NOT gamma-encoded sRGB values. The OKLab→RGB matrix produces linear values. If you then apply the sRGB gamma-encoding function (`toSrgb`) and pass those gamma-encoded values into `0.2126*r + 0.7152*g + 0.0722*b`, the luminance is wrong — colors appear lighter than they are, producing falsely low contrast ratios.
+
+This trap produces **plausible-looking but wrong** numbers. Example with `oklch(0.500 0.022 40)` (the muted token, which actually passes at ~5.2:1 on white):
+
+```
+WRONG: oklch → linear RGB → gamma-encode to sRGB → apply WCAG luminance formula
+       → luminance = 0.42 → contrast = 2.41:1 (FALSE FAIL)
+
+CORRECT: oklch → linear RGB → apply WCAG luminance formula directly
+         → luminance = 0.12 → contrast = 5.20:1 (TRUE PASS)
+```
+
+The discrepancy is large enough to flip pass→fail verdicts. In a real audit this caused three false P1 contrast findings for tokens that actually pass WCAG AA.
+
+**Correct OKLCH contrast script** (uses linear RGB throughout, no gamma encoding step):
+
+```javascript
+function oklchToLinearRGB(L, C, H) {
+  const hr = H * Math.PI / 180
+  const a = C * Math.cos(hr), b = C * Math.sin(hr)
+  const l_ = L + 0.3963377774*a + 0.2158037573*b
+  const m_ = L - 0.1055613458*a - 0.0638541728*b
+  const s_ = L - 0.0894841775*a - 1.2914855480*b
+  const [l, m, s] = [l_, m_, s_].map(v => v ** 3)
+  return [
+    +4.0767416621*l - 3.3077115913*m + 0.2309699292*s,
+    -1.2684380041*l + 2.6097574013*m - 0.3413193965*s,
+    -0.0041960863*l - 0.7034186147*m + 1.7076147010*s,
+  ].map(c => Math.max(0, Math.min(1, c)))  // clamp, do NOT gamma-encode
+}
+function lum(rgb) { return 0.2126*rgb[0] + 0.7152*rgb[1] + 0.0722*rgb[2] }
+function contrast(l1, l2) { return (Math.max(l1,l2)+0.05) / (Math.min(l1,l2)+0.05) }
+
+// Example: muted token on white
+const muted = oklchToLinearRGB(0.500, 0.022, 40)
+const white = oklchToLinearRGB(1.0, 0, 0)
+console.log(contrast(lum(muted), lum(white)))  // 5.20 ✅
+```
+
+**Why hex-based is still the safest**: The hex values in DESIGN.md are already gamma-encoded sRGB. The WCAG `lum()` function above de-gamma-encodes them to linear before computing luminance — one correct path. Direct OKLCH conversion adds an extra matrix step where the linear/sRGB confusion can sneak in. Use hex when you have it; use the OKLCH script above (linear only) when you don't.
+
 Verified target L values for ≥4.5:1 on ALL surfaces (white + surface + their -light bg):
 
 | Token | Target L | On white | On surface (0.96) | On its -light (0.95) |

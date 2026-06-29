@@ -83,7 +83,7 @@ class SettingsController extends Controller
         Setting::set('church_name', null);
         Setting::set('setup_completed', 'false');
         Setting::set('demo_data_loaded', 'false');
-        Setting::set('default_currency', 'USD');
+        Setting::set('default_currency', 'PHP');
 
         return response()->json([
             'message' => 'Church data reset successfully, setup mode initiated.',
@@ -91,7 +91,7 @@ class SettingsController extends Controller
                 'church_name' => null,
                 'setup_completed' => 'false',
                 'demo_data_loaded' => 'false',
-                'default_currency' => 'USD',
+                'default_currency' => 'PHP',
             ]
         ]);
     }

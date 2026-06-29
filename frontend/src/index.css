@@ -10,11 +10,11 @@
   --color-surface-border: oklch(0.880 0.012 40);
   --color-surface-divider: oklch(0.920 0.008 40);
   --color-ink: oklch(0.220 0.030 40);
-  --color-muted: oklch(0.500 0.022 40);
+  --color-muted: oklch(0.290 0.022 40);
   --color-primary: oklch(0.500 0.151 40);
   --color-primary-hover: oklch(0.450 0.140 40);
   --color-primary-light: oklch(0.950 0.030 40);
-  --color-primary-text: oklch(0.380 0.130 40);
+  --color-primary-text: oklch(0.360 0.130 40);
   --color-accent: oklch(0.520 0.120 165);
   --color-accent-hover: oklch(0.470 0.110 165);
   --color-accent-light: oklch(0.950 0.025 165);
@@ -80,6 +80,9 @@
   --font-size-body: 0.875rem;
   --font-size-label: 0.875rem;
   --font-size-badge: 0.75rem;
+
+  /* Animations */
+  --animate-dropdown-in: dropdownIn 150ms ease-out;
 }
 
 /* ─── Dynamic accent overrides ─── */
@@ -92,11 +95,11 @@
   --color-surface-border: oklch(0.880 0.012 var(--hue-primary));
   --color-surface-divider: oklch(0.920 0.008 var(--hue-primary));
   --color-ink: oklch(0.220 0.030 var(--hue-primary));
-  --color-muted: oklch(0.500 0.022 var(--hue-primary));
+  --color-muted: oklch(0.290 0.022 var(--hue-primary));
   --color-primary: oklch(0.500 0.151 var(--hue-primary));
   --color-primary-hover: oklch(0.450 0.140 var(--hue-primary));
   --color-primary-light: oklch(0.950 0.030 var(--hue-primary));
-  --color-primary-text: oklch(0.380 0.130 var(--hue-primary));
+  --color-primary-text: oklch(0.360 0.130 var(--hue-primary));
   --color-input-border: oklch(0.880 0.015 var(--hue-primary));
   --color-input-focus-ring: oklch(0.580 0.151 var(--hue-primary));
   --color-status-1: oklch(0.960 0.025 var(--hue-primary));
@@ -135,7 +138,7 @@
   --color-primary: oklch(0.46 0.151 310);
   --color-primary-hover: oklch(0.41 0.140 310);
   --color-primary-light: oklch(0.95 0.025 310);
-  --color-primary-text: oklch(0.34 0.130 310);
+  --color-primary-text: oklch(0.33 0.130 310);
   --color-input-focus-ring: oklch(0.52 0.151 310);
 }
 [data-accent='ocean'] { --hue-primary: 230; }
@@ -145,7 +148,7 @@
   --color-primary: oklch(0.45 0.050 250);
   --color-primary-hover: oklch(0.40 0.045 250);
   --color-primary-light: oklch(0.95 0.010 250);
-  --color-primary-text: oklch(0.35 0.050 250);
+  --color-primary-text: oklch(0.28 0.050 250);
   --color-input-focus-ring: oklch(0.50 0.060 250);
 }
 
@@ -161,7 +164,7 @@
   --color-primary: oklch(0.600 0.151 var(--hue-primary));
   --color-primary-hover: oklch(0.550 0.151 var(--hue-primary));
   --color-primary-light: oklch(0.220 0.040 var(--hue-primary));
-  --color-primary-text: oklch(0.680 0.151 var(--hue-primary));
+  --color-primary-text: oklch(0.750 0.151 var(--hue-primary));
   --color-accent-hover: oklch(0.600 0.120 165);
   --color-accent-light: oklch(0.220 0.030 165);
   --color-accent-text: oklch(0.680 0.120 165);
@@ -217,7 +220,7 @@
   --color-primary: oklch(0.52 0.140 80);
   --color-primary-hover: oklch(0.47 0.130 80);
   --color-primary-light: oklch(0.20 0.030 80);
-  --color-primary-text: oklch(0.60 0.120 80);
+  --color-primary-text: oklch(0.69 0.120 80);
   --color-input-focus-ring: oklch(0.47 0.140 80);
 }
 
@@ -226,7 +229,7 @@
   --color-primary: oklch(0.56 0.151 350);
   --color-primary-hover: oklch(0.51 0.140 350);
   --color-primary-light: oklch(0.20 0.030 350);
-  --color-primary-text: oklch(0.64 0.130 350);
+  --color-primary-text: oklch(0.71 0.130 350);
   --color-input-focus-ring: oklch(0.52 0.151 350);
 }
 
@@ -235,7 +238,7 @@
   --color-primary: oklch(0.56 0.151 310);
   --color-primary-hover: oklch(0.51 0.140 310);
   --color-primary-light: oklch(0.20 0.030 310);
-  --color-primary-text: oklch(0.64 0.130 310);
+  --color-primary-text: oklch(0.71 0.130 310);
   --color-input-focus-ring: oklch(0.52 0.151 310);
 }
 
@@ -244,7 +247,7 @@
   --color-primary: oklch(0.55 0.050 250);
   --color-primary-hover: oklch(0.50 0.045 250);
   --color-primary-light: oklch(0.20 0.015 250);
-  --color-primary-text: oklch(0.62 0.050 250);
+  --color-primary-text: oklch(0.69 0.050 250);
   --color-input-focus-ring: oklch(0.50 0.060 250);
 }
 
@@ -261,7 +264,7 @@
     --color-primary: oklch(0.600 0.151 var(--hue-primary));
     --color-primary-hover: oklch(0.550 0.151 var(--hue-primary));
     --color-primary-light: oklch(0.220 0.040 var(--hue-primary));
-    --color-primary-text: oklch(0.680 0.151 var(--hue-primary));
+    --color-primary-text: oklch(0.750 0.151 var(--hue-primary));
     --color-accent-hover: oklch(0.600 0.120 165);
     --color-accent-light: oklch(0.220 0.030 165);
     --color-accent-text: oklch(0.680 0.120 165);
@@ -302,7 +305,7 @@
     --color-primary: oklch(0.52 0.140 80);
     --color-primary-hover: oklch(0.47 0.130 80);
     --color-primary-light: oklch(0.20 0.030 80);
-    --color-primary-text: oklch(0.60 0.120 80);
+    --color-primary-text: oklch(0.69 0.120 80);
     --color-input-focus-ring: oklch(0.47 0.140 80);
   }
 
@@ -310,7 +313,7 @@
     --color-primary: oklch(0.56 0.151 350);
     --color-primary-hover: oklch(0.51 0.140 350);
     --color-primary-light: oklch(0.20 0.030 350);
-    --color-primary-text: oklch(0.64 0.130 350);
+    --color-primary-text: oklch(0.71 0.130 350);
     --color-input-focus-ring: oklch(0.52 0.151 350);
   }
 
@@ -318,7 +321,7 @@
     --color-primary: oklch(0.56 0.151 310);
     --color-primary-hover: oklch(0.51 0.140 310);
     --color-primary-light: oklch(0.20 0.030 310);
-    --color-primary-text: oklch(0.64 0.130 310);
+    --color-primary-text: oklch(0.71 0.130 310);
     --color-input-focus-ring: oklch(0.52 0.151 310);
   }
 
@@ -326,7 +329,7 @@
     --color-primary: oklch(0.55 0.050 250);
     --color-primary-hover: oklch(0.50 0.045 250);
     --color-primary-light: oklch(0.20 0.015 250);
-    --color-primary-text: oklch(0.62 0.050 250);
+    --color-primary-text: oklch(0.69 0.050 250);
     --color-input-focus-ring: oklch(0.50 0.060 250);
   }
 }
@@ -364,4 +367,9 @@ body {
 @keyframes tourBackdropIn {
   from { opacity: 0; }
   to   { opacity: 1; }
+}
+
+@keyframes dropdownIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
 }

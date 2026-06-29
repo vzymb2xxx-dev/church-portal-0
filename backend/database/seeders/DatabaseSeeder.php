@@ -57,5 +57,6 @@ class DatabaseSeeder extends Seeder
         \App\Models\Setting::set('setup_completed', 'true');
         \App\Models\Setting::set('demo_data_loaded', 'true');
         \App\Models\Setting::set('church_name', 'Grace Fellowship');
+        \App\Models\Setting::set('default_currency', 'PHP');
     }
 }

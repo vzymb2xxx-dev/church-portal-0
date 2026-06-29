@@ -111,8 +111,11 @@ class DemoSeeder extends Seeder
         // ── Households ──
         $memberChunks = Member::where('status', '!=', 'visitor')->take(36)->get()->chunk(3);
         foreach ($memberChunks as $index => $chunk) {
+            $parts = explode(' ', $chunk->first()->name, 2);
+            $surname = $parts[1] ?? $parts[0];
+
             $household = Household::create([
-                'name' => fake()->lastName().' Household',
+                'name' => $surname.' Household',
                 'address' => fake()->streetAddress(),
                 'phone' => fake()->phoneNumber(),
                 'notes' => $index % 4 === 0 ? 'Pastoral visit recommended this quarter.' : null,

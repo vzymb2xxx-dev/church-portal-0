@@ -23,7 +23,7 @@ return new class extends Migration
         DB::table('settings')->insert([
             [
                 'key'        => 'default_currency',
-                'value'      => 'USD',
+                'value'      => 'PHP',
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
