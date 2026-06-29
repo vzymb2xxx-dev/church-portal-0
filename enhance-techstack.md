@@ -1,384 +1,330 @@
-# Church Staff & Pastor Dashboard — Tech Stack & Architecture Plan
+# Church Portal — Enhancement Plan (Revised)
 
-> Feed this document to Claude Code as the implementation blueprint.
-> Backend: existing Laravel application.
-
----
-
-## Project Overview
-
-A mobile-first, offline-first PWA for church staff, pastors, finance heads, and leaders.
-Used for data entry (offerings, attendance, reports), dashboards, and finance tracking.
-Runs standalone on mobile devices. Syncs to the existing Laravel backend only when internet is available.
+> Ponytail ultra revision of the original offline-first PWA plan.
+> Kept: giving-records approval workflow, PWA service worker, polling.
+> Killed: Dexie, Zustand, TanStack Query, shadcn/ui, role rename, version/device_id/submitted_by, SyncController, entry abstraction.
 
 ---
 
-## 1. Tech Stack
+## What survived the ladder
 
-### Frontend
-| Layer | Tool | Reason |
+| Original proposal | Verdict | Why |
 |---|---|---|
-| Framework | React + Vite | Fast builds, excellent PWA plugin support |
-| PWA | `vite-plugin-pwa` | Auto-generates service worker + web manifest |
-| UI Components | shadcn/ui | Accessible, mobile-friendly, unstyled base |
-| Styling | Tailwind CSS | Mobile-first utility classes |
-| State | Zustand | Lightweight, no boilerplate |
-| Data Fetching | TanStack Query (React Query) | Cache-first, background sync, manual refetch |
-
-### Offline & Local Storage
-| Layer | Tool | Reason |
-|---|---|---|
-| Local Database | Dexie.js (IndexedDB) | Structured offline storage, fast reads, queryable |
-| Sync Queue | Dexie table (`syncQueue`) | Queues all offline writes for later sync |
-| Caching | Workbox (via vite-plugin-pwa) | Cache-first for assets, stale-while-revalidate for API |
-
-### Backend (Existing Laravel)
-| Layer | Tool | Reason |
-|---|---|---|
-| Backend + DB | Laravel (existing) | Keep existing app, expose API routes |
-| Auth | Laravel Sanctum | Token-based API auth, token cached locally for offline access |
-| Real-time | Polling every 30s | Sufficient for church use, zero infra overhead |
-| API | Laravel JSON API routes | RESTful endpoints for sync and approval actions |
-
-> **Real-time alternative:** If push notifications to approvers are needed later,
-> add Laravel Reverb (free, self-hosted) or Pusher. Not required for initial build.
+| Approval workflow (giving records) | ✅ Keep | Financial accountability is real church governance |
+| `vite-plugin-pwa` | ✅ Keep | Static asset caching for a mobile app — 1 dep, 1 config block |
+| 30s polling | ✅ Keep | `setInterval` + `fetch`. 5 lines, zero deps |
+| Sanctum token offline | ✅ Already done | Token is in `localStorage` |
+| Dexie.js + sync queue | ❌ YAGNI | ~200 records = 20KB full refetch. Add when field workers have no signal |
+| Zustand | ❌ YAGNI | `useState` + outlet context works. Add when state passes through >3 levels |
+| TanStack Query | ❌ YAGNI | No cache invalidation problem. Add when cache-miss latency is measured |
+| shadcn/ui | ❌ YAGNI | `lib/ui.tsx` has working components. Add when they can't meet a requirement |
+| Role rename (`admin/pastor/finance_head`) | ❌ YAGNI | Current 5 roles express all permissions. Touches 12 locations for nothing |
+| `version` column | ❌ YAGNI | `where('status','pending')->firstOrFail()` handles the race |
+| `device_id` column | ❌ YAGNI | 3 phones. No consumer for this data |
+| `submitted_by` column | ❌ Redundant | `recorded_by` FK already exists on `giving_records` |
+| `synced_at` column | ❌ YAGNI | No sync layer to timestamp |
+| SyncController | ❌ YAGNI | Full refetch < delta sync endpoint payload at this scale |
+| EntryController (generic entries) | ❌ YAGNI | Only `giving_records` needs approval. Don't abstract one table |
+| Reverb/WebSockets | ❌ YAGNI | 30s polling is instant enough for a church |
+| `draft` status | ❌ YAGNI | No offline write queue → no draft state. `pending` is the entry point |
+| Duplicate detection | ❌ YAGNI | Add when approvers report it as a problem |
 
 ---
 
-## 2. Laravel Backend Setup
+## 1. Migration
 
-### Install Sanctum
-```bash
-composer require laravel/sanctum
-php artisan vendor:publish --provider="Laravel\Sanctum\SanctumServiceProvider"
-php artisan migrate
-```
-
-### API Routes (`routes/api.php`)
 ```php
-// Auth
-Route::post('/login', [AuthController::class, 'login']);
-Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
+// 2024_01_01_000016_add_approval_to_giving_records.php
 
-// Entry submission (Leaders / Input Staff)
-Route::middleware('auth:sanctum')->group(function () {
-    Route::post('/entries', [EntryController::class, 'store']);
-    Route::patch('/entries/{id}', [EntryController::class, 'update']); // own draft/rejected only
-    Route::get('/entries/mine', [EntryController::class, 'mine']);
-
-    // Approval queue (Finance Head / Pastor)
-    Route::get('/entries/pending', [EntryController::class, 'pending']);
-    Route::patch('/entries/{id}/approve', [EntryController::class, 'approve']);
-    Route::patch('/entries/{id}/reject', [EntryController::class, 'reject']);
-
-    // Sync pull — get latest approved records since last sync
-    Route::get('/sync/pull', [SyncController::class, 'pull']);
+Schema::table('giving_records', function (Blueprint $table) {
+    $table->string('status')->default('approved')->after('notes');
+    $table->foreignId('approved_by')->nullable()->constrained('users')->nullOnDelete()->after('status');
+    $table->timestamp('approved_at')->nullable()->after('approved_by');
+    $table->text('rejection_reason')->nullable()->after('approved_at');
 });
-```
 
-### Optimistic Lock on Approve (Controller)
-```php
-// EntryController::approve()
-// Prevents double-approve race condition from two devices
-$entry = Entry::where('id', $id)
-               ->where('status', 'pending')
-               ->firstOrFail(); // 404 if already approved — handled gracefully on client
-
-$entry->update([
-    'status'      => 'approved',
-    'approved_by' => auth()->id(),
-    'approved_at' => now(),
-    'version'     => $entry->version + 1,
-]);
-```
-
-If a second approver hits the same record, `firstOrFail()` throws a 404.
-Client shows: *"This record was already approved."*
-
-### Migration Fields (add to every entry table)
-```php
-// Add to offerings, attendance, reports, finance tables
-$table->string('status')->default('draft');       // draft|pending|approved|rejected
-$table->foreignId('submitted_by')->constrained('users');
-$table->string('device_id');
-$table->timestamp('submitted_at')->nullable();
-$table->foreignId('approved_by')->nullable()->constrained('users');
-$table->timestamp('approved_at')->nullable();
-$table->text('rejection_reason')->nullable();
-$table->unsignedInteger('version')->default(1);   // soft concurrency guard
-$table->timestamp('synced_at')->nullable();        // last sync from client
-```
-
-### Role-Based Middleware
-```php
-// Use Laravel Gates or a simple roles column on users table
-// roles: leader | finance_head | pastor | admin
-
-Route::patch('/entries/{id}/approve', ...)
-    ->middleware(['auth:sanctum', 'role:finance_head,pastor,admin']);
+// ponytail: existing records are final — default 'approved'. New leader submissions start 'pending'.
 ```
 
 ---
 
-## 3. PWA Configuration
+## 2. Status Flow
 
-```json
-// manifest.json (auto-generated by vite-plugin-pwa)
-{
-  "name": "Church Dashboard",
-  "short_name": "ChurchApp",
-  "start_url": "/",
-  "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#1e3a5f",
-  "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
-  ]
-}
+```
+pending → approved
+        ↘
+        rejected → (leader edits) → pending
 ```
 
-**Service Worker Strategy (Workbox):**
-- Static assets → Cache First
-- `/api/*` calls → Network First with Cache Fallback
-- Offline fallback page → pre-cached
+- `leader`: creates `pending`, edits own `pending`/`rejected` only
+- `finance_staff` / `head_pastor` / `super_admin`: approve/reject, or create `approved` directly
+- `approved` is immutable — reject to edit
 
 ---
 
-## 4. Data Architecture
+## 3. Backend — GivingRecordController
 
-### Record Status Flow
+### Store
 
-```
-draft → pending → approved
-                ↘
-              rejected → (leader corrects) → pending
-```
-
-Every data entry moves through this flow. Nothing in `approved` state
-can be modified without going back through `pending`.
-
-### Base Record Schema (shared JS-side shape)
-
-```js
+```php
+public function store(Request $request)
 {
-  id: string,                  // Laravel DB ID (null until synced)
-  localId: string,             // Dexie auto ID (always present)
-  status: "draft" | "pending" | "approved" | "rejected",
-  submittedBy: string,         // user ID
-  submittedAt: ISO8601,
-  deviceId: string,            // which device submitted
-  approvedBy: string | null,
-  approvedAt: ISO8601 | null,
-  rejectionReason: string | null,
-  version: number,             // increments on every Laravel save
-  syncedAt: ISO8601 | null     // null = not yet synced to server
+    $data = $request->validate([
+        'member_id'    => 'nullable|exists:members,id',
+        'event_id'     => 'nullable|exists:events,id',
+        'type'         => 'required|string',
+        'amount'       => 'required|numeric|min:0',
+        'currency_iso' => 'required|string|size:3',
+        'given_at'     => 'required|date',
+        'notes'        => 'nullable|string',
+    ]);
+
+    $user = $request->user();
+    $autoApprove = $user->hasAnyRole(['super_admin', 'head_pastor', 'finance_staff']);
+
+    $record = GivingRecord::create([
+        ...$data,
+        'recorded_by' => $user->id,
+        'status'      => $autoApprove ? 'approved' : 'pending',
+        'approved_by' => $autoApprove ? $user->id : null,
+        'approved_at' => $autoApprove ? now() : null,
+    ]);
+
+    return response()->json($record, 201);
 }
 ```
 
-### Dexie Local DB Tables
+### Approve — race-safe, no version column
 
-```js
-db.version(1).stores({
-  offerings:    '++localId, id, status, submittedBy, syncedAt',
-  attendance:   '++localId, id, status, submittedBy, syncedAt',
-  reports:      '++localId, id, status, submittedBy, syncedAt',
-  finance:      '++localId, id, status, submittedBy, syncedAt',
-  syncQueue:    '++id, recordId, collection, operation, status, retries, createdAt',
-  users:        'id, role',   // cached for offline role checks
+```php
+// ponytail: where('status','pending')->firstOrFail() prevents double-approve — no version column needed
+public function approve(GivingRecord $givingRecord)
+{
+    $record = GivingRecord::where('id', $givingRecord->id)
+        ->where('status', 'pending')
+        ->firstOrFail();
+
+    $record->update([
+        'status'      => 'approved',
+        'approved_by' => auth()->id(),
+        'approved_at' => now(),
+    ]);
+
+    return response()->json($record);
+}
+```
+
+### Reject — reason required
+
+```php
+public function reject(Request $request, GivingRecord $givingRecord)
+{
+    $data = $request->validate(['rejection_reason' => 'required|string']);
+
+    $record = GivingRecord::where('id', $givingRecord->id)
+        ->where('status', 'pending')
+        ->firstOrFail();
+
+    $record->update([
+        'status'           => 'rejected',
+        'rejection_reason' => $data['rejection_reason'],
+    ]);
+
+    return response()->json($record);
+}
+```
+
+### Index — query scoping
+
+```php
+public function index(Request $request)
+{
+    $query = GivingRecord::with(['member', 'event']);
+    $user = $request->user();
+
+    if ($user->hasAnyRole(['super_admin', 'head_pastor', 'finance_staff'])) {
+        $query->when($request->status, fn($q, $s) => $q->where('status', $s));
+    } else {
+        // ponytail: leaders see own pending/rejected + all approved — no separate "mine" endpoint
+        $query->where(function ($q) use ($user) {
+            $q->where('status', 'approved')
+              ->orWhere(function ($q2) use ($user) {
+                  $q2->where('recorded_by', $user->id)
+                      ->whereIn('status', ['pending', 'rejected']);
+              });
+        });
+    }
+
+    return $query->orderByDesc('given_at')->paginate(50);
+}
+```
+
+### Update — only own pending/rejected
+
+```php
+public function update(Request $request, GivingRecord $givingRecord)
+{
+    $user = $request->user();
+
+    if (!$user->hasAnyRole(['super_admin', 'head_pastor', 'finance_staff'])) {
+        abort_unless(
+            $givingRecord->recorded_by === $user->id
+                && in_array($givingRecord->status, ['pending', 'rejected']),
+            403
+        );
+        // editing resets to pending
+        $givingRecord->status = 'pending';
+        $givingRecord->rejection_reason = null;
+    }
+
+    $data = $request->validate([/* same fields as store */]);
+    $givingRecord->update($data);
+    return response()->json($givingRecord);
+}
+```
+
+### Routes
+
+```php
+// Add to existing giving-records block in routes/api.php
+Route::patch('/giving-records/{givingRecord}/approve', [GivingRecordController::class, 'approve'])
+    ->middleware('role:super_admin,head_pastor,finance_staff');
+Route::patch('/giving-records/{givingRecord}/reject', [GivingRecordController::class, 'reject'])
+    ->middleware('role:super_admin,head_pastor,finance_staff');
+```
+
+---
+
+## 4. PWA — vite-plugin-pwa
+
+### Install
+
+```bash
+cd frontend && npm install vite-plugin-pwa --save-dev
+```
+
+### Config
+
+```ts
+// vite.config.ts — add VitePWA plugin
+import { VitePWA } from 'vite-plugin-pwa'
+
+VitePWA({
+  registerType: 'autoUpdate',
+  manifest: {
+    name: 'Church Portal',
+    short_name: 'Church',
+    start_url: '/dashboard',
+    display: 'standalone',
+    background_color: '#ffffff',
+    theme_color: '#7B4E2E',
+    icons: [{ src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
+  },
+  workbox: {
+    globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+    // ponytail: network-first for API — stale cache only when actually offline
+    runtimeCaching: [{
+      urlPattern: /\/api\//,
+      handler: 'NetworkFirst',
+      options: { cacheName: 'api-cache', networkTimeoutSeconds: 5, expiration: { maxEntries: 50 } },
+    }],
+  },
 })
 ```
 
----
+Delete the hand-written `public/manifest.json` — the plugin generates it.
 
-## 5. Concurrency & Conflict Handling — Approval Layer Decision
+### Offline behavior
 
-### Decision: Approval Layer as the Conflict Resolver
-
-**No automatic merge or complex conflict resolution is implemented.**
-Concurrency is handled entirely through the approval gate.
-
-**Rationale:**
-- Two devices submitting the same entry creates two `pending` records
-- The approver (finance head / pastor) sees both in the review queue
-- They approve one, reject the other with a note
-- Human judgment is the conflict resolver — appropriate for financial data
-
-### This Eliminates:
-- Last-write-wins silent overwrites
-- Merge conflict UI complexity
-- Version mismatch error handling on the client
-
-### The One Technical Guard Needed:
-
-Only one edge case needs code: **two approvers tapping Approve on the same record simultaneously.**
-
-Handled in Laravel via `where('status', 'pending')->firstOrFail()` — the second
-request gets a 404, client shows a friendly message. No extra packages needed.
+- Static assets: cache-first (Workbox default)
+- API: network-first, 5s timeout, falls back to cached response
+- Forms: submit normally. If offline, fetch fails → existing error banner shows. No queue.
+- Add offline queue when: field workers report they can't submit because of no signal
 
 ---
 
-## 6. Role-Based Access
+## 5. Polling
 
-| Role | Permissions |
-|---|---|
-| Leader / Input Staff | Create and edit own `draft` + `rejected` entries only |
-| Finance Head | View all `pending` entries, approve or reject with reason |
-| Pastor | View all `approved` records and dashboard summaries |
-| Admin | Full access, can override any status |
+```ts
+// frontend/src/hooks/usePolling.ts
+// ponytail: setInterval + ref — no TanStack Query for 1 endpoint
 
-Roles stored in Laravel `users` table. Cached in Dexie for offline role-based UI rendering.
+import { useEffect, useRef } from 'react'
 
----
-
-## 7. Sync Queue Flow
-
-```
-User submits entry (online or offline)
-        │
-        ▼
-Save to Dexie locally (status: "draft" or "pending")
-Add to syncQueue table
-        │
-   Check connectivity
-        │
-  ┌─────┴─────┐
-Offline      Online
-  │              │
-Wait         Flush syncQueue
-  │              │
-  └──────────────┘
-        │
-        ▼
-POST to Laravel /api/entries
-        │
-  ┌─────┴──────┐
-Success       Fail (network)
-  │                │
-Update local    Keep in queue
-syncedAt        Retry with exponential backoff
-Store Laravel
-ID on record
-```
-
-**Sync Queue Record:**
-```js
-{
-  id: autoincrement,
-  recordId: localId,         // Dexie local ID
-  collection: "offerings",
-  operation: "create" | "update",
-  payload: JSON,             // full record snapshot
-  status: "pending" | "synced" | "failed",
-  retries: 0,
-  createdAt: ISO8601
+export function usePolling(callback: () => void, enabled: boolean, intervalMs = 30_000) {
+  const saved = useRef(callback)
+  useEffect(() => { saved.current = callback }, [callback])
+  useEffect(() => {
+    if (!enabled) return
+    const id = setInterval(() => saved.current(), intervalMs)
+    return () => clearInterval(id)
+  }, [enabled, intervalMs])
 }
 ```
 
-**Polling for approval updates (every 30s when online):**
-```js
-// useSync.js
-useEffect(() => {
-  if (!isOnline) return;
-  const interval = setInterval(() => {
-    pullLatestFromLaravel(); // GET /api/sync/pull?since=lastSyncedAt
-  }, 30_000);
-  return () => clearInterval(interval);
-}, [isOnline]);
+Usage: poll `/api/giving-records?status=pending` when user is an approver.
+Refresh pending count badge. Stops when tab hidden (optional `document.visibilityState`).
+
+---
+
+## 6. Frontend — api.ts
+
+```ts
+export type GivingStatus = 'pending' | 'approved' | 'rejected'
+
+// Add to GivingRecord interface:
+//   status: GivingStatus
+//   approved_by: number | null
+//   approved_at: string | null
+//   rejection_reason: string | null
+
+export async function approveGivingRecord(token: string, id: number): Promise<GivingRecord> {
+  return request<GivingRecord>(`/api/giving-records/${id}/approve`, {
+    method: 'PATCH', headers: headers(token),
+  })
+}
+
+export async function rejectGivingRecord(token: string, id: number, reason: string): Promise<GivingRecord> {
+  return request<GivingRecord>(`/api/giving-records/${id}/reject`, {
+    method: 'PATCH', headers: headers(token), body: JSON.stringify({ rejection_reason: reason }),
+  })
+}
 ```
 
 ---
 
-## 8. Offline Indicators (UI Requirements)
+## 7. Frontend — Giving Page
 
-- Persistent banner when offline: `"Offline — data saved locally"`
-- Badge count on pending sync items
-- On reconnect: auto-flush queue, show `"Synced X records"`
-- All forms submittable offline — no network gate on submission
-
----
-
-## 9. Approval UI Flow (Finance Head / Pastor)
-
-```
-Pending Review Screen
-┌─────────────────────────────┐
-│ ⏳ Pending Entries (3)       │
-├─────────────────────────────┤
-│ Offering — June 29          │
-│ Submitted by: Leader Juan   │
-│ Amount: ₱5,000              │
-│ [Approve]  [Reject ▾]       │
-├─────────────────────────────┤
-│ Offering — June 29  ⚠ DUP  │ ← flagged as potential duplicate
-│ Submitted by: Leader Maria  │
-│ Amount: ₱5,000              │
-│ [Approve]  [Reject ▾]       │
-└─────────────────────────────┘
-```
-
-- Rejection requires a reason before submitting
-- Rejected entries return to the submitter's dashboard with reason shown
-- Duplicate flag: group pending entries by `collection + date + amount`, highlight visually
+- Status filter dropdown (`all` / `pending` / `approved` / `rejected`) — reuse existing filter badge pattern
+- Approvers see Approve / Reject buttons on `pending` rows
+- Reject opens existing `ConfirmDialog` with required reason textarea
+- Rejected rows show rejection reason inline
+- Pending count badge in nav (via polling)
 
 ---
 
-## 10. Frontend Folder Structure
+## 8. Implementation Order
 
-```
-src/
-├── app/                   # Route pages
-│   ├── dashboard/
-│   ├── entries/
-│   ├── review/            # Approver screen
-│   └── settings/
-├── components/
-│   ├── ui/                # shadcn components
-│   ├── forms/             # Entry forms per data type
-│   └── status/            # Sync badge, offline banner
-├── db/
-│   ├── dexie.js           # DB schema and instance
-│   └── syncQueue.js       # Queue flush logic
-├── hooks/
-│   ├── useSync.js         # Online/offline detection + sync trigger + polling
-│   ├── useOfflineQuery.js # TanStack Query + Dexie bridge
-│   └── useRole.js         # Cached role checks
-├── lib/
-│   ├── api.js             # Laravel API client (axios + Sanctum token)
-│   └── connectivity.js    # navigator.onLine + event listeners
-├── store/
-│   └── useAppStore.js     # Zustand global state
-└── sw/
-    └── service-worker.js  # Workbox strategies
-```
+1. Migration — 4 columns on `giving_records`
+2. Backend — approve/reject endpoints, index scoping, update guard
+3. Frontend types + API functions
+4. Giving page — status filter, approve/reject UI, rejection dialog
+5. PWA — install plugin, configure Workbox, delete old manifest
+6. Polling — hook + pending badge
 
 ---
 
-## 11. Key Implementation Notes for Claude Code
+## Cut: add when
 
-1. **All form submissions go to Dexie first** — never directly to Laravel API
-2. **TanStack Query reads from Dexie**, not directly from Laravel (Laravel is sync target only)
-3. **Status field is sacred** — no UI path should skip the `pending → approved` flow
-4. **Finance records**: rejection reason required, approver name logged, `approved_at` immutable
-5. **Duplicate detection**: on approval screen, flag entries with matching `collection + date + amount`
-6. **Laravel gates/policies**: enforce role checks server-side — never trust client-side role alone
-7. **Sanctum token**: store in `localStorage` on login, attach as `Authorization: Bearer` on all API calls
-8. **deviceId**: generate once on first app load (`crypto.randomUUID()`), persist in `localStorage`, include in every record payload
-9. **Sync pull endpoint** (`GET /api/sync/pull?since=timestamp`): returns only records updated after `since` — keeps payload small
-10. **Version field**: increment in Laravel on every save, used only as the soft guard on the double-approve edge case — no client-side version conflict logic needed
-
----
-
-## 12. Summary
-
-| Decision | Choice |
+| Cut | Add when |
 |---|---|
-| Offline storage | Dexie.js (IndexedDB) |
-| Sync strategy | Queue-based, flush on reconnect |
-| Conflict resolution | Approval layer — human resolves, not code |
-| Concurrency guard | `where status = pending` lock in Laravel controller |
-| Backend | Laravel (existing) + Sanctum |
-| Real-time / notifications | Polling every 30s (upgrade to Reverb later if needed) |
-| Auth | Laravel Sanctum, token cached offline |
-| PWA | vite-plugin-pwa, display: standalone |
-| UI | shadcn/ui + Tailwind CSS, mobile-first |
+| Dexie / IndexedDB | Offline form submission proven necessary (field workers, no signal) |
+| Zustand | State passes through >3 component levels |
+| TanStack Query | Cache-miss latency measured, or >5 endpoints need background refresh |
+| shadcn/ui | Existing `lib/ui.tsx` can't meet an a11y/UX requirement |
+| Role rename | A permission can't be expressed with current 5 roles |
+| `version` column | Optimistic locking needed beyond the approval gate |
+| `device_id` | Device-level audit required by incident |
+| SyncController | Full refetch payload > 500KB |
+| Reverb | Real-time push to approvers requested |
+| Duplicate detection | Approvers report duplicate submissions as a problem |

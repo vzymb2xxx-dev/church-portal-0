@@ -5,14 +5,19 @@ import {
   createGivingRecord,
   updateGivingRecord,
   deleteGivingRecord,
+  approveGivingRecord,
+  rejectGivingRecord,
   fetchEvent,
+  canViewGiving,
   type GivingRecord,
   type GivingRecordPayload,
+  type GivingStatus,
   type Member,
   type Event as ApiEvent,
+  type User,
 } from '../lib/api'
 import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, FormModal, SearchableSelect, SortHeader, fmtDate, Table, TableHead, useCurrency, CURRENCY_OPTIONS, formatCurrency, type Currency } from '../lib/ui'
-import { Plus, Pencil, Trash2, Search, HandCoins, X, CalendarDays } from 'lucide-react'
+import { Plus, Pencil, Trash2, Search, HandCoins, X, CalendarDays, Check, XCircle } from 'lucide-react'
 
 const GIVING_TYPES = ['tithe', 'offering', 'pledge', 'donation', 'others'] as const
 type GivingType = typeof GIVING_TYPES[number]
@@ -31,6 +36,18 @@ const TYPE_COLORS: Record<GivingType, { bg: string; text: string; hover: string 
   pledge: { bg: 'bg-growth-3', text: 'text-growth-3-text', hover: 'hover:text-growth-3-text' },
   donation: { bg: 'bg-growth-2', text: 'text-growth-2-text', hover: 'hover:text-growth-2-text' },
   others: { bg: 'bg-surface', text: 'text-muted', hover: 'hover:text-ink' },
+}
+
+const STATUS_LABELS: Record<GivingStatus, string> = {
+  pending: 'Pending',
+  approved: 'Approved',
+  rejected: 'Rejected',
+}
+
+const STATUS_COLORS: Record<GivingStatus, { bg: string; text: string }> = {
+  pending: { bg: 'bg-growth-2', text: 'text-growth-2-text' },
+  approved: { bg: 'bg-growth-3', text: 'text-growth-3-text' },
+  rejected: { bg: 'bg-error-light', text: 'text-error-text' },
 }
 
 // ponytail: church giving happens on Sundays — just Today + Last Sunday covers the real need
@@ -410,10 +427,23 @@ function GivingDetailModal({ record, onClose, onEdit }: { record: GivingRecord; 
               <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${TYPE_COLORS[record.type as GivingType].bg} ${TYPE_COLORS[record.type as GivingType].text}`}>{TYPE_LABELS[record.type as GivingType]}</span>
             </div>
             <div>
+              <p className="text-xs text-muted mb-0.5">Status</p>
+              <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLORS[record.status].bg} ${STATUS_COLORS[record.status].text}`}>{STATUS_LABELS[record.status]}</span>
+            </div>
+            <div>
               <p className="text-xs text-muted mb-0.5">Giver</p>
               <span className="font-medium text-ink">{record.member?.name ?? <span className="text-muted italic">Anonymous</span>}</span>
             </div>
           </div>
+
+          {record.status === 'rejected' && record.rejection_reason && (
+            <div className="text-sm">
+              <p className="text-xs text-muted mb-1 font-medium">Rejection Reason</p>
+              <div className="rounded-lg border border-error/20 bg-error-light p-3 text-error-text text-sm whitespace-pre-wrap leading-relaxed">
+                {record.rejection_reason}
+              </div>
+            </div>
+          )}
 
           {record.event && (
             <div className="text-sm">
@@ -447,11 +477,12 @@ function GivingDetailModal({ record, onClose, onEdit }: { record: GivingRecord; 
 }
 
 export function GivingPage() {
-  const { token, members, events } = useOutletContext<{ token: string; members: Member[]; events: ApiEvent[] }>()
+  const { token, members, events, user } = useOutletContext<{ token: string; members: Member[]; events: ApiEvent[]; user: User | null }>()
   const [records, setRecords] = useState<GivingRecord[]>([])
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [typeFilter, setTypeFilter] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
   const [showForm, setShowForm] = useState(false)
   const [editing, setEditing] = useState<GivingRecord | null>(null)
   const [detailRecord, setDetailRecord] = useState<GivingRecord | null>(null)
@@ -465,24 +496,41 @@ export function GivingPage() {
   const [showCount, setShowCount] = useState(50)
   const [sortKey, setSortKey] = useState<SortKey>('given_at')
   const [sortDir, setSortDir] = useState<SortDir>('desc')
+  const [rejectingId, setRejectingId] = useState<number | null>(null)
+  const [rejectReason, setRejectReason] = useState('')
+  const [pendingCount, setPendingCount] = useState(0)
   const { confirm, dialog } = useConfirm()
   const { toast, toastElements } = useToast()
   const { showUndo, undoToastElement } = useUndoToast()
   const { currency: activeCurrency } = useCurrency()
 
+  const isApprover = canViewGiving(user)
+
   const load = useCallback(() => {
     const params: Record<string, string> = {}
     if (debouncedSearch) params.search = debouncedSearch
     if (typeFilter) params.type = typeFilter
+    if (statusFilter) params.status = statusFilter
     setLoading(true)
     setError('')
     fetchGivingRecords(token, params)
       .then(setRecords)
       .catch((err) => { setError(err instanceof Error ? err.message : 'Failed to load records'); setRecords([]) })
       .finally(() => setLoading(false))
-  }, [token, debouncedSearch, typeFilter])
+  }, [token, debouncedSearch, typeFilter, statusFilter])
 
   useEffect(() => { load() }, [load])
+
+  // ponytail: setInterval polling for pending count — no TanStack Query needed for 1 endpoint
+  useEffect(() => {
+    if (!isApprover) return
+    const fetchPending = () => fetchGivingRecords(token, { status: 'pending' })
+      .then(r => setPendingCount(r.length))
+      .catch(() => {})
+    fetchPending()
+    const id = setInterval(fetchPending, 30_000)
+    return () => clearInterval(id)
+  }, [token, isApprover])
 
   useEffect(() => { setShowCount(50) }, [debouncedSearch, typeFilter])
 
@@ -522,7 +570,7 @@ export function GivingPage() {
   }, {})
   const isoKeys = Object.keys(totalsByCurrency)
   const isMixedCurrency = isoKeys.length > 1
-  const activeFilters = typeFilter || debouncedSearch
+  const activeFilters = typeFilter || debouncedSearch || statusFilter
 
   // Auto-load more on window scroll
   useEffect(() => {
@@ -577,6 +625,32 @@ export function GivingPage() {
   function clearFilters() {
     setSearch('')
     setTypeFilter('')
+    setStatusFilter('')
+  }
+
+  async function handleApprove(id: number) {
+    try {
+      await approveGivingRecord(token, id)
+      toast('Record approved')
+      setPendingCount(c => Math.max(0, c - 1))
+      load()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to approve record')
+    }
+  }
+
+  async function handleReject() {
+    if (!rejectingId || !rejectReason.trim()) return
+    try {
+      await rejectGivingRecord(token, rejectingId, rejectReason.trim())
+      toast('Record rejected')
+      setPendingCount(c => Math.max(0, c - 1))
+      setRejectingId(null)
+      setRejectReason('')
+      load()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to reject record')
+    }
   }
 
   return (
@@ -586,7 +660,14 @@ export function GivingPage() {
       {undoToastElement}
 
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold text-ink">Giving</h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-xl font-semibold text-ink">Giving</h1>
+          {isApprover && pendingCount > 0 && (
+            <button onClick={() => setStatusFilter('pending')} className="inline-flex items-center gap-1 rounded-full bg-growth-2 px-2.5 py-0.5 text-xs font-medium text-growth-2-text hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring" aria-label={`${pendingCount} pending records awaiting approval`}>
+              {pendingCount} pending
+            </button>
+          )}
+        </div>
         <button onClick={() => { setEditing(null); setShowForm(true) }} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Plus size={18} strokeWidth={1.5} />Add Record</button>
       </div>
 
@@ -629,9 +710,16 @@ export function GivingPage() {
             {GIVING_TYPES.map(t => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}
           </select>
         </div>
+        <div>
+          <label htmlFor="giving-filter-status" className="sr-only">Filter by status</label>
+          <select id="giving-filter-status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} aria-label={`Filter by status — currently: ${statusFilter ? STATUS_LABELS[statusFilter as GivingStatus] : 'all statuses'}`} className={`rounded-lg border bg-bg px-3 py-2.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring ${statusFilter ? 'border-primary' : 'border-input-border'}`}>
+            <option value="">All statuses</option>
+            {(Object.keys(STATUS_LABELS) as GivingStatus[]).map(s => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
+          </select>
+        </div>
       </div>
 
-      {(debouncedSearch || typeFilter) && records.length > 0 && (
+      {(debouncedSearch || typeFilter || statusFilter) && records.length > 0 && (
         <div className="flex items-center gap-2 text-sm">
           <span className="text-muted">{records.length} result{records.length === 1 ? '' : 's'}</span>
           <div className="flex flex-wrap gap-1.5">
@@ -645,6 +733,12 @@ export function GivingPage() {
               <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${TYPE_COLORS[typeFilter as GivingType].bg} ${TYPE_COLORS[typeFilter as GivingType].text}`}>
                 {TYPE_LABELS[typeFilter as GivingType]}
                 <button onClick={() => setTypeFilter('')} className={`${TYPE_COLORS[typeFilter as GivingType].hover} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded`} aria-label="Clear type filter"><X size={12} strokeWidth={1.5} /></button>
+              </span>
+            )}
+            {statusFilter && (
+              <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLORS[statusFilter as GivingStatus].bg} ${STATUS_COLORS[statusFilter as GivingStatus].text}`}>
+                {STATUS_LABELS[statusFilter as GivingStatus]}
+                <button onClick={() => setStatusFilter('')} className="hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded" aria-label="Clear status filter"><X size={12} strokeWidth={1.5} /></button>
               </span>
             )}
           </div>
@@ -663,14 +757,29 @@ export function GivingPage() {
       )}
 
       {detailRecord && (
-        <GivingDetailModal 
-          record={detailRecord} 
-          onClose={() => setDetailRecord(null)} 
+        <GivingDetailModal
+          record={detailRecord}
+          onClose={() => setDetailRecord(null)}
           onEdit={() => {
             setEditing(detailRecord)
             setShowForm(true)
           }}
         />
+      )}
+
+      {rejectingId !== null && (
+        <FormModal title="Reject Record" onClose={() => { setRejectingId(null); setRejectReason('') }} dirty={rejectReason !== ''}>
+          <div className="space-y-4">
+            <div>
+              <label htmlFor="reject-reason" className="mb-1 block text-sm font-medium text-ink">Reason <span className="text-error-text">*</span></label>
+              <textarea id="reject-reason" value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} rows={3} autoFocus className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" placeholder="e.g. Duplicate entry, incorrect amount…" />
+            </div>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => { setRejectingId(null); setRejectReason('') }} className="rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">Cancel</button>
+              <button type="button" onClick={handleReject} disabled={!rejectReason.trim()} className="rounded-lg bg-error px-4 py-2 text-sm font-medium text-bg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60">Reject Record</button>
+            </div>
+          </div>
+        </FormModal>
       )}
 
       {loading ? (
@@ -687,10 +796,24 @@ export function GivingPage() {
               <div key={r.id} onClick={() => setDetailRecord(r)} className="rounded-xl border border-surface-border bg-bg p-4 shadow-card cursor-pointer hover:bg-surface-hover transition-colors group">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-ink group-hover:text-primary transition-colors">{r.member?.name ?? <span className="text-muted italic">Anonymous</span>}</p>
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm font-medium text-ink group-hover:text-primary transition-colors">{r.member?.name ?? <span className="text-muted italic">Anonymous</span>}</p>
+                      {r.status !== 'approved' && (
+                        <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-medium ${STATUS_COLORS[r.status].bg} ${STATUS_COLORS[r.status].text}`}>{STATUS_LABELS[r.status]}</span>
+                      )}
+                    </div>
                     <p className="text-xs text-muted">{fmtDate(r.given_at)}</p>
+                    {r.status === 'rejected' && r.rejection_reason && (
+                      <p className="mt-1 text-xs text-error-text">⚠ {r.rejection_reason}</p>
+                    )}
                   </div>
                   <div className="flex gap-1 shrink-0" onClick={(evt) => evt.stopPropagation()}>
+                    {isApprover && r.status === 'pending' && (
+                      <>
+                        <button onClick={() => handleApprove(r.id)} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-growth-3-text hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Check size={14} strokeWidth={1.5} />Approve</button>
+                        <button onClick={() => setRejectingId(r.id)} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-error-text hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><XCircle size={14} strokeWidth={1.5} />Reject</button>
+                      </>
+                    )}
                     <button onClick={() => { setEditing(r); setShowForm(true) }} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Pencil size={14} strokeWidth={1.5} />Edit</button>
                     <button onClick={() => handleDelete(r.id)} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
                   </div>
@@ -716,12 +839,13 @@ export function GivingPage() {
                 <SortHeader label="Type" sortBy="type" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
                 <SortHeader label="Member" sortBy="member" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
                 <SortHeader label="Amount" sortBy="amount" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
+                <th scope="col" className="px-4 py-3 text-left font-medium text-muted">Status</th>
                 <th scope="col" className="px-4 py-3 text-right font-medium text-muted">Actions</th>
               </tr>
             </TableHead>
             <tbody className="divide-y divide-surface-divider">
               {visibleRecords.map((r) => (
-                <tr 
+                <tr
                   key={r.id}
                   onClick={() => setDetailRecord(r)}
                   className="group cursor-pointer hover:bg-surface-hover transition-colors"
@@ -737,7 +861,25 @@ export function GivingPage() {
                     <span className="font-medium text-ink">{r.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                     <span className="ml-1.5 rounded-full bg-surface px-1.5 py-0.5 text-[10px] font-semibold text-muted border border-surface-border align-middle">{r.currency_iso || 'USD'}</span>
                   </td>
+                  <td className="px-4 py-3">
+                    {r.status === 'approved' ? (
+                      <span className="text-xs text-muted">—</span>
+                    ) : (
+                      <div>
+                        <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLORS[r.status].bg} ${STATUS_COLORS[r.status].text}`}>{STATUS_LABELS[r.status]}</span>
+                        {r.status === 'rejected' && r.rejection_reason && (
+                          <p className="mt-1 max-w-[200px] text-xs text-error-text" title={r.rejection_reason}>⚠ {r.rejection_reason}</p>
+                        )}
+                      </div>
+                    )}
+                  </td>
                   <td className="px-4 py-3 text-right space-x-2" onClick={(evt) => evt.stopPropagation()}>
+                    {isApprover && r.status === 'pending' && (
+                      <>
+                        <button onClick={() => handleApprove(r.id)} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-growth-3-text hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Check size={14} strokeWidth={1.5} />Approve</button>
+                        <button onClick={() => setRejectingId(r.id)} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-error-text hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><XCircle size={14} strokeWidth={1.5} />Reject</button>
+                      </>
+                    )}
                     <button onClick={() => { setEditing(r); setShowForm(true) }} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Pencil size={14} strokeWidth={1.5} />Edit</button>
                     <button onClick={() => handleDelete(r.id)} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
                   </td>

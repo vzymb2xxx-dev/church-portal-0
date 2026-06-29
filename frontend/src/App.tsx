@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { BrowserRouter, Routes, Route, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, NavLink, Outlet } from 'react-router-dom'
 import {
   TOKEN_KEY,
   fetchUser,
@@ -25,7 +25,7 @@ import { EventsPage } from './pages/EventsPage'
 import { HierarchyPage } from './pages/HierarchyPage'
 import { MinistriesPage } from './pages/MinistriesPage'
 import { SettingsPage } from './pages/SettingsPage'
-import { LayoutDashboard, Users, LayoutGrid, HandCoins, CalendarDays, Settings, LogOut, LogIn, HelpCircle, Home, HeartHandshake, GitBranch, Shield, MoreHorizontal } from 'lucide-react'
+import { LayoutDashboard, Users, LayoutGrid, HandCoins, CalendarDays, Settings, LogOut, LogIn, HelpCircle, Home, HeartHandshake, GitBranch, Shield } from 'lucide-react'
 import { useTheme, useAccent, ThemeToggle, CurrencyProvider } from './lib/ui'
 import { TourProvider, useTour, TOURS } from './lib/tour'
 

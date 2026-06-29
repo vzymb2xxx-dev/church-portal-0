@@ -39,6 +39,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/ministries/{ministry}/members', [MinistryController::class, 'removeMember']);
     Route::apiResource('giving-records', GivingRecordController::class)
         ->middleware('role:super_admin,head_pastor,finance_staff');
+    Route::patch('/giving-records/{givingRecord}/approve', [GivingRecordController::class, 'approve'])
+        ->middleware('role:super_admin,head_pastor,finance_staff');
+    Route::patch('/giving-records/{givingRecord}/reject', [GivingRecordController::class, 'reject'])
+        ->middleware('role:super_admin,head_pastor,finance_staff');
     Route::apiResource('users', UserController::class)->only(['index', 'store', 'update', 'destroy'])
         ->middleware('role:super_admin,head_pastor');
 

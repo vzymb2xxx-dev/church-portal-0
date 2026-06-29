@@ -181,6 +181,8 @@ export interface GroupPayload {
   description?: string | null
 }
 
+export type GivingStatus = 'pending' | 'approved' | 'rejected'
+
 export interface GivingRecord {
   id: number
   member_id: number | null
@@ -192,6 +194,11 @@ export interface GivingRecord {
   currency_iso: string
   given_at: string
   notes: string | null
+  recorded_by: number | null
+  status: GivingStatus
+  approved_by: number | null
+  approved_at: string | null
+  rejection_reason: string | null
   member: Pick<Member, 'id' | 'name'> | null
   event: Pick<Event, 'id' | 'name' | 'date'> | null
   created_at: string
@@ -504,6 +511,21 @@ export async function deleteGivingRecord(token: string, id: number): Promise<voi
   await request<{ message: string }>(`/api/giving-records/${id}`, {
     method: 'DELETE',
     headers: headers(token),
+  })
+}
+
+export async function approveGivingRecord(token: string, id: number): Promise<GivingRecord> {
+  return request<GivingRecord>(`/api/giving-records/${id}/approve`, {
+    method: 'PATCH',
+    headers: headers(token),
+  })
+}
+
+export async function rejectGivingRecord(token: string, id: number, reason: string): Promise<GivingRecord> {
+  return request<GivingRecord>(`/api/giving-records/${id}/reject`, {
+    method: 'PATCH',
+    headers: headers(token),
+    body: JSON.stringify({ rejection_reason: reason }),
   })
 }
 
