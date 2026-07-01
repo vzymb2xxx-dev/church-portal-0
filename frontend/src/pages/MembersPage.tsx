@@ -15,8 +15,8 @@ import {
   STATUSES,
   GROWTH_STAGES,
 } from '../lib/api'
-import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, GrowthHistory, MemberDetailModal, FormModal, GrowthPathPopover, ImportButton, ExportButton, SearchableSelect, SortHeader, Table, TableHead } from '../lib/ui'
-import { Plus, Pencil, Trash2, Search, Loader2, X } from 'lucide-react'
+import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, GrowthHistory, MemberDetailModal, FormModal, ImportButton, ExportButton, SearchableSelect, SortHeader, Table, TableHead } from '../lib/ui'
+import { Plus, Pencil, Trash2, Search, Loader2, X, ArrowUp } from 'lucide-react'
 
 type SortKey = 'name' | 'status' | 'growth_stage' | 'group'
 type SortDir = 'asc' | 'desc'
@@ -116,7 +116,7 @@ function MemberForm({ member, groups, households, members, onSave, onCancel, sav
           items={members.filter(m => m.id !== member?.id).map(m => ({ id: m.id, name: m.name }))}
           value={form.leader_id ?? null}
           onChange={(id) => setForm({ ...form, leader_id: id })}
-          label="Leader (Upline)"
+          label="Leader"
           inputId="member-leader"
         />
         <div>
@@ -343,7 +343,7 @@ export function MembersPage() {
         <div className="min-w-[10rem] flex-1 relative">
           <label htmlFor="members-search" className="sr-only">Search members</label>
           <Search size={16} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
-          <input id="members-search" type="search" placeholder="Search name, phone, email…" value={search} onChange={(e) => setSearch(e.target.value)} className={`w-full rounded-lg border bg-bg pl-9 pr-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring ${search ? 'border-primary' : 'border-input-border'}`} />
+          <input id="members-search" type="search" placeholder="Search name, phone, email…" value={search} onChange={(e) => setSearch(e.target.value)} className={`w-full rounded-lg border bg-bg pl-9 pr-3 py-2.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring ${search ? 'border-primary' : 'border-input-border'}`} />
         </div>
         <div>
           <label htmlFor="members-filter-status" className="sr-only">Filter by status</label>
@@ -374,13 +374,13 @@ export function MembersPage() {
             {filterStatus && (
               <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUSES[filterStatus as Member['status']].bg} ${STATUSES[filterStatus as Member['status']].text}`}>
                 {STATUSES[filterStatus as Member['status']].label}
-                <button onClick={() => setFilterStatus('')} className="hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded" aria-label="Clear status filter"><X size={12} strokeWidth={1.5} /></button>
+                <button onClick={() => setFilterStatus('')} className="hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded" aria-label="Clear status filter"><X size={12} strokeWidth={1.5} /></button>
               </span>
             )}
             {filterStage && (
               <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${GROWTH_STAGES[filterStage as Member['growth_stage']].bg} ${GROWTH_STAGES[filterStage as Member['growth_stage']].text}`}>
                 {GROWTH_STAGES[filterStage as Member['growth_stage']].label}
-                <button onClick={() => setFilterStage('')} className="hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded" aria-label="Clear stage filter"><X size={12} strokeWidth={1.5} /></button>
+                <button onClick={() => setFilterStage('')} className="hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded" aria-label="Clear stage filter"><X size={12} strokeWidth={1.5} /></button>
               </span>
             )}
           </div>
@@ -425,30 +425,18 @@ export function MembersPage() {
                     <p className="text-xs text-muted">{m.phone}</p>
                   </div>
                   <div className="flex gap-1 shrink-0" onClick={(evt) => evt.stopPropagation()}>
-                    <button onClick={() => startEditing(m)} disabled={loadingId === m.id} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px] disabled:opacity-60">
-                      {loadingId === m.id ? <Loader2 size={14} strokeWidth={1.5} className="animate-spin" /> : <Pencil size={14} strokeWidth={1.5} />}Edit
+                    <button onClick={() => startEditing(m)} disabled={loadingId === m.id} aria-label={`Edit ${m.name}`} className="inline-flex items-center justify-center rounded p-2 text-primary hover:text-primary-hover hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px] min-w-[44px] disabled:opacity-60">
+                      {loadingId === m.id ? <Loader2 size={16} strokeWidth={1.5} className="animate-spin" /> : <Pencil size={16} strokeWidth={1.5} />}
                     </button>
-                    <button onClick={() => handleDelete(m.id)} disabled={loadingId === m.id} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px] disabled:opacity-60"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
+                    <button onClick={() => handleDelete(m.id)} disabled={loadingId === m.id} aria-label={`Delete ${m.name}`} className="inline-flex items-center justify-center rounded p-2 text-error-text hover:text-error hover:bg-error-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px] min-w-[44px] disabled:opacity-60"><Trash2 size={16} strokeWidth={1.5} /></button>
                   </div>
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUSES[m.status].bg} ${STATUSES[m.status].text}`}>{STATUSES[m.status].label}</span>
-                  <span onClick={(evt) => evt.stopPropagation()}>
-                    <GrowthPathPopover currentStage={m.growth_stage} />
-                  </span>
+                  <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${GROWTH_STAGES[m.growth_stage].bg} ${GROWTH_STAGES[m.growth_stage].text}`}>{GROWTH_STAGES[m.growth_stage].label}</span>
                   <span className="text-xs text-muted">{m.group?.name ?? '—'}</span>
-                  {m.leader && <span className="text-xs text-muted">↑ {m.leader.name}</span>}
+                  {m.leader && <span className="inline-flex items-center gap-0.5 text-xs text-muted"><ArrowUp size={12} strokeWidth={1.5} />{m.leader.name}</span>}
                 </div>
-                {m.latest_growth_log && (
-                  <div className="mt-1.5 flex items-center gap-1.5 text-xs text-muted">
-                    {m.latest_growth_log.old_stage ? (
-                      <span className={`rounded-full px-1.5 py-0.5 text-xs font-medium ${GROWTH_STAGES[m.latest_growth_log.old_stage].bg} ${GROWTH_STAGES[m.latest_growth_log.old_stage].text}`}>{GROWTH_STAGES[m.latest_growth_log.old_stage].label}</span>
-                    ) : null}
-                    <span>→</span>
-                    <span className={`rounded-full px-1.5 py-0.5 text-xs font-medium ${GROWTH_STAGES[m.latest_growth_log.new_stage].bg} ${GROWTH_STAGES[m.latest_growth_log.new_stage].text}`}>{GROWTH_STAGES[m.latest_growth_log.new_stage].label}</span>
-                    {m.latest_growth_log.notes && <span className="truncate max-w-[120px]">{m.latest_growth_log.notes}</span>}
-                  </div>
-                )}
               </div>
             ))}
           </div>
@@ -481,17 +469,8 @@ export function MembersPage() {
                   <td className="px-4 py-3">
                     <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUSES[m.status].bg} ${STATUSES[m.status].text}`}>{STATUSES[m.status].label}</span>
                   </td>
-                  <td className="px-4 py-3" onClick={(evt) => evt.stopPropagation()}>
-                    <GrowthPathPopover currentStage={m.growth_stage} />
-                    {m.latest_growth_log && (
-                      <div className="mt-1 flex items-center gap-1 text-xs text-muted">
-                        {m.latest_growth_log.old_stage ? (
-                          <span className={`rounded-full px-1.5 py-0.5 text-xs font-medium ${GROWTH_STAGES[m.latest_growth_log.old_stage].bg} ${GROWTH_STAGES[m.latest_growth_log.old_stage].text}`}>{GROWTH_STAGES[m.latest_growth_log.old_stage].label}</span>
-                        ) : null}
-                        <span>→</span>
-                        <span className={`rounded-full px-1.5 py-0.5 text-xs font-medium ${GROWTH_STAGES[m.latest_growth_log.new_stage].bg} ${GROWTH_STAGES[m.latest_growth_log.new_stage].text}`}>{GROWTH_STAGES[m.latest_growth_log.new_stage].label}</span>
-                      </div>
-                    )}
+                  <td className="px-4 py-3">
+                    <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${GROWTH_STAGES[m.growth_stage].bg} ${GROWTH_STAGES[m.growth_stage].text}`}>{GROWTH_STAGES[m.growth_stage].label}</span>
                   </td>
                   <td className="px-4 py-3 text-muted min-w-0 max-w-[150px] truncate">{m.group?.name ?? '—'}</td>
                   <td className="px-4 py-3 text-muted min-w-0 max-w-[150px] truncate">{m.leader?.name ?? '—'}</td>
@@ -507,7 +486,7 @@ export function MembersPage() {
           </Table>
           {/* Pagination footer */}
           {members.length > 50 && (
-            <div className="flex items-center justify-between text-sm text-muted">
+            <div className="mt-3 flex items-center justify-between rounded-lg bg-surface px-4 py-2.5 text-sm text-muted">
               <span>Showing {Math.min(showCount, members.length)} of {members.length}</span>
               {showCount < members.length && (
                 <button onClick={() => setShowCount((c) => c + 50)} className="rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">Load more</button>

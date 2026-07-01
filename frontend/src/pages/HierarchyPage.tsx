@@ -41,7 +41,7 @@ function TreeNodeRow({
         onClick={() => onOpen(node.id)}
         role="treeitem"
         aria-expanded={hasChildren ? !isCollapsed : undefined}
-        aria-label={`${node.name} — ${STATUSES[node.status].label}, ${GROWTH_STAGES[node.growth_stage].label}${childCount ? `, ${childCount} downline` : ''}`}
+        aria-label={`${node.name} — ${STATUSES[node.status].label}, ${GROWTH_STAGES[node.growth_stage].label}${childCount ? `, ${childCount} mentored` : ''}`}
       >
         {hasChildren ? (
           <button
@@ -65,7 +65,7 @@ function TreeNodeRow({
           <span className="text-[11px] text-muted shrink-0">{node.group.name}</span>
         )}
         {childCount > 0 && (
-          <span className="text-[11px] text-muted shrink-0 ml-auto">{childCount} downline</span>
+          <span className="text-[11px] text-muted shrink-0 ml-auto">{childCount} mentored</span>
         )}
       </div>
       {hasChildren && !isCollapsed && (
