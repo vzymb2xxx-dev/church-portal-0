@@ -312,10 +312,10 @@ export function TeamRosterCard({
             </span>
           )}
         </div>
-        <p className="text-xs text-muted mb-4 leading-relaxed">{team.description}</p>
+        <p className="text-xs text-muted mb-4 leading-relaxed line-clamp-3">{team.description}</p>
 
         <div className="text-xs space-y-1 text-muted border-t border-surface-divider pt-3 mt-4">
-          <p>Coordinator: <span className="font-semibold text-ink/80">{team.coordinator}</span></p>
+          <p>Coordinator: <span className="font-semibold text-ink/80">{team.coordinator || 'Unassigned'}</span></p>
           {isInit && (
             <p>Roster Members: <span className="font-semibold text-ink/80">{dbMatch.members_count ?? 0} active</span></p>
           )}
