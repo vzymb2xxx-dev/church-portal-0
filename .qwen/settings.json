@@ -53,7 +53,9 @@
       "Bash(wmic *)",
       "Bash(taskkill *)",
       "Bash(ping *)",
-      "Bash(do)"
+      "Bash(do)",
+      "Bash(where *)",
+      "Bash(move *)"
     ]
   },
   "$version": 4

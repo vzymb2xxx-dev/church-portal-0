@@ -1,11 +1,36 @@
 ---
 name: growth-path-popover
-description: Add an interactive popover to ordinal/progression badges (e.g. growth stages, ranks, levels) that reveals the full sequence with the current step highlighted — solves the hidden-progression problem where users see a label but can't discover what comes before or after.
+description: Add an interactive popover to ordinal/progression badges (e.g. growth stages, ranks, levels) that reveals the full sequence with the current step highlighted — solves the hidden-progression problem where users see a label but can't discover what comes before or after. REVERSED on list views — see Reversal section.
 source: auto-skill
 extracted_at: '2026-06-18T22:52:57.183Z'
 ---
 
 # Growth Path Popover for Ordinal/Progression Data
+
+> ## ⚠️ REVERSAL (2026-07-01): Component deleted from list views
+>
+> The `GrowthPathPopover` component (~58 lines) and its `GROWTH_KEYS` constant
+> were **deleted** from `ui.tsx`. The member list (both mobile cards and desktop
+> table) now renders a plain stage badge identical to the status badge pattern:
+>
+> ```tsx
+> <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${GROWTH_STAGES[m.growth_stage].bg} ${GROWTH_STAGES[m.growth_stage].text}`}>{GROWTH_STAGES[m.growth_stage].label}</span>
+> ```
+>
+> The `latest_growth_log` inline transition row (old → new badges) was also
+> removed from the list — that detail lives in the edit/detail modal's
+> `GrowthHistory` timeline where it belongs.
+>
+> **Why reversed:** The popover solved a "hidden progression" problem that
+> didn't justify ~70 lines of interactive component + event-listener overhead on
+> a dense list view. Users who need the full path can open the member detail
+> modal. The list badge just needs to identify the stage, same as the status
+> badge next to it. This was a YAGNI reversal under ponytail ultra mode.
+>
+> **Lesson:** Interactive popovers on list/table rows are high-cost/low-reward.
+> The full progression sequence belongs in the detail view, not inline on every
+> row. Before adding a popover to a list column, ask: would a plain badge +
+> detail-view deep-dive cover this?
 
 When an interface shows ordinal progression stages as badges (e.g. "New → Connected → Growing → Serving → Leader-ready" or "Bronze → Silver → Gold → Platinum"), the *sequence* is invisible. Users see "Growing" on a badge but don't know what comes before or after. This popover surfaces the full path on hover/focus, with the current stage highlighted.
 

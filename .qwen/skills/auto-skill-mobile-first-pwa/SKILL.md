@@ -1,6 +1,6 @@
 ---
 name: mobile-first-pwa
-description: Make a Laravel+React Tailwind app mobile-first with a PWA manifest — bottom tab bar on mobile, desktop header unchanged, manifest-only PWA (no service worker until proven needed).
+description: Make a Laravel+React Tailwind app mobile-first with a PWA manifest — bottom tab bar on mobile, desktop header unchanged, manifest-only PWA (no service worker until proven needed). Includes PWA audit checklist and iOS PNG icon generation with zero dependencies.
 source: auto-skill
 extracted_at: '2026-06-19T03:09:14.286Z'
 ---

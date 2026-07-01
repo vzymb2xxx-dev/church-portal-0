@@ -12,14 +12,17 @@ export default defineConfig({
       manifest: {
         name: 'Church Portal',
         short_name: 'Church',
+        description: 'Church community management — members, groups, growth tracking',
         start_url: '/dashboard',
         display: 'standalone',
         background_color: '#ffffff',
         theme_color: '#7B4E2E',
         icons: [
-          { src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+          { src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' },
+          { src: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png', purpose: 'any' },
         ],
       },
+      devOptions: { enabled: true },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // ponytail: network-first for API — stale cache only when actually offline
