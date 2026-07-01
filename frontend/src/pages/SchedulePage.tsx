@@ -129,7 +129,7 @@ export function SchedulePage() {
   const [showForm, setShowForm] = useState(false)
   const [editing, setEditing] = useState<ServiceAssignment | null>(null)
   const [saving, setSaving] = useState(false)
-  const [dirty, setDirty] = useState(false)
+  const [, setDirty] = useState(false)
   const { confirm } = useConfirm()
   const { toast } = useToast()
 
@@ -165,7 +165,7 @@ export function SchedulePage() {
   }
 
   async function handleDelete(a: ServiceAssignment) {
-    if (!await confirm({ message: `Delete assignment for ${a.member.name}?` })) return
+    if (!await confirm(`Delete assignment for ${a.member.name}?`)) return
     try {
       await deleteServiceAssignment(token, a.id)
       toast('Assignment deleted')

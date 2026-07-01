@@ -52,7 +52,8 @@
       "Bash(\"c:\\users\\vlico\\appdata\\local\\python\\pythoncore-3.12-64\\python.exe\" *)",
       "Bash(wmic *)",
       "Bash(taskkill *)",
-      "Bash(ping *)"
+      "Bash(ping *)",
+      "Bash(do)"
     ]
   },
   "$version": 4

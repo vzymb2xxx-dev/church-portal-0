@@ -5,8 +5,8 @@ import {
   createFundTransaction, deleteFundTransaction,
   fetchBudgets, fetchBudget, createBudget, updateBudget, deleteBudget,
   createExpense, deleteExpense,
-  type Fund, type FundDetail, type FundPayload, type FundTransactionPayload,
-  type Budget, type BudgetDetail, type BudgetPayload, type ExpensePayload,
+  type Fund, type FundDetail, type FundPayload,
+  type Budget, type BudgetDetail, type BudgetPayload,
 } from '../lib/api'
 import {
   useConfirm, useToast, ErrorBanner, FieldError, EmptyState, FormModal,
@@ -522,7 +522,7 @@ export function FinancePage() {
   const [editingBudget, setEditingBudget] = useState<Budget | null>(null)
   const [detailBudgetId, setDetailBudgetId] = useState<number | null>(null)
   const [saving, setSaving] = useState(false)
-  const [dirty, setDirty] = useState(false)
+  const [, setDirty] = useState(false)
   const { confirm } = useConfirm()
   const { toast } = useToast()
 
@@ -574,7 +574,7 @@ export function FinancePage() {
   }
 
   async function handleDeleteFund(fund: Fund) {
-    if (!await confirm({ message: `Delete fund "${fund.name}"? This will also delete all its transactions.` })) return
+    if (!await confirm(`Delete fund "${fund.name}"? This will also delete all its transactions.`)) return
     try {
       await deleteFund(token, fund.id)
       toast('Fund deleted')
@@ -585,7 +585,7 @@ export function FinancePage() {
   }
 
   async function handleDeleteBudget(budget: Budget) {
-    if (!await confirm({ message: `Delete budget "${budget.name}"?` })) return
+    if (!await confirm(`Delete budget "${budget.name}"?`)) return
     try {
       await deleteBudget(token, budget.id)
       toast('Budget deleted')

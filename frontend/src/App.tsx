@@ -218,23 +218,48 @@ function Shell({ user, token, settings, setSettings, onLogout }: { user: User; t
 
   useEffect(() => { refreshMembers(); refreshEvents() }, [refreshMembers, refreshEvents])
 
-  const navItems = [
-    { path: '/dashboard', label: 'Dashboard', tourId: 'nav-dashboard', icon: <LayoutDashboard size={20} strokeWidth={1.5} /> },
-    { path: '/members', label: 'Members', tourId: 'nav-members', icon: <Users size={20} strokeWidth={1.5} /> },
-    { path: '/hierarchy', label: 'Tree', tourId: 'nav-hierarchy', icon: <GitBranch size={20} strokeWidth={1.5} /> },
-    { path: '/households', label: 'Households', tourId: 'nav-households', icon: <Home size={20} strokeWidth={1.5} /> },
-    { path: '/groups', label: 'Groups', tourId: 'nav-groups', icon: <LayoutGrid size={20} strokeWidth={1.5} /> },
-    { path: '/prayer-requests', label: 'Prayer', tourId: 'nav-prayer', icon: <HeartHandshake size={20} strokeWidth={1.5} /> },
-    { path: '/ministries', label: 'Ministries', tourId: 'nav-ministries', icon: <Shield size={20} strokeWidth={1.5} /> },
-    { path: '/discipleship', label: 'Discipleship', tourId: 'nav-discipleship', icon: <GraduationCap size={20} strokeWidth={1.5} /> },
-    ...(canViewGiving(user) ? [{ path: '/giving', label: 'Giving', tourId: 'nav-giving', icon: <HandCoins size={20} strokeWidth={1.5} /> }] : []),
-    ...(canViewGiving(user) ? [{ path: '/finance', label: 'Finance', tourId: 'nav-finance', icon: <Wallet size={20} strokeWidth={1.5} /> }] : []),
-    ...(canViewGiving(user) ? [{ path: '/finance-reports', label: 'Reports', tourId: 'nav-reports', icon: <BarChart3 size={20} strokeWidth={1.5} /> }] : []),
-    { path: '/events', label: 'Events', tourId: 'nav-events', icon: <CalendarDays size={20} strokeWidth={1.5} /> },
-    { path: '/schedule', label: 'Schedule', tourId: 'nav-schedule', icon: <CalendarClock size={20} strokeWidth={1.5} /> },
-    { path: '/analytics', label: 'Analytics', tourId: 'nav-analytics', icon: <BarChart3 size={20} strokeWidth={1.5} /> },
-    { path: '/me', label: 'My Profile', tourId: 'nav-me', icon: <UserCircle size={20} strokeWidth={1.5} /> },
+  const navSections = [
+    {
+      title: 'Overview', items: [
+        { path: '/dashboard', label: 'Dashboard', tourId: 'nav-dashboard', icon: <LayoutDashboard size={20} strokeWidth={1.5} /> },
+        { path: '/analytics', label: 'Analytics', tourId: 'nav-analytics', icon: <BarChart3 size={20} strokeWidth={1.5} /> },
+      ]
+    },
+    {
+      title: 'Community', items: [
+        { path: '/members', label: 'Members', tourId: 'nav-members', icon: <Users size={20} strokeWidth={1.5} /> },
+        { path: '/households', label: 'Households', tourId: 'nav-households', icon: <Home size={20} strokeWidth={1.5} /> },
+        { path: '/hierarchy', label: 'Family Tree', tourId: 'nav-hierarchy', icon: <GitBranch size={20} strokeWidth={1.5} /> },
+        { path: '/groups', label: 'Life Groups', tourId: 'nav-groups', icon: <LayoutGrid size={20} strokeWidth={1.5} /> },
+      ]
+    },
+    {
+      title: 'Discipleship', items: [
+        { path: '/discipleship', label: 'Discipleship', tourId: 'nav-discipleship', icon: <GraduationCap size={20} strokeWidth={1.5} /> },
+        { path: '/prayer-requests', label: 'Prayer', tourId: 'nav-prayer', icon: <HeartHandshake size={20} strokeWidth={1.5} /> },
+      ]
+    },
+    {
+      title: 'Finance', items: canViewGiving(user) ? [
+        { path: '/giving', label: 'Giving', tourId: 'nav-giving', icon: <HandCoins size={20} strokeWidth={1.5} /> },
+        { path: '/finance', label: 'Finance', tourId: 'nav-finance', icon: <Wallet size={20} strokeWidth={1.5} /> },
+        { path: '/finance-reports', label: 'Reports', tourId: 'nav-reports', icon: <BarChart3 size={20} strokeWidth={1.5} /> },
+      ] : []
+    },
+    {
+      title: 'Ministries', items: [
+        { path: '/ministries', label: 'Ministries', tourId: 'nav-ministries', icon: <Shield size={20} strokeWidth={1.5} /> },
+        { path: '/events', label: 'Events', tourId: 'nav-events', icon: <CalendarDays size={20} strokeWidth={1.5} /> },
+        { path: '/schedule', label: 'Schedule', tourId: 'nav-schedule', icon: <CalendarClock size={20} strokeWidth={1.5} /> },
+      ]
+    },
+    {
+      title: 'Account', items: [
+        { path: '/me', label: 'My Profile', tourId: 'nav-me', icon: <UserCircle size={20} strokeWidth={1.5} /> },
+      ]
+    },
   ]
+  const navItems = navSections.flatMap(s => s.items)
 
   const { theme, cycleTheme } = useTheme()
   useAccent() // apply persisted accent on mount
