@@ -32,7 +32,11 @@ import { AnalyticsPage } from './pages/AnalyticsPage'
 import { AboutPage } from './pages/AboutPage'
 import { MyProfilePage } from './pages/MyProfilePage'
 import { SettingsPage } from './pages/SettingsPage'
-import { LayoutDashboard, Users, LayoutGrid, HandCoins, CalendarDays, Settings, LogOut, LogIn, HelpCircle, Home, HeartHandshake, GitBranch, Shield, GraduationCap, Wallet, CalendarClock, BarChart3, UserCircle, BookOpen } from 'lucide-react'
+import { EconomicalDeptPage } from './pages/EconomicalDeptPage'
+import { AuxiliaryPage } from './pages/AuxiliaryPage'
+import { AuxiliaryTeamPage } from './pages/AuxiliaryTeamPage'
+import { LegalPage } from './pages/LegalPage'
+import { LayoutDashboard, Users, LayoutGrid, HandCoins, Settings, LogOut, LogIn, HelpCircle, Home, HeartHandshake, GitBranch, Shield, GraduationCap, Wallet, BarChart3, BookOpen, Mic, Image, Video, Scale, ChevronDown, ChevronRight, Music, Zap, UtensilsCrossed, ShieldCheck, Palette, Trees, Briefcase, Sparkles, Star, Hammer } from 'lucide-react'
 import { useTheme, useAccent, ThemeToggle, CurrencyProvider } from './lib/ui'
 import { TourProvider, useTour, TOURS } from './lib/tour'
 
@@ -138,49 +142,121 @@ function Shell({ user, token, settings, setSettings, onLogout }: { user: User; t
 
   useEffect(() => { refreshMembers(); refreshEvents() }, [refreshMembers, refreshEvents])
 
-  const navSections = [
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>({
+    about: true,
+    community: true,
+    admin: true,
+    auxiliary: true,
+    legal: true,
+  })
+
+  const toggleSection = (key: string) => {
+    setOpenSections(prev => ({ ...prev, [key]: !prev[key] }))
+  }
+
+  const sections = [
     {
-      title: 'Overview', items: [
-        { path: '/dashboard', label: 'Dashboard', tourId: 'nav-dashboard', icon: <LayoutDashboard size={20} strokeWidth={1.5} /> },
-        { path: '/analytics', label: 'Analytics', tourId: 'nav-analytics', icon: <BarChart3 size={20} strokeWidth={1.5} /> },
-        { path: '/about', label: 'About', tourId: 'nav-about', icon: <BookOpen size={20} strokeWidth={1.5} /> },
+      key: 'about',
+      title: 'About Celebration Church Family',
+      items: [
+        { path: '/about/constitution', label: 'Constitution', icon: <BookOpen size={18} strokeWidth={1.5} /> },
+        { path: '/about/podcast', label: 'Podcast', icon: <Mic size={18} strokeWidth={1.5} /> },
+        { path: '/about/photos', label: 'Photos', icon: <Image size={18} strokeWidth={1.5} /> },
+        { path: '/about/videos', label: 'Videos', icon: <Video size={18} strokeWidth={1.5} /> },
       ]
     },
     {
-      title: 'Community', items: [
-        { path: '/members', label: 'Members', tourId: 'nav-members', icon: <Users size={20} strokeWidth={1.5} /> },
-        { path: '/households', label: 'Households', tourId: 'nav-households', icon: <Home size={20} strokeWidth={1.5} /> },
-        { path: '/hierarchy', label: 'Family Tree', tourId: 'nav-hierarchy', icon: <GitBranch size={20} strokeWidth={1.5} /> },
-        { path: '/groups', label: 'Life Groups', tourId: 'nav-groups', icon: <LayoutGrid size={20} strokeWidth={1.5} /> },
+      key: 'community',
+      title: 'Family Tree & Life Groups',
+      items: [
+        { path: '/members', label: 'Members', icon: <Users size={18} strokeWidth={1.5} /> },
+        { path: '/households', label: 'Households', icon: <Home size={18} strokeWidth={1.5} /> },
+        { path: '/hierarchy', label: 'Family Tree', icon: <GitBranch size={18} strokeWidth={1.5} /> },
+        { path: '/groups', label: 'Life Groups', icon: <LayoutGrid size={18} strokeWidth={1.5} /> },
       ]
     },
     {
-      title: 'Discipleship', items: [
-        { path: '/discipleship', label: 'Discipleship', tourId: 'nav-discipleship', icon: <GraduationCap size={20} strokeWidth={1.5} /> },
-        { path: '/prayer-requests', label: 'Prayer', tourId: 'nav-prayer', icon: <HeartHandshake size={20} strokeWidth={1.5} /> },
+      key: 'admin',
+      title: 'Administrative Department',
+      subtitle: "Dep't Head: Ralph Bucao",
+      isComplex: true,
+      groups: [
+        {
+          title: 'Economical Department',
+          subtitle: 'Coor: Ralph Bucao · Ass: Jenilyn Magadia',
+          items: [
+            { path: '/admin/economical/nlj', label: 'New Life Journey Class', icon: <GraduationCap size={18} strokeWidth={1.5} /> },
+            { path: '/admin/economical/kenosis', label: 'Kenosis Leadership', icon: <GraduationCap size={18} strokeWidth={1.5} /> },
+            { path: '/admin/economical/monitoring', label: 'General Data Monitoring', icon: <BarChart3 size={18} strokeWidth={1.5} /> },
+          ]
+        },
+        {
+          title: 'Finance Department',
+          subtitle: 'Coor: Mhell Serdeña · Ass: Ailene Tumobo',
+          items: canViewGiving(user) ? [
+            { path: '/giving', label: 'Giving / Tithes', icon: <HandCoins size={18} strokeWidth={1.5} /> },
+            { path: '/finance', label: 'Funds & Expenses', icon: <Wallet size={18} strokeWidth={1.5} /> },
+            { path: '/finance-reports', label: 'Finance Reports', icon: <BarChart3 size={18} strokeWidth={1.5} /> },
+          ] : []
+        }
       ]
     },
     {
-      title: 'Finance', items: canViewGiving(user) ? [
-        { path: '/giving', label: 'Giving', tourId: 'nav-giving', icon: <HandCoins size={20} strokeWidth={1.5} /> },
-        { path: '/finance', label: 'Finance', tourId: 'nav-finance', icon: <Wallet size={20} strokeWidth={1.5} /> },
-        { path: '/finance-reports', label: 'Reports', tourId: 'nav-reports', icon: <BarChart3 size={20} strokeWidth={1.5} /> },
-      ] : []
-    },
-    {
-      title: 'Ministries', items: [
-        { path: '/ministries', label: 'Ministries', tourId: 'nav-ministries', icon: <Shield size={20} strokeWidth={1.5} /> },
-        { path: '/events', label: 'Events', tourId: 'nav-events', icon: <CalendarDays size={20} strokeWidth={1.5} /> },
-        { path: '/schedule', label: 'Schedule', tourId: 'nav-schedule', icon: <CalendarClock size={20} strokeWidth={1.5} /> },
+      key: 'auxiliary',
+      title: 'Auxiliary Department',
+      subtitle: "Dep't Head: Ezekiel Manguerra",
+      isComplex: true,
+      groups: [
+        {
+          title: 'Technical Department',
+          subtitle: 'Coor: Jericho Recacho',
+          items: [
+            { path: '/auxiliary/technical/worship',     label: 'Worship Team',           icon: <Music size={18} strokeWidth={1.5} /> },
+            { path: '/auxiliary/technical/media',        label: 'Media & Sound Team',     icon: <Video size={18} strokeWidth={1.5} /> },
+            { path: '/auxiliary/technical/electrical',   label: 'Electrical Maintenance', icon: <Zap size={18} strokeWidth={1.5} /> },
+          ]
+        },
+        {
+          title: 'Environmental Department',
+          items: [
+            { path: '/auxiliary/environmental/ushering',    label: 'Ushering Team',        icon: <HeartHandshake size={18} strokeWidth={1.5} /> },
+            { path: '/auxiliary/environmental/kitchen',     label: 'Kitchen Team',         icon: <UtensilsCrossed size={18} strokeWidth={1.5} /> },
+            { path: '/auxiliary/environmental/marshal',     label: 'Marshal Team',         icon: <ShieldCheck size={18} strokeWidth={1.5} /> },
+            { path: '/auxiliary/environmental/arts',        label: 'Arts & Design',        icon: <Palette size={18} strokeWidth={1.5} /> },
+            { path: '/auxiliary/environmental/landscaping', label: 'Landscaping',          icon: <Trees size={18} strokeWidth={1.5} /> },
+            { path: '/auxiliary/environmental/building',    label: 'Building Maintenance', icon: <Hammer size={18} strokeWidth={1.5} /> },
+          ]
+        },
+        {
+          title: 'Church Associations',
+          items: [
+            { path: '/auxiliary/associations/brotherhood', label: 'Brotherhood',          icon: <Users size={18} strokeWidth={1.5} /> },
+            { path: '/auxiliary/associations/womens',      label: "Women's",              icon: <Users size={18} strokeWidth={1.5} /> },
+            { path: '/auxiliary/associations/youngpro',    label: 'Young Professionals',  icon: <Briefcase size={18} strokeWidth={1.5} /> },
+            { path: '/auxiliary/associations/youth',       label: 'Youth Org.',           icon: <Sparkles size={18} strokeWidth={1.5} /> },
+            { path: '/auxiliary/associations/kids',        label: 'Celeb Kids',           icon: <Star size={18} strokeWidth={1.5} /> },
+          ]
+        }
       ]
     },
     {
-      title: 'Account', items: [
-        { path: '/me', label: 'My Profile', tourId: 'nav-me', icon: <UserCircle size={20} strokeWidth={1.5} /> },
+      key: 'legal',
+      title: 'Church Legal Department',
+      items: [
+        { path: '/legal/presbytery', label: 'Presbytery Department', icon: <Shield size={18} strokeWidth={1.5} /> },
+        { path: '/legal/legalities', label: 'Church Legalities', icon: <Scale size={18} strokeWidth={1.5} /> },
       ]
-    },
+    }
   ]
-  const navItems = navSections.flatMap(s => s.items)
+
+  const navItems = [
+    { path: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard size={20} strokeWidth={1.5} /> },
+    { path: '/about/constitution', label: 'About', icon: <BookOpen size={20} strokeWidth={1.5} /> },
+    { path: '/members', label: 'Community', icon: <Users size={20} strokeWidth={1.5} /> },
+    { path: '/admin/economical/nlj', label: 'Admin', icon: <GraduationCap size={20} strokeWidth={1.5} /> },
+    { path: '/auxiliary/technical/worship', label: 'Auxiliary', icon: <Shield size={20} strokeWidth={1.5} /> },
+    { path: '/legal/presbytery', label: 'Legal', icon: <Scale size={20} strokeWidth={1.5} /> }
+  ]
 
   const { theme, cycleTheme } = useTheme()
   useAccent() // apply persisted accent on mount
@@ -195,27 +271,102 @@ function Shell({ user, token, settings, setSettings, onLogout }: { user: User; t
           </NavLink>
           <p className="mt-1 truncate text-xs text-muted">{user.name} · {user.role.replace('_', ' ')}</p>
         </div>
-        <nav aria-label="Main navigation" className="flex-1 overflow-y-auto px-3 py-4">
-          {navSections.map(section => section.items.length === 0 ? null : (
-            <div key={section.title} className="mb-1">
-              <p className="px-3 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted">{section.title}</p>
-              <div className="space-y-1">
-                {section.items.map(item => (
-                  <NavLink
-                    key={item.path}
-                    to={item.path}
-                    data-tour-id={item.tourId}
-                    className={({ isActive }) =>
-                      `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${isActive ? 'bg-primary-light text-primary-text' : 'text-muted hover:bg-surface-hover hover:text-ink'}`
-                    }
-                  >
-                    {item.icon}
-                    <span>{item.label}</span>
-                  </NavLink>
-                ))}
+        <nav aria-label="Main navigation" className="flex-1 overflow-y-auto px-3 py-4 space-y-2">
+          {/* Dashboard (always visible at top) */}
+          <NavLink
+            to="/dashboard"
+            data-tour-id="nav-dashboard"
+            className={({ isActive }) =>
+              `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${
+                isActive ? 'bg-primary-light text-primary-text' : 'text-muted hover:bg-surface-hover hover:text-ink'
+              }`
+            }
+          >
+            <LayoutDashboard size={18} strokeWidth={1.5} />
+            <span>Dashboard</span>
+          </NavLink>
+
+          {sections.map(section => {
+            const isOpen = openSections[section.key]
+            return (
+              <div key={section.key} className="border-t border-surface-divider/40 pt-2 first:border-0 first:pt-0">
+                {/* Collapsible Header */}
+                <button
+                  type="button"
+                  onClick={() => toggleSection(section.key)}
+                  className="flex w-full items-center justify-between px-3 py-1.5 text-left rounded-lg hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring group"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-ink/80 group-hover:text-primary">
+                      {section.title}
+                    </p>
+                    {section.subtitle && (
+                      <p className="text-[10px] text-muted truncate mt-0.5">{section.subtitle}</p>
+                    )}
+                  </div>
+                  {isOpen ? (
+                    <ChevronDown size={14} className="text-muted shrink-0 ml-1" />
+                  ) : (
+                    <ChevronRight size={14} className="text-muted shrink-0 ml-1" />
+                  )}
+                </button>
+
+                {/* Section Items */}
+                {isOpen && (
+                  <div className="mt-1 pl-1 space-y-0.5">
+                    {section.isComplex ? (
+                      // Handle complex nesting like Admin Department
+                      section.groups?.map(group => {
+                        if (group.items.length === 0) return null
+                        return (
+                          <div key={group.title} className="mt-2 pt-2 border-t border-surface-divider/20 first:mt-0 first:pt-0 first:border-0">
+                            <p className="px-3 text-[10px] font-semibold text-muted/90 uppercase tracking-wide">
+                              {group.title}
+                            </p>
+                            {group.subtitle && (
+                              <p className="px-3 text-[9px] text-muted/70 italic mb-1">{group.subtitle}</p>
+                            )}
+                            <div className="space-y-0.5">
+                              {group.items.map(item => (
+                                <NavLink
+                                  key={item.path}
+                                  to={item.path}
+                                  className={({ isActive }) =>
+                                    `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${
+                                      isActive ? 'bg-primary-light text-primary-text font-semibold' : 'text-muted hover:bg-surface-hover hover:text-ink'
+                                    }`
+                                  }
+                                >
+                                  {item.icon}
+                                  <span className="truncate">{item.label}</span>
+                                </NavLink>
+                              ))}
+                            </div>
+                          </div>
+                        )
+                      })
+                    ) : (
+                      // Handle normal departments
+                      section.items?.map(item => (
+                        <NavLink
+                          key={item.path}
+                          to={item.path}
+                          className={({ isActive }) =>
+                            `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${
+                              isActive ? 'bg-primary-light text-primary-text font-semibold' : 'text-muted hover:bg-surface-hover hover:text-ink'
+                            }`
+                          }
+                        >
+                          {item.icon}
+                          <span className="truncate">{item.label}</span>
+                        </NavLink>
+                      ))
+                    )}
+                  </div>
+                )}
               </div>
-            </div>
-          ))}
+            )
+          })}
         </nav>
         <div className="border-t border-surface-divider p-3">
           <div className="mb-2 flex items-center gap-2">
@@ -341,20 +492,42 @@ export default function App() {
             <Route element={<Shell user={user} token={token} settings={settings} setSettings={setSettings} onLogout={handleLogout} />}>
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
               <Route path="/dashboard" element={<Dashboard />} />
+              
+              {/* 1. About Celebration Church Family */}
+              <Route path="/about" element={<Navigate to="/about/constitution" replace />} />
+              <Route path="/about/:tab" element={<AboutPage />} />
+
+              {/* 2. Celeb Family Tree and Life Groups */}
               <Route path="/members" element={<MembersPage />} />
               <Route path="/hierarchy" element={<HierarchyPage />} />
               <Route path="/households" element={<HouseholdsPage />} />
               <Route path="/groups" element={<GroupsPage />} />
-              <Route path="/prayer-requests" element={<PrayerRequestsPage />} />
-              <Route path="/ministries" element={<MinistriesPage />} />
-              <Route path="/discipleship" element={<DiscipleshipPage />} />
+
+              {/* 3. Administrative Department */}
+              <Route path="/admin/economical" element={<Navigate to="/admin/economical/nlj" replace />} />
+              <Route path="/admin/economical/:tab" element={<EconomicalDeptPage />} />
               <Route path="/giving" element={canViewGiving(user) ? <GivingPage /> : <Navigate to="/dashboard" replace />} />
               <Route path="/finance" element={canViewGiving(user) ? <FinancePage /> : <Navigate to="/dashboard" replace />} />
               <Route path="/finance-reports" element={canViewGiving(user) ? <FinanceReportsPage /> : <Navigate to="/dashboard" replace />} />
+
+              {/* 4. Auxiliary Department */}
+              <Route path="/auxiliary" element={<Navigate to="/auxiliary/technical/worship" replace />} />
+              <Route path="/auxiliary/technical/:team" element={<AuxiliaryTeamPage />} />
+              <Route path="/auxiliary/environmental/:team" element={<AuxiliaryTeamPage />} />
+              <Route path="/auxiliary/associations/:team" element={<AuxiliaryTeamPage />} />
+              <Route path="/auxiliary/:tab" element={<AuxiliaryPage />} />
+
+              {/* 5. Church Legal Department */}
+              <Route path="/legal" element={<Navigate to="/legal/presbytery" replace />} />
+              <Route path="/legal/:tab" element={<LegalPage />} />
+
+              {/* Legacy/General */}
+              <Route path="/prayer-requests" element={<PrayerRequestsPage />} />
+              <Route path="/ministries" element={<MinistriesPage />} />
+              <Route path="/discipleship" element={<DiscipleshipPage />} />
               <Route path="/events" element={<EventsPage />} />
               <Route path="/schedule" element={<SchedulePage />} />
               <Route path="/analytics" element={<AnalyticsPage />} />
-              <Route path="/about" element={<AboutPage />} />
               <Route path="/me" element={<MyProfilePage />} />
               <Route path="/settings" element={<SettingsPage />} />
             </Route>

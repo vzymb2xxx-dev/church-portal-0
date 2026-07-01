@@ -1,8 +1,10 @@
-import { useState } from 'react'
-import { BookOpen, ChevronDown } from 'lucide-react'
+import { useState, useEffect, useRef } from 'react'
+import { useParams, useNavigate } from 'react-router-dom'
+import { BookOpen, ChevronDown, Mic, Image as ImageIcon, Video, Play, Pause, Volume2, Search, Filter, X, ChevronLeft, ChevronRight, Eye } from 'lucide-react'
 import { useAccent } from '../lib/ui'
 
-const SECTIONS = [
+// --- Constitution data ---
+const CONSTITUTION_SECTIONS = [
   {
     id: 'preamble',
     title: 'Preamble',
@@ -151,20 +153,634 @@ This Constitution can only be amended by a vote of at least two-thirds (2/3) of 
   },
 ]
 
-function Section({ section, defaultOpen }: { section: typeof SECTIONS[0]; defaultOpen: boolean }) {
+// --- Podcasts data ---
+interface PodcastEpisode {
+  id: number
+  title: string
+  speaker: string
+  date: string
+  duration: string
+  description: string
+  audioUrl: string
+}
+
+const PODCAST_EPISODES: PodcastEpisode[] = [
+  {
+    id: 1,
+    title: 'Living out the G12 Vision',
+    speaker: 'Ptr. Neryn Phol Hinampas',
+    date: 'June 28, 2026',
+    duration: '45:12',
+    description: 'A deep dive into intentional discipleship and the structural mapping of the G12 strategy to win, consolidate, disciple, and send leaders.',
+    audioUrl: '',
+  },
+  {
+    id: 2,
+    title: 'The Commands of Christ - Part 1',
+    speaker: 'Vivian N. Hinampas',
+    date: 'June 21, 2026',
+    duration: '52:08',
+    description: 'Exploring the first subset of the foundational commands of Jesus Christ and how to cultivate them in daily life group fellowships.',
+    audioUrl: '',
+  },
+  {
+    id: 3,
+    title: 'Harvest Stage Incubation & Incarnation',
+    speaker: 'Ralph Bucao',
+    date: 'June 14, 2026',
+    duration: '38:40',
+    description: 'Preparing the leadership teams for the mid-year NLJ retreats, focusing on prayer night organization and consolations.',
+    audioUrl: '',
+  },
+  {
+    id: 4,
+    title: 'The Covenant Partnership Framework',
+    speaker: 'Ptr. Neryn Phol Hinampas',
+    date: 'May 31, 2026',
+    duration: '49:15',
+    description: 'Explaining the roles, duties, and scriptural backing of local church covenant partners and core group coordinators.',
+    audioUrl: '',
+  },
+]
+
+// --- Photos data ---
+interface PhotoItem {
+  id: number
+  src: string
+  title: string
+  category: 'Worship' | 'Community' | 'Youth' | 'Outreach'
+  date: string
+  description: string
+}
+
+const PHOTO_ITEMS: PhotoItem[] = [
+  {
+    id: 1,
+    src: '/images/731396402_1021426497041774_6070593349446159090_n.jpg',
+    title: 'Celebration Family Assembly',
+    category: 'Community',
+    date: 'June 2026',
+    description: 'Celebration Church family gathers for leadership consolidation and vision alignment.'
+  },
+  {
+    id: 2,
+    src: '/images/731614536_1537463104400928_474195608563184661_n.jpg',
+    title: 'Sunday Worship Service',
+    category: 'Worship',
+    date: 'June 2026',
+    description: 'A vibrant Sunday celebration filled with passionate praise and reflective worship.'
+  },
+  {
+    id: 3,
+    src: '/images/732299037_865359316645115_8274530742748260217_n.jpg',
+    title: 'Youth Org Gathering',
+    category: 'Youth',
+    date: 'May 2026',
+    description: 'Young people coming together to seek God, learn discipleship, and fellowship.'
+  },
+  {
+    id: 4,
+    src: '/images/733935288_1421300363142527_1792101131486383381_n.jpg',
+    title: 'Life Group Fellowship',
+    category: 'Community',
+    date: 'May 2026',
+    description: 'Small groups meeting in homes to review NLJ lessons and share testimonies.'
+  },
+  {
+    id: 5,
+    src: '/images/734896430_1326139052432951_6393148689094503430_n.jpg',
+    title: 'Children Ministry Outing',
+    category: 'Outreach',
+    date: 'April 2026',
+    description: 'Sunday School children engaging in bible crafts and values teaching.'
+  }
+]
+
+// --- Videos data ---
+interface VideoItem {
+  id: number
+  title: string
+  speaker: string
+  date: string
+  duration: string
+  thumbnailUrl: string
+  youtubeUrl?: string
+}
+
+const VIDEO_ITEMS: VideoItem[] = [
+  {
+    id: 1,
+    title: 'Fulfilling the Great Commission Daily',
+    speaker: 'Ptr. Neryn Phol Hinampas',
+    date: 'June 28, 2026',
+    duration: '1:12:45',
+    thumbnailUrl: 'bg-gradient-to-r from-red-600 to-orange-500',
+  },
+  {
+    id: 2,
+    title: 'Spiritual Authority and Leadership',
+    speaker: 'Ralph Bucao',
+    date: 'June 14, 2026',
+    duration: '58:20',
+    thumbnailUrl: 'bg-gradient-to-r from-blue-600 to-teal-500',
+  },
+  {
+    id: 3,
+    title: 'Walking in Holiness and Grace',
+    speaker: 'Vivian N. Hinampas',
+    date: 'May 31, 2026',
+    duration: '1:04:10',
+    thumbnailUrl: 'bg-gradient-to-r from-purple-600 to-indigo-500',
+  },
+]
+
+export function AboutPage() {
+  useAccent()
+  const { tab = 'constitution' } = useParams<{ tab: string }>()
+  const navigate = useNavigate()
+
+  // For Podcast Player Mock
+  const [playingEpisode, setPlayingEpisode] = useState<PodcastEpisode>(PODCAST_EPISODES[0])
+  const [isPlaying, setIsPlaying] = useState(false)
+  const [playProgress, setPlayProgress] = useState(35) // percentage
+  const [volume, setVolume] = useState(80)
+  const [isMuted, setIsMuted] = useState(false)
+  const progressInterval = useRef<NodeJS.Timeout | null>(null)
+
+  // For Photo Lightbox
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
+  const [photoFilter, setPhotoFilter] = useState<'All' | 'Worship' | 'Community' | 'Youth' | 'Outreach'>('All')
+
+  // For Video Player Mock
+  const [activeVideo, setActiveVideo] = useState<VideoItem | null>(null)
+  const [videoPlaying, setVideoPlaying] = useState(false)
+
+  // Podcast progress simulation
+  useEffect(() => {
+    if (isPlaying) {
+      progressInterval.current = setInterval(() => {
+        setPlayProgress((prev) => {
+          if (prev >= 100) {
+            setIsPlaying(false)
+            return 0
+          }
+          return prev + 0.5
+        })
+      }, 1000)
+    } else if (progressInterval.current) {
+      clearInterval(progressInterval.current)
+    }
+    return () => {
+      if (progressInterval.current) clearInterval(progressInterval.current)
+    }
+  }, [isPlaying])
+
+  const handleEpisodePlay = (ep: PodcastEpisode) => {
+    setPlayingEpisode(ep)
+    setIsPlaying(true)
+    setPlayProgress(0)
+  }
+
+  const activePhotos = photoFilter === 'All' 
+    ? PHOTO_ITEMS 
+    : PHOTO_ITEMS.filter(p => p.category === photoFilter)
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center gap-3">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-light">
+          <BookOpen size={22} strokeWidth={1.5} className="text-primary-text" />
+        </div>
+        <div>
+          <h1 className="text-xl font-bold text-ink">About Our Church</h1>
+          <p className="text-sm text-muted">Celebration Church World Conquest Ministry Family</p>
+        </div>
+      </div>
+
+      {/* Tab bar */}
+      <div className="flex border-b border-surface-border overflow-x-auto gap-1">
+        <button
+          onClick={() => navigate('/about/constitution')}
+          className={`flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${
+            tab === 'constitution' ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-ink'
+          }`}
+        >
+          <BookOpen size={18} strokeWidth={1.5} />
+          Constitution & Bylaws
+        </button>
+        <button
+          onClick={() => navigate('/about/podcast')}
+          className={`flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${
+            tab === 'podcast' ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-ink'
+          }`}
+        >
+          <Mic size={18} strokeWidth={1.5} />
+          Podcast Episodes
+        </button>
+        <button
+          onClick={() => navigate('/about/photos')}
+          className={`flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${
+            tab === 'photos' ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-ink'
+          }`}
+        >
+          <ImageIcon size={18} strokeWidth={1.5} />
+          Photo Gallery
+        </button>
+        <button
+          onClick={() => navigate('/about/videos')}
+          className={`flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${
+            tab === 'videos' ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-ink'
+          }`}
+        >
+          <Video size={18} strokeWidth={1.5} />
+          Video Sermons
+        </button>
+      </div>
+
+      {/* Tab Content */}
+      <div className="space-y-6">
+        
+        {/* --- Constitution & Bylaws --- */}
+        {tab === 'constitution' && (
+          <div className="rounded-xl border border-surface-border bg-surface p-5 md:p-8 space-y-1">
+            {CONSTITUTION_SECTIONS.map((section, i) => (
+              <ConstitutionSection key={section.id} section={section} defaultOpen={i === 0} />
+            ))}
+          </div>
+        )}
+
+        {/* --- Podcast Episodes --- */}
+        {tab === 'podcast' && (
+          <div className="space-y-6">
+            {/* Podcast Player Card */}
+            <div className="rounded-2xl border border-surface-border bg-gradient-to-br from-surface to-surface-hover p-6 shadow-card max-w-2xl mx-auto">
+              <div className="flex flex-col md:flex-row gap-5 items-center">
+                {/* Simulated Album Art */}
+                <div className="w-32 h-32 rounded-xl bg-primary-light flex items-center justify-center text-primary shadow-inner shrink-0 relative overflow-hidden">
+                  <div className="absolute inset-0 bg-gradient-to-tr from-primary/10 to-transparent"></div>
+                  <Mic size={48} strokeWidth={1} className="relative z-10 text-primary" />
+                </div>
+                
+                {/* Audio Info and Controls */}
+                <div className="flex-1 w-full min-w-0">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-primary bg-primary-light px-2.5 py-0.5 rounded-full">
+                    Sermon Podcast
+                  </span>
+                  <h3 className="text-base font-bold text-ink mt-2 truncate">{playingEpisode.title}</h3>
+                  <p className="text-xs text-muted mt-0.5">{playingEpisode.speaker} · Celebration Church</p>
+                  
+                  {/* Interactive Waveform / progress bar */}
+                  <div className="mt-4 flex items-center gap-3">
+                    <span className="text-[10px] text-muted font-mono">
+                      {formatTime(Math.round((playProgress / 100) * 2700))}
+                    </span>
+                    <div 
+                      className="flex-1 h-2 rounded-full bg-surface-divider cursor-pointer relative"
+                      onClick={(e) => {
+                        const rect = e.currentTarget.getBoundingClientRect()
+                        const pct = ((e.clientX - rect.left) / rect.width) * 100
+                        setPlayProgress(pct)
+                      }}
+                    >
+                      <div 
+                        className="h-full bg-primary rounded-full transition-all" 
+                        style={{ width: `${playProgress}%` }}
+                      ></div>
+                    </div>
+                    <span className="text-[10px] text-muted font-mono">{playingEpisode.duration}</span>
+                  </div>
+
+                  {/* Controls Row */}
+                  <div className="mt-4 flex items-center justify-between">
+                    <div className="flex items-center gap-4">
+                      <button 
+                        onClick={() => setIsPlaying(!isPlaying)}
+                        className="w-10 h-10 rounded-full bg-primary hover:bg-primary-hover text-bg flex items-center justify-center transition shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
+                        aria-label={isPlaying ? 'Pause' : 'Play'}
+                      >
+                        {isPlaying ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" className="ml-0.5" />}
+                      </button>
+                      <div className="flex items-center gap-1.5">
+                        <button 
+                          onClick={() => setIsMuted(!isMuted)} 
+                          className="text-muted hover:text-ink transition"
+                          aria-label={isMuted ? 'Unmute' : 'Mute'}
+                        >
+                          <Volume2 size={16} className={isMuted ? 'opacity-40' : ''} />
+                        </button>
+                        <input 
+                          type="range" 
+                          min="0" 
+                          max="100" 
+                          value={isMuted ? 0 : volume} 
+                          onChange={(e) => {
+                            setVolume(Number(e.target.value))
+                            if (isMuted) setIsMuted(false)
+                          }}
+                          className="w-16 accent-primary h-1 rounded-lg bg-surface-divider cursor-pointer" 
+                        />
+                      </div>
+                    </div>
+                    
+                    {/* Bouncing Audio Bars */}
+                    {isPlaying && (
+                      <div className="flex gap-0.5 h-6 items-end">
+                        <div className="w-1 bg-primary rounded-t animate-bounce" style={{ animationDelay: '0.1s' }}></div>
+                        <div className="w-1 bg-primary rounded-t animate-bounce" style={{ animationDelay: '0.3s' }}></div>
+                        <div className="w-1 bg-primary rounded-t animate-bounce" style={{ animationDelay: '0.5s' }}></div>
+                        <div className="w-1 bg-primary rounded-t animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+                        <div className="w-1 bg-primary rounded-t animate-bounce" style={{ animationDelay: '0.4s' }}></div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Episode List */}
+            <div className="max-w-2xl mx-auto space-y-3">
+              <h3 className="text-sm font-semibold text-ink px-1">Past Episodes</h3>
+              {PODCAST_EPISODES.map((ep) => {
+                const isCurrent = playingEpisode.id === ep.id
+                return (
+                  <div 
+                    key={ep.id} 
+                    className={`flex items-start gap-4 p-4 rounded-xl border transition cursor-pointer hover:bg-surface-hover ${
+                      isCurrent ? 'border-primary bg-primary-light/30' : 'border-surface-border bg-surface'
+                    }`}
+                    onClick={() => handleEpisodePlay(ep)}
+                  >
+                    <button 
+                      className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition ${
+                        isCurrent && isPlaying ? 'bg-primary text-bg' : 'bg-surface-divider text-ink'
+                      }`}
+                      aria-label="Play episode"
+                    >
+                      {isCurrent && isPlaying ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" className="ml-0.5" />}
+                    </button>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex justify-between items-start gap-2">
+                        <h4 className="text-sm font-semibold text-ink leading-tight truncate">{ep.title}</h4>
+                        <span className="text-[11px] text-muted font-mono whitespace-nowrap">{ep.duration}</span>
+                      </div>
+                      <p className="text-xs text-muted mt-0.5">{ep.speaker} · {ep.date}</p>
+                      <p className="text-xs text-muted mt-2 line-clamp-2">{ep.description}</p>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* --- Photo Gallery --- */}
+        {tab === 'photos' && (
+          <div className="space-y-6">
+            {/* Filter buttons */}
+            <div className="flex gap-2 overflow-x-auto pb-1 border-b border-surface-divider">
+              {(['All', 'Worship', 'Community', 'Youth', 'Outreach'] as const).map(cat => (
+                <button
+                  key={cat}
+                  onClick={() => setPhotoFilter(cat)}
+                  className={`px-3 py-1 text-xs font-semibold rounded-full border transition whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${
+                    photoFilter === cat
+                      ? 'bg-primary border-primary text-bg'
+                      : 'bg-surface border-surface-border text-muted hover:text-ink'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+
+            {/* Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+              {activePhotos.map((photo) => (
+                <div 
+                  key={photo.id}
+                  onClick={() => {
+                    const actualIndex = PHOTO_ITEMS.findIndex(p => p.id === photo.id)
+                    setLightboxIndex(actualIndex)
+                  }}
+                  className="group rounded-xl border border-surface-border bg-surface overflow-hidden hover:shadow-card transition cursor-pointer flex flex-col"
+                >
+                  {/* Image container */}
+                  <div className="aspect-video bg-surface-divider relative overflow-hidden flex items-center justify-center">
+                    <img 
+                      src={photo.src} 
+                      alt={photo.title}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                    <div className="absolute inset-0 bg-ink/10 opacity-0 group-hover:opacity-100 flex items-center justify-center transition">
+                      <div className="w-10 h-10 rounded-full bg-surface/90 flex items-center justify-center shadow">
+                        <Eye size={18} className="text-primary" />
+                      </div>
+                    </div>
+                    <span className="absolute top-2 left-2 text-[10px] font-bold uppercase tracking-wider text-primary bg-primary-light px-2.5 py-0.5 rounded-full shadow-sm">
+                      {photo.category}
+                    </span>
+                  </div>
+                  {/* Details */}
+                  <div className="p-4 flex-1 flex flex-col min-w-0">
+                    <span className="text-[10px] text-muted font-mono">{photo.date}</span>
+                    <h4 className="text-sm font-bold text-ink mt-1 truncate">{photo.title}</h4>
+                    <p className="text-xs text-muted mt-1.5 line-clamp-2 flex-1">{photo.description}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Lightbox Modal */}
+            {lightboxIndex !== null && (
+              <div 
+                className="fixed inset-0 z-50 bg-ink/95 flex items-center justify-center p-4 md:p-8"
+                onClick={() => setLightboxIndex(null)}
+              >
+                <button 
+                  onClick={() => setLightboxIndex(null)}
+                  className="absolute top-4 right-4 rounded-full bg-surface-divider/20 hover:bg-surface-divider/40 text-bg p-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
+                  aria-label="Close Lightbox"
+                >
+                  <X size={24} />
+                </button>
+
+                {/* Left Arrow */}
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setLightboxIndex((prev) => (prev! === 0 ? PHOTO_ITEMS.length - 1 : prev! - 1))
+                  }}
+                  className="absolute left-4 rounded-full bg-surface-divider/20 hover:bg-surface-divider/40 text-bg p-3 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
+                  aria-label="Previous Photo"
+                >
+                  <ChevronLeft size={24} />
+                </button>
+
+                {/* Image and Info */}
+                <div 
+                  className="max-w-4xl max-h-[85vh] flex flex-col items-center gap-4 bg-surface rounded-2xl overflow-hidden border border-surface-border p-4 shadow-2xl relative"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <img 
+                    src={PHOTO_ITEMS[lightboxIndex].src} 
+                    alt={PHOTO_ITEMS[lightboxIndex].title} 
+                    className="max-w-full max-h-[60vh] object-contain rounded-lg"
+                  />
+                  <div className="w-full text-left">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-primary bg-primary-light px-2.5 py-0.5 rounded-full inline-block">
+                      {PHOTO_ITEMS[lightboxIndex].category}
+                    </span>
+                    <h3 className="text-base font-bold text-ink mt-2">{PHOTO_ITEMS[lightboxIndex].title}</h3>
+                    <p className="text-xs text-muted font-mono mt-0.5">Taken: {PHOTO_ITEMS[lightboxIndex].date}</p>
+                    <p className="text-xs text-muted mt-2 leading-relaxed">{PHOTO_ITEMS[lightboxIndex].description}</p>
+                  </div>
+                </div>
+
+                {/* Right Arrow */}
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setLightboxIndex((prev) => (prev! === PHOTO_ITEMS.length - 1 ? 0 : prev! + 1))
+                  }}
+                  className="absolute right-4 rounded-full bg-surface-divider/20 hover:bg-surface-divider/40 text-bg p-3 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
+                  aria-label="Next Photo"
+                >
+                  <ChevronRight size={24} />
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* --- Video Sermons --- */}
+        {tab === 'videos' && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {VIDEO_ITEMS.map((video) => (
+                <div 
+                  key={video.id}
+                  className="rounded-xl border border-surface-border bg-surface overflow-hidden hover:shadow-card transition flex flex-col cursor-pointer"
+                  onClick={() => {
+                    setActiveVideo(video)
+                    setVideoPlaying(false)
+                  }}
+                >
+                  {/* Simulated Thumbnail */}
+                  <div className={`aspect-video ${video.thumbnailUrl} relative flex items-center justify-center text-bg`}>
+                    <Play size={40} className="opacity-80 group-hover:opacity-100 drop-shadow-md" fill="currentColor" />
+                    <span className="absolute bottom-2 right-2 text-[10px] font-mono bg-ink/70 px-2 py-0.5 rounded text-bg">
+                      {video.duration}
+                    </span>
+                  </div>
+                  {/* Info */}
+                  <div className="p-4 flex-1 flex flex-col">
+                    <span className="text-[10px] text-muted font-mono">{video.date}</span>
+                    <h4 className="text-sm font-bold text-ink mt-1 line-clamp-1">{video.title}</h4>
+                    <p className="text-xs text-muted mt-1">{video.speaker} · Celebration Church</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Video Player Modal Mock */}
+            {activeVideo && (
+              <div 
+                className="fixed inset-0 z-50 bg-ink/80 flex items-center justify-center p-4"
+                onClick={() => setActiveVideo(null)}
+              >
+                <div 
+                  className="w-full max-w-3xl rounded-2xl bg-surface border border-surface-border shadow-2xl overflow-hidden flex flex-col"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {/* Player header */}
+                  <div className="flex justify-between items-center px-5 py-3 border-b border-surface-divider">
+                    <h3 className="text-sm font-semibold text-ink truncate">{activeVideo.title}</h3>
+                    <button 
+                      onClick={() => setActiveVideo(null)}
+                      className="rounded-lg p-1 text-muted hover:text-ink transition hover:bg-surface-hover"
+                      aria-label="Close video player"
+                    >
+                      <X size={20} />
+                    </button>
+                  </div>
+
+                  {/* Player Body */}
+                  <div className="aspect-video bg-black relative flex items-center justify-center text-white">
+                    {videoPlaying ? (
+                      <div className="absolute inset-0 flex flex-col items-center justify-center bg-zinc-900 p-8 text-center select-none">
+                        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary mb-4"></div>
+                        <p className="text-sm text-zinc-300 font-medium">Streaming Video Message...</p>
+                        <p className="text-xs text-zinc-500 mt-2 font-mono">{activeVideo.speaker} - Calamba Campus</p>
+                        <button 
+                          onClick={() => setVideoPlaying(false)}
+                          className="mt-6 flex items-center gap-1.5 px-4 py-2 bg-primary hover:bg-primary-hover text-bg rounded-lg text-xs font-semibold transition"
+                        >
+                          <Pause size={14} fill="currentColor" />
+                          Pause Simulation
+                        </button>
+                      </div>
+                    ) : (
+                      <div className={`absolute inset-0 ${activeVideo.thumbnailUrl} flex flex-col items-center justify-center`}>
+                        <button 
+                          onClick={() => setVideoPlaying(true)}
+                          className="w-16 h-16 rounded-full bg-primary hover:bg-primary-hover flex items-center justify-center text-bg shadow-lg transition transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
+                          aria-label="Start play simulation"
+                        >
+                          <Play size={26} fill="currentColor" className="ml-1" />
+                        </button>
+                        <p className="text-xs text-white/80 font-semibold mt-4 shadow-sm">Click to watch sermon ({activeVideo.duration})</p>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Video Details */}
+                  <div className="p-5 border-t border-surface-divider space-y-3">
+                    <div>
+                      <h4 className="text-sm font-bold text-ink">{activeVideo.title}</h4>
+                      <p className="text-xs text-muted mt-0.5">{activeVideo.speaker} · {activeVideo.date}</p>
+                    </div>
+                    
+                    {/* Simulated Comments Section */}
+                    <div className="border-t border-surface-divider pt-3 space-y-2">
+                      <p className="text-xs font-semibold text-ink">Comments (2)</p>
+                      <div className="space-y-2 max-h-32 overflow-y-auto">
+                        <div className="bg-surface-hover rounded-lg p-2.5">
+                          <p className="text-[11px] font-bold text-ink">Ailene Tumobo</p>
+                          <p className="text-xs text-muted mt-0.5">Such a timely sermon, Pastor! Ready to win and consolidate!</p>
+                        </div>
+                        <div className="bg-surface-hover rounded-lg p-2.5">
+                          <p className="text-[11px] font-bold text-ink">Jericho Recacho</p>
+                          <p className="text-xs text-muted mt-0.5">Hallelujah! Excellent word. Highly recommended to our Worship Team.</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+      </div>
+    </div>
+  )
+}
+
+// --- Constitution Section helper component ---
+function ConstitutionSection({ section, defaultOpen }: { section: typeof CONSTITUTION_SECTIONS[0]; defaultOpen: boolean }) {
   const [open, setOpen] = useState(defaultOpen)
   return (
-    <section key={section.id} className="border-b border-surface-divider">
+    <section key={section.id} className="border-b border-surface-divider last:border-b-0">
       <button
         onClick={() => setOpen(!open)}
-        className="flex w-full items-center justify-between py-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded-lg px-1"
+        className="flex w-full items-center justify-between py-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded-lg px-1 group"
         aria-expanded={open}
       >
-        <h2 className="text-sm font-semibold text-ink">{section.title}</h2>
+        <h2 className="text-sm font-semibold text-ink group-hover:text-primary transition-colors">{section.title}</h2>
         <ChevronDown size={18} strokeWidth={1.5} className={`text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
-        <div className="prose-sm pb-5">
+        <div className="prose-sm pb-5 px-1 animate-dropdown-in">
           {section.content.split('\n\n').map((para, i) => (
             <p key={i} className="mb-3 text-sm leading-relaxed text-muted whitespace-pre-line">{renderBold(para)}</p>
           ))}
@@ -184,22 +800,9 @@ function renderBold(text: string) {
   })
 }
 
-export function AboutPage() {
-  useAccent()
-  return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <BookOpen size={24} strokeWidth={1.5} className="text-primary" />
-        <div>
-          <h1 className="text-xl font-semibold text-ink">About Our Church</h1>
-          <p className="text-sm text-muted">Constitution & Bylaws of Celebration Church World Conquest Ministry</p>
-        </div>
-      </div>
-      <div className="rounded-xl border border-surface-border bg-surface p-5 md:p-8">
-        {SECTIONS.map((s, i) => (
-          <Section key={s.id} section={s} defaultOpen={i === 0} />
-        ))}
-      </div>
-    </div>
-  )
+// Time formatter helper
+function formatTime(secs: number): string {
+  const m = Math.floor(secs / 60)
+  const s = secs % 60
+  return `${m}:${s < 10 ? '0' : ''}${s}`
 }

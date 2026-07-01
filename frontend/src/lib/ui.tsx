@@ -1064,6 +1064,28 @@ export function ImportButton({ token, resource, onDone, toast }: {
   )
 }
 
+/* ─── Coming Soon ─── */
+export function ComingSoon({ title, description, coordinator, icon }: {
+  title: string
+  description?: string
+  coordinator?: string
+  icon?: React.ReactNode
+}) {
+  return (
+    <div className="flex flex-col items-center gap-4 rounded-xl border border-surface-border bg-bg px-6 py-10 text-center shadow-card">
+      {icon && (
+        <div className="inline-flex items-center justify-center rounded-xl bg-primary-light p-4">
+          {icon}
+        </div>
+      )}
+      <span className="rounded-full bg-surface-hover px-3 py-1 text-xs text-muted">Coming Soon</span>
+      <h2 className="text-xl font-bold text-ink">{title}</h2>
+      {description && <p className="text-sm text-muted">{description}</p>}
+      {coordinator && <p className="text-xs text-muted">Coordinator: {coordinator}</p>}
+    </div>
+  )
+}
+
 /* ─── Export Button ─── */
 // ponytail: strips nested objects/arrays so output is flat fillable fields — round-trip safe with ImportButton
 export function ExportButton({ data, filename, disabled }: {
