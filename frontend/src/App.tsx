@@ -6,6 +6,9 @@ import {
   fetchMembers,
   fetchEvents,
   fetchSettings,
+  fetchNotifications,
+  markNotificationRead,
+  markAllNotificationsRead,
   canViewGiving,
   login,
   logout,
@@ -13,6 +16,7 @@ import {
   type Member,
   type Event as ApiEvent,
   type AppSettings,
+  type AppNotification,
 } from './lib/api'
 import { SetupMode } from './pages/SetupMode'
 import { Dashboard } from './pages/Dashboard'
@@ -24,10 +28,93 @@ import { GivingPage } from './pages/GivingPage'
 import { EventsPage } from './pages/EventsPage'
 import { HierarchyPage } from './pages/HierarchyPage'
 import { MinistriesPage } from './pages/MinistriesPage'
+import { DiscipleshipPage } from './pages/DiscipleshipPage'
+import { FinancePage } from './pages/FinancePage'
+import { FinanceReportsPage } from './pages/FinanceReportsPage'
+import { SchedulePage } from './pages/SchedulePage'
+import { AnalyticsPage } from './pages/AnalyticsPage'
+import { MyProfilePage } from './pages/MyProfilePage'
 import { SettingsPage } from './pages/SettingsPage'
-import { LayoutDashboard, Users, LayoutGrid, HandCoins, CalendarDays, Settings, LogOut, LogIn, HelpCircle, Home, HeartHandshake, GitBranch, Shield } from 'lucide-react'
+import { LayoutDashboard, Users, LayoutGrid, HandCoins, CalendarDays, Settings, LogOut, LogIn, HelpCircle, Home, HeartHandshake, GitBranch, Shield, GraduationCap, Wallet, CalendarClock, BarChart3, Bell, UserCircle } from 'lucide-react'
 import { useTheme, useAccent, ThemeToggle, CurrencyProvider } from './lib/ui'
 import { TourProvider, useTour, TOURS } from './lib/tour'
+
+function NotificationBell({ token }: { token: string }) {
+  const [notifications, setNotifications] = useState<AppNotification[]>([])
+  const [unreadCount, setUnreadCount] = useState(0)
+  const [open, setOpen] = useState(false)
+
+  const load = useCallback(() => {
+    fetchNotifications(token)
+      .then(res => { setNotifications(res.notifications); setUnreadCount(res.unread_count) })
+      .catch(() => {})
+  }, [token])
+
+  useEffect(() => {
+    load()
+    const interval = setInterval(load, 30000)
+    return () => clearInterval(interval)
+  }, [load])
+
+  async function handleMarkRead(id: number) {
+    await markNotificationRead(token, id)
+    load()
+  }
+
+  async function handleMarkAllRead() {
+    await markAllNotificationsRead(token)
+    load()
+  }
+
+  return (
+    <div className="relative">
+      <button
+        onClick={() => setOpen(!open)}
+        className="relative rounded-lg p-2 text-muted hover:text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
+        title="Notifications"
+        aria-label="Notifications"
+        aria-expanded={open}
+      >
+        <Bell size={16} strokeWidth={1.5} />
+        {unreadCount > 0 && (
+          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-error px-1 text-[10px] font-bold text-white">
+            {unreadCount > 9 ? '9+' : unreadCount}
+          </span>
+        )}
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <div className="absolute bottom-full right-0 mb-2 w-80 rounded-xl border border-surface-border bg-bg p-3 shadow-xl z-50 animate-dropdown-in max-h-[400px] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-surface-divider pb-2 mb-2">
+              <h4 className="text-xs font-bold text-ink">Notifications</h4>
+              {unreadCount > 0 && (
+                <button onClick={handleMarkAllRead} className="text-xs text-primary hover:text-primary-hover font-medium">Mark all read</button>
+              )}
+            </div>
+            {notifications.length === 0 ? (
+              <p className="py-4 text-center text-xs text-muted">No notifications</p>
+            ) : (
+              <div className="space-y-1">
+                {notifications.map(n => (
+                  <button
+                    key={n.id}
+                    onClick={() => !n.read_at && handleMarkRead(n.id)}
+                    className={`w-full text-left rounded-lg px-2 py-2 transition hover:bg-surface-hover ${!n.read_at ? 'bg-primary-light/30' : ''}`}
+                  >
+                    <p className="text-xs font-medium text-ink">{n.title}</p>
+                    {n.body && <p className="text-xs text-muted">{n.body}</p>}
+                    <p className="text-[10px] text-muted">{new Date(n.created_at).toLocaleDateString()}</p>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
 
 function HelpMenu() {
   const { startTour } = useTour()
@@ -139,8 +226,14 @@ function Shell({ user, token, settings, setSettings, onLogout }: { user: User; t
     { path: '/groups', label: 'Groups', tourId: 'nav-groups', icon: <LayoutGrid size={20} strokeWidth={1.5} /> },
     { path: '/prayer-requests', label: 'Prayer', tourId: 'nav-prayer', icon: <HeartHandshake size={20} strokeWidth={1.5} /> },
     { path: '/ministries', label: 'Ministries', tourId: 'nav-ministries', icon: <Shield size={20} strokeWidth={1.5} /> },
+    { path: '/discipleship', label: 'Discipleship', tourId: 'nav-discipleship', icon: <GraduationCap size={20} strokeWidth={1.5} /> },
     ...(canViewGiving(user) ? [{ path: '/giving', label: 'Giving', tourId: 'nav-giving', icon: <HandCoins size={20} strokeWidth={1.5} /> }] : []),
+    ...(canViewGiving(user) ? [{ path: '/finance', label: 'Finance', tourId: 'nav-finance', icon: <Wallet size={20} strokeWidth={1.5} /> }] : []),
+    ...(canViewGiving(user) ? [{ path: '/finance-reports', label: 'Reports', tourId: 'nav-reports', icon: <BarChart3 size={20} strokeWidth={1.5} /> }] : []),
     { path: '/events', label: 'Events', tourId: 'nav-events', icon: <CalendarDays size={20} strokeWidth={1.5} /> },
+    { path: '/schedule', label: 'Schedule', tourId: 'nav-schedule', icon: <CalendarClock size={20} strokeWidth={1.5} /> },
+    { path: '/analytics', label: 'Analytics', tourId: 'nav-analytics', icon: <BarChart3 size={20} strokeWidth={1.5} /> },
+    { path: '/me', label: 'My Profile', tourId: 'nav-me', icon: <UserCircle size={20} strokeWidth={1.5} /> },
   ]
 
   const { theme, cycleTheme } = useTheme()
@@ -174,6 +267,7 @@ function Shell({ user, token, settings, setSettings, onLogout }: { user: User; t
         <div className="border-t border-surface-divider p-3">
           <div className="mb-2 flex items-center gap-2">
             <ThemeToggle theme={theme} cycleTheme={cycleTheme} />
+            <NotificationBell token={token} />
             <HelpMenu />
             <NavLink
               to="/settings"
@@ -301,8 +395,14 @@ export default function App() {
               <Route path="/groups" element={<GroupsPage />} />
               <Route path="/prayer-requests" element={<PrayerRequestsPage />} />
               <Route path="/ministries" element={<MinistriesPage />} />
+              <Route path="/discipleship" element={<DiscipleshipPage />} />
               <Route path="/giving" element={canViewGiving(user) ? <GivingPage /> : <Navigate to="/dashboard" replace />} />
+              <Route path="/finance" element={canViewGiving(user) ? <FinancePage /> : <Navigate to="/dashboard" replace />} />
+              <Route path="/finance-reports" element={canViewGiving(user) ? <FinanceReportsPage /> : <Navigate to="/dashboard" replace />} />
               <Route path="/events" element={<EventsPage />} />
+              <Route path="/schedule" element={<SchedulePage />} />
+              <Route path="/analytics" element={<AnalyticsPage />} />
+              <Route path="/me" element={<MyProfilePage />} />
               <Route path="/settings" element={<SettingsPage />} />
             </Route>
           </Routes>

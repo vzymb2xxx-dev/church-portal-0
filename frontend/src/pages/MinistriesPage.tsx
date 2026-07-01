@@ -15,7 +15,7 @@ import {
   type MinistryRole,
   type Member,
 } from '../lib/api'
-import { useConfirm, useToast, ErrorBanner, FieldError, EmptyState, FormModal } from '../lib/ui'
+import { useConfirm, useToast, ErrorBanner, FieldError, EmptyState, FormModal, ImportButton, ExportButton } from '../lib/ui'
 import { Plus, Pencil, Trash2, Search, X, Users } from 'lucide-react'
 
 const ROLE_COLORS: Record<MinistryRole, { bg: string; text: string }> = {
@@ -339,7 +339,11 @@ export function MinistriesPage() {
       {toastElements}
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold text-ink">Ministries</h1>
-        <button onClick={() => { setEditing(null); setShowForm(true) }} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Plus size={18} strokeWidth={1.5} />Add Ministry</button>
+        <div className="flex items-center gap-2">
+          <ExportButton data={ministries} filename="ministries.json" />
+          <ImportButton token={token} resource="ministries" onDone={load} toast={toast} />
+          <button onClick={() => { setEditing(null); setShowForm(true) }} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Plus size={18} strokeWidth={1.5} />Add Ministry</button>
+        </div>
       </div>
 
       {error && <ErrorBanner message={error} onDismiss={() => setError('')} />}

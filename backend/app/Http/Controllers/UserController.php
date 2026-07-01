@@ -24,6 +24,7 @@ class UserController extends Controller
             'password' => ['required', 'string', 'min:8'],
             'role' => ['required', Rule::in(self::ROLES)],
             'is_active' => ['sometimes', 'boolean'],
+            'member_id' => ['nullable', 'exists:members,id'],
         ]);
 
         $user = User::create($validated);
@@ -39,6 +40,7 @@ class UserController extends Controller
             'password' => ['sometimes', 'required', 'string', 'min:8'],
             'role' => ['sometimes', 'required', Rule::in(self::ROLES)],
             'is_active' => ['sometimes', 'boolean'],
+            'member_id' => ['nullable', 'exists:members,id'],
         ]);
 
         $user->update($validated);

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback, forwardRef, createContext, useContext, useMemo, useId } from 'react'
-import { AlertCircle, X, Trash2, Sun, Moon, Monitor, ArrowUpRight, Pencil, CheckCircle, Undo2, ChevronRight, ChevronDown, ArrowUpDown } from 'lucide-react'
-import { GROWTH_STAGES, STATUSES, type GrowthLog, type Member, fetchSettings, updateSettings } from './api'
+import { AlertCircle, X, Trash2, Sun, Moon, Monitor, ArrowUpRight, Pencil, CheckCircle, Undo2, ChevronRight, ChevronDown, ArrowUpDown, Upload, Loader2, Download } from 'lucide-react'
+import { GROWTH_STAGES, STATUSES, type GrowthLog, type Member, fetchSettings, updateSettings, importData } from './api'
 
 const GROWTH_KEYS = Object.keys(GROWTH_STAGES) as Member['growth_stage'][]
 
@@ -1084,6 +1084,77 @@ export function CurrencySelector() {
         )
       })}
     </div>
+  )
+}
+
+/* ─── Import Button ─── */
+export function ImportButton({ token, resource, onDone, toast }: {
+  token: string
+  resource: string
+  onDone: () => void
+  toast: (message: string) => void
+}) {
+  const [loading, setLoading] = useState(false)
+
+  async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setLoading(true)
+    try {
+      const rows = JSON.parse(await file.text())
+      if (!Array.isArray(rows)) throw new Error('JSON must be an array of objects')
+      const result = await importData(token, resource, rows)
+      toast(`Imported ${result.imported} record${result.imported === 1 ? '' : 's'}`)
+      if (result.errors.length > 0) {
+        toast(`${result.errors.length} row${result.errors.length === 1 ? '' : 's'} failed — check console for details`)
+        console.error('Import errors:', result.errors)
+      }
+      onDone()
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Import failed')
+    } finally {
+      setLoading(false)
+      e.target.value = ''
+    }
+  }
+
+  return (
+    <label className="inline-flex items-center gap-1.5 rounded-lg border border-input-border bg-bg px-4 py-2 text-sm font-medium text-ink hover:bg-input-border/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring cursor-pointer">
+      {loading ? <Loader2 size={18} strokeWidth={1.5} className="animate-spin" /> : <Upload size={18} strokeWidth={1.5} />}
+      {loading ? 'Importing…' : 'Import JSON'}
+      <input type="file" accept=".json" className="hidden" onChange={handleFile} disabled={loading} />
+    </label>
+  )
+}
+
+/* ─── Export Button ─── */
+// ponytail: strips nested objects/arrays so output is flat fillable fields — round-trip safe with ImportButton
+export function ExportButton({ data, filename, disabled }: {
+  data: object[]
+  filename: string
+  disabled?: boolean
+}) {
+  function handleExport() {
+    const flat = data.map(row =>
+      Object.fromEntries(
+        Object.entries(row as Record<string, unknown>)
+          .filter(([, v]) => v === null || typeof v !== 'object')
+      )
+    )
+    const blob = new Blob([JSON.stringify(flat, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = filename
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  return (
+    <button onClick={handleExport} disabled={disabled || data.length === 0} className="inline-flex items-center gap-1.5 rounded-lg border border-input-border bg-bg px-4 py-2 text-sm font-medium text-ink hover:bg-input-border/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-50 disabled:cursor-not-allowed">
+      <Download size={18} strokeWidth={1.5} />
+      Export JSON
+    </button>
   )
 }
 

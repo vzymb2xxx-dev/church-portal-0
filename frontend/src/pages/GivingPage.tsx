@@ -16,7 +16,7 @@ import {
   type Event as ApiEvent,
   type User,
 } from '../lib/api'
-import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, FormModal, SearchableSelect, SortHeader, fmtDate, Table, TableHead, useCurrency, CURRENCY_OPTIONS, formatCurrency, type Currency } from '../lib/ui'
+import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, FormModal, ImportButton, ExportButton, SearchableSelect, SortHeader, fmtDate, Table, TableHead, useCurrency, CURRENCY_OPTIONS, formatCurrency, type Currency } from '../lib/ui'
 import { Plus, Pencil, Trash2, Search, HandCoins, X, CalendarDays, Check, XCircle } from 'lucide-react'
 
 const GIVING_TYPES = ['tithe', 'offering', 'pledge', 'donation', 'others'] as const
@@ -668,7 +668,11 @@ export function GivingPage() {
             </button>
           )}
         </div>
-        <button onClick={() => { setEditing(null); setShowForm(true) }} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Plus size={18} strokeWidth={1.5} />Add Record</button>
+        <div className="flex items-center gap-2">
+          <ExportButton data={records} filename="giving-records.json" />
+          <ImportButton token={token} resource="giving-records" onDone={load} toast={toast} />
+          <button onClick={() => { setEditing(null); setShowForm(true) }} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Plus size={18} strokeWidth={1.5} />Add Record</button>
+        </div>
       </div>
 
       {!loading && records.length > 0 && (

@@ -20,6 +20,7 @@ export interface User {
   email: string
   role: Role
   is_active: boolean
+  member_id: number | null
 }
 
 export interface UserPayload {
@@ -28,6 +29,7 @@ export interface UserPayload {
   password?: string
   role: Role
   is_active?: boolean
+  member_id?: number | null
 }
 
 export type PrayerCategory = 'healing' | 'family' | 'employment' | 'financial' | 'salvation' | 'counseling' | 'other'
@@ -60,6 +62,8 @@ export interface Member {
   leader_id: number | null
   household_id: number | null
   growth_stage: 'new' | 'connected' | 'growing' | 'serving' | 'leader_ready'
+  church_role: string | null
+  evangelism_date: string | null
   notes: string | null
   group: Group | null
   household: Household | null
@@ -91,6 +95,8 @@ export interface MemberPayload {
   household_id?: number | null
   growth_stage: 'new' | 'connected' | 'growing' | 'serving' | 'leader_ready'
   growth_stage_note?: string | null
+  church_role?: string | null
+  evangelism_date?: string | null
   notes?: string | null
 }
 
@@ -186,7 +192,9 @@ export type GivingStatus = 'pending' | 'approved' | 'rejected'
 export interface GivingRecord {
   id: number
   member_id: number | null
+  group_id: number | null
   event_id: number | null
+  fund_id: number | null
   type: 'tithe' | 'offering' | 'pledge' | 'donation' | 'others'
   amount: number
   // ponytail: currency_iso stamps the ISO code the amount was entered in.
@@ -201,13 +209,17 @@ export interface GivingRecord {
   rejection_reason: string | null
   member: Pick<Member, 'id' | 'name'> | null
   event: Pick<Event, 'id' | 'name' | 'date'> | null
+  fund: Pick<Fund, 'id' | 'name'> | null
+  group: Pick<Group, 'id' | 'name'> | null
   created_at: string
   updated_at: string
 }
 
 export interface GivingRecordPayload {
   member_id?: number | null
+  group_id?: number | null
   event_id?: number | null
+  fund_id?: number | null
   type: 'tithe' | 'offering' | 'pledge' | 'donation' | 'others'
   amount: number
   currency_iso: string
@@ -261,6 +273,8 @@ export interface MinistryMember {
   status: Member['status']
   growth_stage: Member['growth_stage']
   pivot: { role: MinistryRole }
+  lessons_completed: number
+  lessons_total: number
 }
 
 export interface MinistryDetail extends Ministry {
@@ -621,6 +635,488 @@ export async function removeMinistryMember(token: string, ministryId: number, me
     method: 'DELETE',
     headers: headers(token),
   })
+}
+
+// Discipleship
+export interface Lesson {
+  id: number
+  name: string
+  track: 'follow_up' | 'nlj' | 'milestone'
+  sort_order: number
+}
+
+export interface MonitoringMember {
+  id: number
+  name: string
+  phone: string
+  status: Member['status']
+  growth_stage: Member['growth_stage']
+  church_role: string | null
+  evangelism_date: string | null
+  group: Pick<Group, 'id' | 'name'> | null
+  leader: Pick<Member, 'id' | 'name'> | null
+  completed_lessons: number[]
+  ministries: Array<{ id: number; name: string; role: string }>
+}
+
+export interface MonitoringData {
+  lessons: Record<string, Lesson[]>
+  members: MonitoringMember[]
+}
+
+export interface LifeGroupTierMember {
+  id: number
+  name: string
+  phone: string
+  status: Member['status']
+  growth_stage: Member['growth_stage']
+  church_role: string | null
+  group: Pick<Group, 'id' | 'name'> | null
+  leader: Pick<Member, 'id' | 'name'> | null
+}
+
+export interface LifeGroupReport {
+  tiers: {
+    functional: LifeGroupTierMember[]
+    feasible: LifeGroupTierMember[]
+    foundational: LifeGroupTierMember[]
+  }
+  totals: {
+    functional: number
+    feasible: number
+    foundational: number
+    total: number
+  }
+}
+
+export async function fetchMonitoring(token: string, params?: Record<string, string>): Promise<MonitoringData> {
+  const qs = params ? '?' + new URLSearchParams(params).toString() : ''
+  return request<MonitoringData>(`/api/discipleship/monitoring${qs}`, { headers: headers(token) })
+}
+
+export async function toggleLesson(token: string, lessonId: number, memberId: number): Promise<{ completed: boolean; lesson_id: number; member_id: number }> {
+  return request<{ completed: boolean; lesson_id: number; member_id: number }>(`/api/discipleship/lessons/${lessonId}/toggle`, {
+    method: 'POST',
+    headers: headers(token),
+    body: JSON.stringify({ member_id: memberId }),
+  })
+}
+
+export async function fetchLifeGroupReport(token: string, params?: Record<string, string>): Promise<LifeGroupReport> {
+  const qs = params ? '?' + new URLSearchParams(params).toString() : ''
+  return request<LifeGroupReport>(`/api/discipleship/life-group-report${qs}`, { headers: headers(token) })
+}
+
+export interface LessonPayload {
+  name: string
+  track: Lesson['track']
+  sort_order?: number
+}
+
+export async function fetchLessons(token: string): Promise<Lesson[]> {
+  return request<Lesson[]>('/api/discipleship/lessons', { headers: headers(token) })
+}
+
+export async function createLesson(token: string, payload: LessonPayload): Promise<Lesson> {
+  return request<Lesson>('/api/discipleship/lessons', {
+    method: 'POST',
+    headers: headers(token),
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function updateLesson(token: string, id: number, payload: Partial<LessonPayload>): Promise<Lesson> {
+  return request<Lesson>(`/api/discipleship/lessons/${id}`, {
+    method: 'PUT',
+    headers: headers(token),
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function deleteLesson(token: string, id: number): Promise<void> {
+  await request<{ message: string }>(`/api/discipleship/lessons/${id}`, {
+    method: 'DELETE',
+    headers: headers(token),
+  })
+}
+
+// Funds & Fund Transactions
+export interface Fund {
+  id: number
+  name: string
+  purpose: string
+  target_amount: number | null
+  currency_iso: string
+  active: boolean
+  notes: string | null
+  total_contributions: number
+  total_withdrawals: number
+  current_balance: number
+  transactions_count: number
+  created_at: string
+}
+
+export interface FundPayload {
+  name: string
+  purpose: string
+  target_amount?: number | null
+  currency_iso?: string
+  active?: boolean
+  notes?: string | null
+}
+
+export interface FundTransaction {
+  id: number
+  type: 'contribution' | 'withdrawal'
+  amount: number
+  currency_iso: string
+  transaction_date: string
+  description: string | null
+  member: Pick<Member, 'id' | 'name'> | null
+}
+
+export interface FundTransactionPayload {
+  type: 'contribution' | 'withdrawal'
+  amount: number
+  currency_iso?: string
+  transaction_date: string
+  member_id?: number | null
+  description?: string | null
+}
+
+export interface FundDetail extends Fund {
+  transactions: FundTransaction[]
+}
+
+// Budgets & Expenses
+export interface Budget {
+  id: number
+  name: string
+  department: string | null
+  period: string
+  allocated_amount: number
+  currency_iso: string
+  notes: string | null
+  spent_amount: number
+  remaining_amount: number
+  expenses_count: number
+  created_at: string
+}
+
+export interface BudgetPayload {
+  name: string
+  department?: string | null
+  period: string
+  allocated_amount: number
+  currency_iso?: string
+  notes?: string | null
+}
+
+export interface Expense {
+  id: number
+  description: string
+  amount: number
+  currency_iso: string
+  expense_date: string
+  category: string | null
+  notes: string | null
+}
+
+export interface ExpensePayload {
+  description: string
+  amount: number
+  currency_iso?: string
+  expense_date: string
+  category?: string | null
+  notes?: string | null
+}
+
+export interface BudgetDetail extends Budget {
+  expenses: Expense[]
+}
+
+// Service Assignments (Volunteer Scheduling)
+export type AssignmentStatus = 'assigned' | 'confirmed' | 'declined'
+
+export interface ServiceAssignment {
+  id: number
+  event_id: number | null
+  ministry_id: number | null
+  member_id: number
+  role: string
+  status: AssignmentStatus
+  notes: string | null
+  member: Pick<Member, 'id' | 'name' | 'phone'>
+  event: Pick<Event, 'id' | 'name' | 'date'> | null
+  ministry: Pick<Ministry, 'id' | 'name'> | null
+  created_at: string
+}
+
+export interface ServiceAssignmentPayload {
+  event_id?: number | null
+  ministry_id?: number | null
+  member_id: number
+  role?: string
+  status?: AssignmentStatus
+  notes?: string | null
+}
+
+// Phase 3 — Notifications
+export interface AppNotification {
+  id: number
+  type: string
+  title: string
+  body: string | null
+  data: Record<string, unknown> | null
+  read_at: string | null
+  created_at: string
+}
+
+export interface NotificationSummary {
+  notifications: AppNotification[]
+  unread_count: number
+}
+
+// Phase 3 — Finance Reports
+export interface FinanceReport {
+  period: { from: string; to: string }
+  default_currency: string
+  giving_by_type: Array<{ type: string; currency_iso: string; total: number }>
+  funds: Array<{
+    id: number; name: string; purpose: string; currency_iso: string
+    contributions: number; withdrawals: number; balance: number
+  }>
+  budgets: Array<{
+    id: number; name: string; department: string | null; period: string
+    allocated: number; spent: number; remaining: number
+  }>
+  expenses_by_category: Array<{ category: string | null; currency_iso: string; total: number }>
+  monthly_trend: Record<string, { income: number; expenses: number }>
+}
+
+// Phase 3 — Pastoral Analytics
+export interface PastoralAnalytics {
+  growth_funnel: Record<string, number>
+  by_status: Record<string, number>
+  care_gaps: Array<{
+    id: number; name: string; phone: string; status: string; growth_stage: string
+    group: { id: number; name: string } | null
+    leader: { id: number; name: string } | null
+  }>
+  care_gaps_count: number
+  leader_multiplication: Array<{
+    id: number; name: string; church_role: string | null; disciples_count: number
+  }>
+  attendance_trend: Array<{
+    id: number; name: string; date: string; attendees_count: number
+  }>
+  monthly_transitions: Record<string, number>
+  service_assignments: { pending: number; confirmed: number }
+}
+
+// Phase 3 — Member Portal
+export interface MyProfile {
+  member: {
+    id: number; name: string; phone: string; email: string | null
+    status: Member['status']; growth_stage: Member['growth_stage']
+    church_role: string | null; evangelism_date: string | null; notes: string | null
+    group: Pick<Group, 'id' | 'name'> | null
+    leader: Pick<Member, 'id' | 'name'> | null
+    household: { id: number; name: string } | null
+  }
+  growth_logs: Array<{
+    id: number; old_stage: string | null; new_stage: string; notes: string | null; created_at: string
+  }>
+  recent_events: Array<{ id: number; name: string; date: string; type: string }>
+  giving_records: Array<{
+    id: number; type: string; amount: number; currency_iso: string; given_at: string
+  }> | null
+  completed_lessons: number[]
+  service_assignments: Array<{
+    id: number; role: string; status: string
+    event: { id: number; name: string; date: string } | null
+    ministry: { id: number; name: string } | null
+  }>
+}
+
+// Funds
+export async function fetchFunds(token: string, params?: Record<string, string>): Promise<Fund[]> {
+  const qs = params ? '?' + new URLSearchParams(params).toString() : ''
+  return request<Fund[]>(`/api/funds${qs}`, { headers: headers(token) })
+}
+
+export async function fetchFund(token: string, id: number): Promise<FundDetail> {
+  return request<FundDetail>(`/api/funds/${id}`, { headers: headers(token) })
+}
+
+export async function createFund(token: string, payload: FundPayload): Promise<Fund> {
+  return request<Fund>('/api/funds', {
+    method: 'POST',
+    headers: headers(token),
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function updateFund(token: string, id: number, payload: Partial<FundPayload>): Promise<Fund> {
+  return request<Fund>(`/api/funds/${id}`, {
+    method: 'PUT',
+    headers: headers(token),
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function deleteFund(token: string, id: number): Promise<void> {
+  await request<{ message: string }>(`/api/funds/${id}`, {
+    method: 'DELETE',
+    headers: headers(token),
+  })
+}
+
+export async function createFundTransaction(token: string, fundId: number, payload: FundTransactionPayload): Promise<FundTransaction> {
+  return request<FundTransaction>(`/api/funds/${fundId}/transactions`, {
+    method: 'POST',
+    headers: headers(token),
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function deleteFundTransaction(token: string, fundId: number, transactionId: number): Promise<void> {
+  await request<{ message: string }>(`/api/funds/${fundId}/transactions/${transactionId}`, {
+    method: 'DELETE',
+    headers: headers(token),
+  })
+}
+
+// Budgets & Expenses
+export async function fetchBudgets(token: string, params?: Record<string, string>): Promise<Budget[]> {
+  const qs = params ? '?' + new URLSearchParams(params).toString() : ''
+  return request<Budget[]>(`/api/budgets${qs}`, { headers: headers(token) })
+}
+
+export async function fetchBudget(token: string, id: number): Promise<BudgetDetail> {
+  return request<BudgetDetail>(`/api/budgets/${id}`, { headers: headers(token) })
+}
+
+export async function createBudget(token: string, payload: BudgetPayload): Promise<Budget> {
+  return request<Budget>('/api/budgets', {
+    method: 'POST',
+    headers: headers(token),
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function updateBudget(token: string, id: number, payload: Partial<BudgetPayload>): Promise<Budget> {
+  return request<Budget>(`/api/budgets/${id}`, {
+    method: 'PUT',
+    headers: headers(token),
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function deleteBudget(token: string, id: number): Promise<void> {
+  await request<{ message: string }>(`/api/budgets/${id}`, {
+    method: 'DELETE',
+    headers: headers(token),
+  })
+}
+
+export async function createExpense(token: string, budgetId: number, payload: ExpensePayload): Promise<Expense> {
+  return request<Expense>(`/api/budgets/${budgetId}/expenses`, {
+    method: 'POST',
+    headers: headers(token),
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function deleteExpense(token: string, budgetId: number, expenseId: number): Promise<void> {
+  await request<{ message: string }>(`/api/budgets/${budgetId}/expenses/${expenseId}`, {
+    method: 'DELETE',
+    headers: headers(token),
+  })
+}
+
+// Service Assignments
+export async function fetchServiceAssignments(token: string, params?: Record<string, string>): Promise<ServiceAssignment[]> {
+  const qs = params ? '?' + new URLSearchParams(params).toString() : ''
+  return request<ServiceAssignment[]>(`/api/service-assignments${qs}`, { headers: headers(token) })
+}
+
+export async function createServiceAssignment(token: string, payload: ServiceAssignmentPayload): Promise<ServiceAssignment> {
+  return request<ServiceAssignment>('/api/service-assignments', {
+    method: 'POST',
+    headers: headers(token),
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function updateServiceAssignment(token: string, id: number, payload: Partial<ServiceAssignmentPayload>): Promise<ServiceAssignment> {
+  return request<ServiceAssignment>(`/api/service-assignments/${id}`, {
+    method: 'PUT',
+    headers: headers(token),
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function deleteServiceAssignment(token: string, id: number): Promise<void> {
+  await request<{ message: string }>(`/api/service-assignments/${id}`, {
+    method: 'DELETE',
+    headers: headers(token),
+  })
+}
+
+export interface ImportResult {
+  imported: number
+  errors: Array<{ row: number; error: string }>
+}
+
+export async function importData(token: string, resource: string, rows: Record<string, unknown>[]): Promise<ImportResult> {
+  return request<ImportResult>(`/api/import/${resource}`, {
+    method: 'POST',
+    headers: headers(token),
+    body: JSON.stringify({ rows }),
+  })
+}
+
+// Notifications
+export async function fetchNotifications(token: string): Promise<NotificationSummary> {
+  return request<NotificationSummary>('/api/notifications', { headers: headers(token) })
+}
+
+export async function markNotificationRead(token: string, id: number): Promise<void> {
+  await request<{ read: boolean }>(`/api/notifications/${id}/read`, {
+    method: 'PATCH',
+    headers: headers(token),
+  })
+}
+
+export async function markAllNotificationsRead(token: string): Promise<void> {
+  await request<{ read: boolean }>('/api/notifications/read-all', {
+    method: 'POST',
+    headers: headers(token),
+  })
+}
+
+export async function deleteNotification(token: string, id: number): Promise<void> {
+  await request<{ message: string }>(`/api/notifications/${id}`, {
+    method: 'DELETE',
+    headers: headers(token),
+  })
+}
+
+// Finance Reports
+export async function fetchFinanceReport(token: string, params?: Record<string, string>): Promise<FinanceReport> {
+  const qs = params ? '?' + new URLSearchParams(params).toString() : ''
+  return request<FinanceReport>(`/api/finance/summary${qs}`, { headers: headers(token) })
+}
+
+// Pastoral Analytics
+export async function fetchPastoralAnalytics(token: string): Promise<PastoralAnalytics> {
+  return request<PastoralAnalytics>('/api/analytics/pastoral', { headers: headers(token) })
+}
+
+// Member Portal
+export async function fetchMyProfile(token: string): Promise<MyProfile> {
+  return request<MyProfile>('/api/me', { headers: headers(token) })
 }
 
 export const TOKEN_KEY = 'church_portal_token'

@@ -10,7 +10,7 @@ import {
   type Member,
   STATUSES,
 } from '../lib/api'
-import { EmptyState, ErrorBanner, FieldError, FormModal, MemberTableSkeleton, parseValidationErrors, SortHeader, Table, TableHead, useConfirm, useToast, useUndoToast } from '../lib/ui'
+import { EmptyState, ErrorBanner, FieldError, FormModal, ImportButton, ExportButton, MemberTableSkeleton, parseValidationErrors, SortHeader, Table, TableHead, useConfirm, useToast, useUndoToast } from '../lib/ui'
 import { Check, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 
 type SortKey = 'name' | 'members' | 'phone'
@@ -338,9 +338,13 @@ export function HouseholdsPage() {
 
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold text-ink">Households</h1>
-        <button onClick={() => { setEditing(null); setShowForm(true) }} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
-          <Plus size={18} strokeWidth={1.5} />Add Household
-        </button>
+        <div className="flex items-center gap-2">
+          <ExportButton data={households} filename="households.json" />
+          <ImportButton token={token} resource="households" onDone={load} toast={toast} />
+          <button onClick={() => { setEditing(null); setShowForm(true) }} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
+            <Plus size={18} strokeWidth={1.5} />Add Household
+          </button>
+        </div>
       </div>
 
       {error && <ErrorBanner message={error} onDismiss={() => setError('')} />}

@@ -66,19 +66,38 @@ class SettingsController extends Controller
             \Illuminate\Support\Facades\DB::statement('SET FOREIGN_KEY_CHECKS=0');
         }
 
-        \Illuminate\Support\Facades\DB::table('giving_records')->truncate();
-        \Illuminate\Support\Facades\DB::table('event_member')->truncate();
-        \Illuminate\Support\Facades\DB::table('events')->truncate();
-        \Illuminate\Support\Facades\DB::table('growth_logs')->truncate();
-        \Illuminate\Support\Facades\DB::table('members')->truncate();
-        \Illuminate\Support\Facades\DB::table('households')->truncate();
-        \Illuminate\Support\Facades\DB::table('groups')->truncate();
+        $tables = [
+            'notifications',
+            'service_assignments',
+            'expenses',
+            'budgets',
+            'fund_transactions',
+            'funds',
+            'giving_records',
+            'event_member',
+            'events',
+            'growth_logs',
+            'lesson_member',
+            'lessons',
+            'ministry_member',
+            'ministries',
+            'members',
+            'households',
+            'groups',
+        ];
+
+        foreach ($tables as $table) {
+            \Illuminate\Support\Facades\DB::table($table)->truncate();
+        }
 
         if ($dbDriver === 'sqlite') {
             \Illuminate\Support\Facades\DB::statement('PRAGMA foreign_keys = ON');
         } else {
             \Illuminate\Support\Facades\DB::statement('SET FOREIGN_KEY_CHECKS=1');
         }
+
+        // Re-seed base data (users, settings, lessons, ministries, funds)
+        \Illuminate\Support\Facades\Artisan::call('db:seed', ['--class' => 'BaseDataSeeder']);
 
         Setting::set('church_name', null);
         Setting::set('setup_completed', 'false');
@@ -102,8 +121,8 @@ class SettingsController extends Controller
      */
     public function loadDemoData(Request $request): JsonResponse
     {
-        // Run migrations/seeders programmatically
-        \Illuminate\Support\Facades\Artisan::call('db:seed', ['--class' => 'DatabaseSeeder']);
+        \Illuminate\Support\Facades\Artisan::call('db:seed', ['--class' => 'BaseDataSeeder']);
+        \Illuminate\Support\Facades\Artisan::call('db:seed', ['--class' => 'DemoSeeder']);
 
         Setting::set('setup_completed', 'true');
         Setting::set('demo_data_loaded', 'true');

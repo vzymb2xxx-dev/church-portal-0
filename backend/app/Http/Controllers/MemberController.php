@@ -42,6 +42,8 @@ class MemberController extends Controller
             'leader_id' => ['nullable', 'exists:members,id'],
             'household_id' => ['nullable', 'exists:households,id'],
             'growth_stage' => ['required', 'in:new,connected,growing,serving,leader_ready'],
+            'church_role' => ['nullable', 'string', 'max:255'],
+            'evangelism_date' => ['nullable', 'date'],
             'notes' => ['nullable', 'string'],
         ]);
 
@@ -75,6 +77,8 @@ class MemberController extends Controller
             }],
             'growth_stage' => ['sometimes', 'required', 'in:new,connected,growing,serving,leader_ready'],
             'growth_stage_note' => ['nullable', 'string'],
+            'church_role' => ['nullable', 'string', 'max:255'],
+            'evangelism_date' => ['nullable', 'date'],
             'notes' => ['nullable', 'string'],
         ]);
 

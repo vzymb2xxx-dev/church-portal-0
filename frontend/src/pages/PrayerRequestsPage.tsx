@@ -14,7 +14,7 @@ import {
   type PrayerStatus,
   type User,
 } from '../lib/api'
-import { EmptyState, ErrorBanner, FieldError, FormModal, MemberTableSkeleton, parseValidationErrors, SearchableSelect, Table, TableHead, useConfirm, useToast, useUndoToast, fmtDate } from '../lib/ui'
+import { EmptyState, ErrorBanner, FieldError, FormModal, ImportButton, ExportButton, MemberTableSkeleton, parseValidationErrors, SearchableSelect, Table, TableHead, useConfirm, useToast, useUndoToast, fmtDate } from '../lib/ui'
 import { CheckCircle2, EyeOff, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 
 const CATEGORIES: { value: PrayerCategory; label: string }[] = [
@@ -346,9 +346,13 @@ export function PrayerRequestsPage() {
 
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold text-ink">Prayer Requests</h1>
-        <button onClick={() => { setEditing(null); setShowForm(true) }} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
-          <Plus size={18} strokeWidth={1.5} />Add Request
-        </button>
+        <div className="flex items-center gap-2">
+          <ExportButton data={requests} filename="prayer-requests.json" />
+          <ImportButton token={token} resource="prayer-requests" onDone={load} toast={toast} />
+          <button onClick={() => { setEditing(null); setShowForm(true) }} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
+            <Plus size={18} strokeWidth={1.5} />Add Request
+          </button>
+        </div>
       </div>
 
       {error && <ErrorBanner message={error} onDismiss={() => setError('')} />}

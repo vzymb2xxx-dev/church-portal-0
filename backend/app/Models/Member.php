@@ -5,12 +5,17 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Member extends Model
 {
     use HasFactory;
+
+    protected $casts = [
+        'evangelism_date' => 'date',
+    ];
 
     protected $fillable = [
         'name',
@@ -21,7 +26,9 @@ class Member extends Model
         'leader_id',
         'household_id',
         'growth_stage',
+        'church_role',
         'notes',
+        'evangelism_date',
     ];
 
     public function group(): BelongsTo
@@ -62,5 +69,24 @@ class Member extends Model
     public function latestGrowthLog(): HasOne
     {
         return $this->hasOne(GrowthLog::class)->latestOfMany();
+    }
+
+    public function lessons(): BelongsToMany
+    {
+        return $this->belongsToMany(Lesson::class, 'lesson_member')
+            ->withPivot(['completed_at', 'completed_by'])
+            ->withTimestamps();
+    }
+
+    public function serviceAssignments(): HasMany
+    {
+        return $this->hasMany(ServiceAssignment::class);
+    }
+
+    public function ministries(): BelongsToMany
+    {
+        return $this->belongsToMany(Ministry::class, 'ministry_member')
+            ->withPivot('role')
+            ->withTimestamps();
     }
 }

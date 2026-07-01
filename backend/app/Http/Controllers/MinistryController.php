@@ -41,6 +41,15 @@ class MinistryController extends Controller
     {
         $ministry->load(['members' => fn ($q) => $q->orderByRaw("FIELD(pivot_role, 'leader', 'assistant', 'member')")]);
 
+        // Eager-load completed lessons count for cross-link
+        $completedCounts = \DB::table('lesson_member')
+            ->whereIn('member_id', $ministry->members->pluck('id'))
+            ->selectRaw('member_id, count(*) as cnt')
+            ->groupBy('member_id')
+            ->pluck('cnt', 'member_id');
+
+        $totalLessons = \App\Models\Lesson::count();
+
         return response()->json([
             'id' => $ministry->id,
             'name' => $ministry->name,
@@ -51,6 +60,8 @@ class MinistryController extends Controller
                 'status' => $m->status,
                 'growth_stage' => $m->growth_stage,
                 'pivot' => ['role' => $m->pivot->role],
+                'lessons_completed' => $completedCounts[$m->id] ?? 0,
+                'lessons_total' => $totalLessons,
             ]),
             'created_at' => $ministry->created_at,
         ]);

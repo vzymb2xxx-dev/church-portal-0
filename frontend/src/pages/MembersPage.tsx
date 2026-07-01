@@ -15,7 +15,7 @@ import {
   STATUSES,
   GROWTH_STAGES,
 } from '../lib/api'
-import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, GrowthHistory, MemberDetailModal, FormModal, GrowthPathPopover, SearchableSelect, SortHeader, Table, TableHead } from '../lib/ui'
+import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, GrowthHistory, MemberDetailModal, FormModal, GrowthPathPopover, ImportButton, ExportButton, SearchableSelect, SortHeader, Table, TableHead } from '../lib/ui'
 import { Plus, Pencil, Trash2, Search, Loader2, X } from 'lucide-react'
 
 type SortKey = 'name' | 'status' | 'growth_stage' | 'group'
@@ -330,7 +330,11 @@ export function MembersPage() {
       )}
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold text-ink">Members</h1>
-        <button onClick={() => { setEditing(null); setShowForm(true) }} data-tour-id="add-member-btn" className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Plus size={18} strokeWidth={1.5} />Add Member</button>
+        <div className="flex items-center gap-2">
+          <ExportButton data={members} filename="members.json" />
+          <ImportButton token={token} resource="members" onDone={load} toast={toast} />
+          <button onClick={() => { setEditing(null); setShowForm(true) }} data-tour-id="add-member-btn" className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Plus size={18} strokeWidth={1.5} />Add Member</button>
+        </div>
       </div>
 
       {error && <ErrorBanner message={error} onDismiss={() => setError('')} />}

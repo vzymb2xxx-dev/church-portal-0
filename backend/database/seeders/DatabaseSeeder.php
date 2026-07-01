@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -12,51 +11,13 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
-        User::updateOrCreate(
-            ['email' => 'admin@church.local'],
-            [
-                'name' => 'Admin',
-                'password' => 'password',
-                'role' => 'super_admin',
-                'is_active' => true,
-            ],
-        );
+        // Base data: users, settings, lessons, ministries, funds — always loaded
+        $this->call(BaseDataSeeder::class);
 
-        User::updateOrCreate(
-            ['email' => 'pastor@church.local'],
-            [
-                'name' => 'Head Pastor',
-                'password' => 'password',
-                'role' => 'head_pastor',
-                'is_active' => true,
-            ],
-        );
-
-        User::updateOrCreate(
-            ['email' => 'finance@church.local'],
-            [
-                'name' => 'Finance Staff',
-                'password' => 'password',
-                'role' => 'finance_staff',
-                'is_active' => true,
-            ],
-        );
-
-        User::updateOrCreate(
-            ['email' => 'leader@church.local'],
-            [
-                'name' => 'Cell Leader',
-                'password' => 'password',
-                'role' => 'leader',
-                'is_active' => true,
-            ],
-        );
-
+        // Demo data: members, groups, events, giving, households — only with --seed
         $this->call(DemoSeeder::class);
 
-        \App\Models\Setting::set('setup_completed', 'true');
+        // Mark demo data as loaded after DemoSeeder runs
         \App\Models\Setting::set('demo_data_loaded', 'true');
-        \App\Models\Setting::set('church_name', 'Grace Fellowship');
-        \App\Models\Setting::set('default_currency', 'PHP');
     }
 }

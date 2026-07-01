@@ -44,7 +44,15 @@
       "computer_use__type_text",
       "computer_use__press_key",
       "Bash(ls *)",
-      "Bash(start *)"
+      "Bash(start *)",
+      "Bash(python *)",
+      "Bash(pip list)",
+      "Bash(pip install *)",
+      "Bash(pip *)",
+      "Bash(\"c:\\users\\vlico\\appdata\\local\\python\\pythoncore-3.12-64\\python.exe\" *)",
+      "Bash(wmic *)",
+      "Bash(taskkill *)",
+      "Bash(ping *)"
     ]
   },
   "$version": 4

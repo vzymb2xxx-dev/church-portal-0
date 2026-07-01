@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use App\Models\GivingRecord;
+use App\Models\Notification;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -39,7 +41,7 @@ class GivingRecordController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $query = GivingRecord::with(['member', 'event'])->latest();
+        $query = GivingRecord::with(['member', 'event', 'fund', 'group'])->latest();
         $user = $request->user();
 
         if (! $user->hasAnyRole(['super_admin', 'head_pastor', 'finance_staff'])) {
@@ -98,6 +100,8 @@ class GivingRecordController extends Controller
             'rejection_reason' => $r->rejection_reason,
             'member' => $r->member ? ['id' => $r->member->id, 'name' => $r->member->name] : null,
             'event' => $r->event ? ['id' => $r->event->id, 'name' => $r->event->name, 'date' => $r->event->date->toDateString()] : null,
+            'fund' => $r->fund ? ['id' => $r->fund->id, 'name' => $r->fund->name] : null,
+            'group' => $r->group ? ['id' => $r->group->id, 'name' => $r->group->name] : null,
         ]));
     }
 
@@ -105,7 +109,9 @@ class GivingRecordController extends Controller
     {
         $validated = $request->validate([
             'member_id' => ['nullable', 'exists:members,id'],
+            'group_id' => ['nullable', 'exists:groups,id'],
             'event_id' => ['nullable', 'exists:events,id'],
+            'fund_id' => ['nullable', 'exists:funds,id'],
             'type' => ['required', 'in:tithe,offering,pledge,donation,others'],
             'amount' => ['required', 'decimal:0,2', 'min:0.01'],
             // ponytail: currency_iso is stored as-entered — no server-side conversion.
@@ -144,7 +150,21 @@ class GivingRecordController extends Controller
 
         $record = GivingRecord::create($validated);
 
-        return response()->json($record->load(['member', 'event']), 201);
+        // Notify finance staff when a leader submits a pending record
+        if (! $autoApprove) {
+            $financeUsers = User::whereIn('role', ['super_admin', 'head_pastor', 'finance_staff'])->get();
+            foreach ($financeUsers as $financeUser) {
+                Notification::create([
+                    'user_id' => $financeUser->id,
+                    'type' => 'giving_pending',
+                    'title' => 'Giving record pending approval',
+                    'body' => "{$user->name} submitted a {$validated['type']} of {$validated['currency_iso']} {$validated['amount']}.",
+                    'data' => ['giving_record_id' => $record->id],
+                ]);
+            }
+        }
+
+        return response()->json($record->load(['member', 'event', 'fund', 'group']), 201);
     }
 
     public function update(Request $request, GivingRecord $givingRecord): JsonResponse
@@ -165,7 +185,9 @@ class GivingRecordController extends Controller
 
         $validated = $request->validate([
             'member_id' => ['nullable', 'exists:members,id'],
+            'group_id' => ['nullable', 'exists:groups,id'],
             'event_id' => ['nullable', 'exists:events,id'],
+            'fund_id' => ['nullable', 'exists:funds,id'],
             'type' => ['sometimes', 'required', 'in:tithe,offering,pledge,donation,others'],
             'amount' => ['sometimes', 'required', 'decimal:0,2', 'min:0.01'],
             'currency_iso' => ['sometimes', 'required', 'string', 'size:3', 'in:USD,EUR,GBP,SGD,PHP'],
@@ -192,7 +214,7 @@ class GivingRecordController extends Controller
 
         $givingRecord->update($validated);
 
-        return response()->json($givingRecord->load(['member', 'event']));
+        return response()->json($givingRecord->load(['member', 'event', 'fund', 'group']));
     }
 
     // ponytail: where('status','pending')->firstOrFail() prevents double-approve race — no version column needed
@@ -208,7 +230,17 @@ class GivingRecordController extends Controller
             'approved_at' => now(),
         ]);
 
-        return response()->json($record->load(['member', 'event']));
+        if ($record->recorded_by && $record->recorded_by !== auth()->id()) {
+            Notification::create([
+                'user_id' => $record->recorded_by,
+                'type' => 'giving_approved',
+                'title' => 'Giving record approved',
+                'body' => "Your {$record->type} of {$record->currency_iso} {$record->amount} has been approved.",
+                'data' => ['giving_record_id' => $record->id],
+            ]);
+        }
+
+        return response()->json($record->load(['member', 'event', 'fund', 'group']));
     }
 
     public function reject(Request $request, GivingRecord $givingRecord): JsonResponse
@@ -224,7 +256,17 @@ class GivingRecordController extends Controller
             'rejection_reason' => $data['rejection_reason'],
         ]);
 
-        return response()->json($record->load(['member', 'event']));
+        if ($record->recorded_by && $record->recorded_by !== auth()->id()) {
+            Notification::create([
+                'user_id' => $record->recorded_by,
+                'type' => 'giving_rejected',
+                'title' => 'Giving record rejected',
+                'body' => "Your {$record->type} of {$record->currency_iso} {$record->amount} was rejected: {$data['rejection_reason']}",
+                'data' => ['giving_record_id' => $record->id],
+            ]);
+        }
+
+        return response()->json($record->load(['member', 'event', 'fund', 'group']));
     }
 
     public function destroy(GivingRecord $givingRecord): JsonResponse
