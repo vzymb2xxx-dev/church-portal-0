@@ -11,4 +11,16 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www/html
 
-CMD ["php", "artisan", "octane:start", "--server=swoole", "--host=0.0.0.0", "--port=8000"]
+# Copy source into the image (Railway doesn't use bind mounts)
+COPY . .
+
+# Install PHP dependencies (skip dev tools in production)
+RUN composer install --no-dev --optimize-autoloader --no-interaction
+
+# Generate app key if not set, cache config, run migrations on startup
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh
+
+EXPOSE 8000
+
+ENTRYPOINT ["docker-entrypoint.sh"]
