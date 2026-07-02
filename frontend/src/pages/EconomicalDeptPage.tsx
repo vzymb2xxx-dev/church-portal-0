@@ -8,7 +8,6 @@ import {
   updateLesson,
   deleteLesson,
   fetchGroups,
-  STATUSES,
   type Member,
   type Group,
   type MonitoringData,
@@ -18,9 +17,9 @@ import {
 } from '../lib/api'
 import { ErrorBanner, Skeleton, FormModal, FieldError, useConfirm, useToast, useAccent } from '../lib/ui'
 import {
-  Search, Check, GraduationCap, Users, Plus, Pencil, Trash2, BookOpen,
-  Calendar, CheckSquare, PlusCircle, UserPlus, Heart, RefreshCw, BarChart2,
-  ChevronRight, ArrowRight, UserCheck
+  Search, Check, GraduationCap, Plus, Pencil, Trash2,
+  Calendar, CheckSquare, PlusCircle, UserPlus, Heart,
+  ArrowRight, UserCheck
 } from 'lucide-react'
 
 type OutletContext = {
@@ -953,7 +952,7 @@ function KenosisStudentsManager() {
 // --- PRAYER FOR 3 LISTS -------------------
 // ==========================================
 
-function PrayerThreeList({ token, members }: { token: string; members: Member[] }) {
+function PrayerThreeList({ token: _token, members }: { token: string; members: Member[] }) {
   const [list, setList] = useState<PrayerTarget[]>([])
   const [showForm, setShowForm] = useState(false)
   const [name, setName] = useState('')
@@ -1111,7 +1110,7 @@ function PrayerThreeList({ token, members }: { token: string; members: Member[] 
 // --- FOLLOW UP MONITORING BOARD -----------
 // ==========================================
 
-function FollowUpManager({ token, members }: { token: string; members: Member[] }) {
+function FollowUpManager({ token: _token, members }: { token: string; members: Member[] }) {
   const [cards, setCards] = useState<FollowUpCard[]>([])
   const [showForm, setShowForm] = useState(false)
   const [name, setName] = useState('')
@@ -1282,162 +1281,190 @@ function FollowUpManager({ token, members }: { token: string; members: Member[] 
 // --- THREE F CATEGORIZATION ----------------
 // ==========================================
 
-function ThreeFCategorizer({ token, members }: { token: string; members: Member[] }) {
+function ThreeFCategorizer({ token: _token, members }: { token: string; members: Member[] }) {
   const [search, setSearch] = useState('')
-  const [categorizedMap, setCategorizedMap] = useState<Record<number, 'Friend' | 'Family' | 'Fellow'>>({})
+  const [categoryMap, setCategoryMap] = useState<Record<number, 'Functional' | 'Feasible' | 'Foundational' | ''>>({})
 
-  // Load categorization mapping from localStorage
   useEffect(() => {
-    const raw = localStorage.getItem('cc_three_f_categorization')
+    const raw = localStorage.getItem('cc_three_f_life_group')
     if (raw) {
-      setCategorizedMap(JSON.parse(raw))
+      setCategoryMap(JSON.parse(raw))
     } else {
-      // Seed default categorizations for a few member IDs
-      const seed: Record<number, 'Friend' | 'Family' | 'Fellow'> = {}
+      // Seed defaults
+      const seed: Record<number, 'Functional' | 'Feasible' | 'Foundational'> = {}
       members.slice(0, 12).forEach((m, idx) => {
-        const cats: ('Friend' | 'Family' | 'Fellow')[] = ['Friend', 'Family', 'Fellow']
+        const cats: ('Functional' | 'Feasible' | 'Foundational')[] = ['Functional', 'Feasible', 'Foundational']
         seed[m.id] = cats[idx % 3]
       })
-      localStorage.setItem('cc_three_f_categorization', JSON.stringify(seed))
-      setCategorizedMap(seed)
+      localStorage.setItem('cc_three_f_life_group', JSON.stringify(seed))
+      setCategoryMap(seed)
     }
   }, [members])
 
-  const handleSetCategory = (memberId: number, cat: 'Friend' | 'Family' | 'Fellow') => {
-    const updated = { ...categorizedMap, [memberId]: cat }
-    localStorage.setItem('cc_three_f_categorization', JSON.stringify(updated))
-    setCategorizedMap(updated)
+  const save = (updated: Record<number, 'Functional' | 'Feasible' | 'Foundational' | ''>) => {
+    localStorage.setItem('cc_three_f_life_group', JSON.stringify(updated))
+    setCategoryMap(updated)
   }
 
-  // Count aggregates
-  const counts = useMemo(() => {
-    let friendCount = 0
-    let familyCount = 0
-    let fellowCount = 0
-    
-    // Count based on active members in database
-    members.forEach(m => {
-      const cat = categorizedMap[m.id]
-      if (cat === 'Friend') friendCount++
-      else if (cat === 'Family') familyCount++
-      else if (cat === 'Fellow') fellowCount++
-    })
+  const handleSetCategory = (memberId: number, cat: 'Functional' | 'Feasible' | 'Foundational' | '') => {
+    save({ ...categoryMap, [memberId]: cat })
+  }
 
-    return { Friend: friendCount, Family: familyCount, Fellow: fellowCount }
-  }, [members, categorizedMap])
+  const functional   = members.filter(m => categoryMap[m.id] === 'Functional')
+  const feasible     = members.filter(m => categoryMap[m.id] === 'Feasible')
+  const foundational = members.filter(m => categoryMap[m.id] === 'Foundational')
 
   const filteredMembers = members.filter(m =>
     !search || m.name.toLowerCase().includes(search.toLowerCase())
   )
 
-  const totalCategorized = counts.Friend + counts.Family + counts.Fellow
-  const friendPct = totalCategorized > 0 ? Math.round((counts.Friend / totalCategorized) * 100) : 0
-  const familyPct = totalCategorized > 0 ? Math.round((counts.Family / totalCategorized) * 100) : 0
-  const fellowPct = totalCategorized > 0 ? Math.round((counts.Fellow / totalCategorized) * 100) : 0
+  const COLUMNS = [
+    {
+      key: 'Functional' as const,
+      label: 'Functional',
+      subtitle: 'Do 2–4 Basic Lifestyles',
+      badge: 'bg-success-light text-success-text',
+      bar: 'bg-success',
+      members: functional,
+    },
+    {
+      key: 'Feasible' as const,
+      label: 'Feasible',
+      subtitle: 'Do 1 Basic Lifestyle',
+      badge: 'bg-accent-light text-accent-text',
+      bar: 'bg-accent',
+      members: feasible,
+    },
+    {
+      key: 'Foundational' as const,
+      label: 'Foundational',
+      subtitle: 'Under Follow-Up',
+      badge: 'bg-primary-light text-primary-text',
+      bar: 'bg-primary',
+      members: foundational,
+    },
+  ]
+
+  const totalCategorized = functional.length + feasible.length + foundational.length
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col lg:flex-row gap-6">
-        {/* Classification Roster */}
-        <div className="flex-1 space-y-4">
-          <div className="flex justify-between items-center">
-            <div>
-              <h3 className="text-sm font-bold text-ink">Member 3-F Categorization</h3>
-              <p className="text-xs text-muted">Classify members for target intercessions and invitations</p>
-            </div>
-            <div className="relative w-48">
-              <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted" />
-              <input
-                type="text"
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                placeholder="Search member..."
-                className="w-full rounded-lg border border-input-border bg-bg pl-8 pr-3 py-1.5 text-xs text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring"
-              />
-            </div>
-          </div>
+      {/* Header + search */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h3 className="text-sm font-bold text-ink">Life Group Member Categorization</h3>
+          <p className="text-xs text-muted">Classify members by their current discipleship lifestyle — Functional · Feasible · Foundational</p>
+        </div>
+        <div className="relative w-full sm:w-48 shrink-0">
+          <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted" />
+          <input
+            type="text"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder="Search member..."
+            className="w-full rounded-lg border border-input-border bg-bg pl-8 pr-3 py-1.5 text-xs text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring"
+          />
+        </div>
+      </div>
 
-          <div className="overflow-hidden rounded-xl border border-surface-border bg-surface max-h-[360px] overflow-y-auto">
-            <table className="w-full text-xs text-left">
-              <thead className="bg-surface-hover border-b border-surface-divider text-muted uppercase tracking-wider font-semibold text-[9px] sticky top-0 z-10">
-                <tr>
-                  <th className="px-4 py-2">Name</th>
-                  <th className="px-4 py-2">Stage</th>
-                  <th className="px-4 py-2">3-F Category</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-surface-divider text-ink">
-                {filteredMembers.map(m => {
-                  const currentCat = categorizedMap[m.id] || ''
-                  return (
-                    <tr key={m.id} className="hover:bg-surface-hover/20">
-                      <td className="px-4 py-2.5 font-medium">{m.name}</td>
-                      <td className="px-4 py-2.5 text-muted">{m.growth_stage}</td>
-                      <td className="px-4 py-2.5">
+      {/* Summary bar cards */}
+      <div className="grid grid-cols-3 gap-4">
+        {COLUMNS.map(col => {
+          const pct = totalCategorized > 0 ? Math.round((col.members.length / totalCategorized) * 100) : 0
+          return (
+            <div key={col.key} className="rounded-xl border border-surface-border bg-surface p-4 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${col.badge}`}>{col.label}</span>
+                <span className="text-lg font-bold text-ink">{col.members.length}</span>
+              </div>
+              <p className="text-[10px] text-muted">{col.subtitle}</p>
+              <div className="h-1.5 rounded-full bg-surface-divider overflow-hidden">
+                <div className={`h-full rounded-full transition-all ${col.bar}`} style={{ width: `${pct}%` }} />
+              </div>
+              <p className="text-[10px] text-muted text-right">{pct}%</p>
+            </div>
+          )
+        })}
+      </div>
+
+      {/* Assignment table */}
+      <div className="overflow-hidden rounded-xl border border-surface-border bg-surface">
+        <table className="w-full text-xs text-left">
+          <thead className="bg-surface-hover border-b border-surface-divider text-muted uppercase tracking-wider font-semibold text-[9px] sticky top-0 z-10">
+            <tr>
+              <th className="px-4 py-2.5">Name</th>
+              <th className="px-4 py-2.5">Growth Stage</th>
+              <th className="px-4 py-2.5">Category</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-surface-divider text-ink">
+            {filteredMembers.length === 0 ? (
+              <tr>
+                <td colSpan={3} className="py-8 text-center text-muted">No members found.</td>
+              </tr>
+            ) : (
+              filteredMembers.map(m => {
+                const cat = categoryMap[m.id] || ''
+                const badge =
+                  cat === 'Functional'   ? 'bg-success-light text-success-text' :
+                  cat === 'Feasible'     ? 'bg-accent-light text-accent-text' :
+                  cat === 'Foundational' ? 'bg-primary-light text-primary-text' : ''
+                return (
+                  <tr key={m.id} className="hover:bg-surface-hover/20">
+                    <td className="px-4 py-2.5 font-medium">{m.name}</td>
+                    <td className="px-4 py-2.5 text-muted capitalize">{m.growth_stage?.replace('_', ' ') ?? '—'}</td>
+                    <td className="px-4 py-2.5">
+                      <div className="flex items-center gap-2">
                         <select
-                          value={currentCat}
+                          value={cat}
                           onChange={e => handleSetCategory(m.id, e.target.value as any)}
                           className="rounded border border-input-border bg-bg px-2 py-0.5 text-xs text-ink outline-none focus:border-primary"
                         >
                           <option value="">Unclassified</option>
-                          <option value="Friend">Friend (F1)</option>
-                          <option value="Family">Family (F2)</option>
-                          <option value="Fellow">Fellow (F3)</option>
+                          <option value="Functional">Functional</option>
+                          <option value="Feasible">Feasible</option>
+                          <option value="Foundational">Foundational</option>
                         </select>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
+                        {cat && (
+                          <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${badge}`}>{cat}</span>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
 
-        {/* Analytics card */}
-        <div className="w-full lg:w-80 rounded-xl border border-surface-border bg-surface p-5 shadow-sm space-y-4 h-fit">
-          <h3 className="text-sm font-bold text-ink flex items-center gap-2">
-            <BarChart2 size={18} className="text-primary" />
-            3-F Distributions
-          </h3>
-          
-          <div className="space-y-3 pt-2">
-            {/* Friend Bar */}
-            <div>
-              <div className="flex justify-between text-xs font-semibold mb-1">
-                <span className="text-ink">Friends (F1)</span>
-                <span className="text-muted">{counts.Friend} ({friendPct}%)</span>
+      {/* Three-column roster view */}
+      <div className="space-y-2">
+        <h4 className="text-xs font-semibold text-ink px-1">Roster Summary by Category</h4>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {COLUMNS.map(col => (
+            <div key={col.key} className="rounded-xl border border-surface-border bg-surface p-4">
+              <div className="flex items-center justify-between mb-3 pb-2 border-b border-surface-divider">
+                <div>
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${col.badge}`}>{col.label}</span>
+                  <p className="text-[10px] text-muted mt-1">{col.subtitle}</p>
+                </div>
+                <span className="text-sm font-bold text-ink">{col.members.length}</span>
               </div>
-              <div className="h-3 rounded-full bg-surface-divider overflow-hidden">
-                <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${friendPct}%` }}></div>
-              </div>
+              <ol className="space-y-1">
+                {col.members.length === 0 ? (
+                  <li className="text-[11px] text-muted italic">No members yet</li>
+                ) : (
+                  col.members.map((m, i) => (
+                    <li key={m.id} className="text-xs text-ink flex items-center gap-2">
+                      <span className="text-[10px] text-muted w-4 shrink-0">{i + 1}.</span>
+                      {m.name}
+                    </li>
+                  ))
+                )}
+              </ol>
             </div>
-
-            {/* Family Bar */}
-            <div>
-              <div className="flex justify-between text-xs font-semibold mb-1">
-                <span className="text-ink">Family (F2)</span>
-                <span className="text-muted">{counts.Family} ({familyPct}%)</span>
-              </div>
-              <div className="h-3 rounded-full bg-surface-divider overflow-hidden">
-                <div className="h-full bg-accent rounded-full transition-all" style={{ width: `${familyPct}%` }}></div>
-              </div>
-            </div>
-
-            {/* Fellow Bar */}
-            <div>
-              <div className="flex justify-between text-xs font-semibold mb-1">
-                <span className="text-ink">Fellows (F3)</span>
-                <span className="text-muted">{counts.Fellow} ({fellowPct}%)</span>
-              </div>
-              <div className="h-3 rounded-full bg-surface-divider overflow-hidden">
-                <div className="h-full bg-success rounded-full transition-all" style={{ width: `${fellowPct}%` }}></div>
-              </div>
-            </div>
-          </div>
-
-          <div className="border-t border-surface-divider/50 pt-3 text-[11px] text-muted leading-relaxed">
-            <span className="font-semibold text-ink">3-F Rule:</span> Friend = contacts in personal networks. Family = relatives interceded. Fellow = work/school associates consolidation targets.
-          </div>
+          ))}
         </div>
       </div>
     </div>

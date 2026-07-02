@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { BookOpen, ChevronDown, Mic, Image as ImageIcon, Video, Play, Pause, Volume2, Search, Filter, X, ChevronLeft, ChevronRight, Eye } from 'lucide-react'
+import { BookOpen, ChevronDown, Mic, Image as ImageIcon, Video, Play, Pause, Volume2, X, ChevronLeft, ChevronRight, Eye } from 'lucide-react'
 import { useAccent } from '../lib/ui'
 
 // --- Constitution data ---
@@ -305,7 +305,7 @@ export function AboutPage() {
   const [playProgress, setPlayProgress] = useState(35) // percentage
   const [volume, setVolume] = useState(80)
   const [isMuted, setIsMuted] = useState(false)
-  const progressInterval = useRef<NodeJS.Timeout | null>(null)
+  const progressInterval = useRef<ReturnType<typeof setInterval> | null>(null)
 
   // For Photo Lightbox
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)

@@ -5,21 +5,27 @@ echo Starting backend (Docker)...
 docker compose up -d --build
 
 echo.
-echo Starting frontend (Vite dev server in background)...
+echo Building frontend for production...
 cd frontend
-start "Vite Dev Server" cmd /k npm run dev
+call npm run build
+if %errorlevel% neq 0 (
+  echo Build failed. Fix errors above and try again.
+  pause
+  exit /b 1
+)
+
+echo.
+echo Starting frontend preview server (production build)...
+start "Vite Preview Server" cmd /k npm run preview -- --host 0.0.0.0 --port 5173
 cd ..
 
 echo.
-echo Waiting for Vite to be ready...
-timeout /t 5 /nobreak >nul
+echo Waiting for preview server to be ready...
+timeout /t 4 /nobreak >nul
 
 echo.
 echo Starting ngrok tunnels...
-echo  - Frontend  : http://localhost:5173
-echo  - Backend   : http://localhost:8000
-echo.
-echo NOTE: Copy the ngrok HTTPS URL for the frontend and set it as
-echo       VITE_API_URL in frontend/.env (or use the /api proxy).
+echo  - Frontend (prod build) : http://localhost:5173
+echo  - Backend API           : http://localhost:8000
 echo.
 ngrok start --all --config ngrok.yml

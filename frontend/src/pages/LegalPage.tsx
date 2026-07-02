@@ -1,15 +1,10 @@
 import { useState, useEffect } from 'react'
-import { useParams, useNavigate, useOutletContext } from 'react-router-dom'
+import { useParams, useNavigate } from 'react-router-dom'
 import { useAccent, FormModal } from '../lib/ui'
 import {
-  Shield, Scale, BookOpen, FileText, Users, Baby, Droplets,
-  Award, Plus, Pencil, Trash2, ChevronDown, UserCheck, Building2
+  Shield, Scale, BookOpen, FileText, Baby, Droplets,
+  Award, Plus, Trash2, UserCheck, Building2
 } from 'lucide-react'
-
-type OutletContext = {
-  token: string
-  user: { role: string }
-}
 
 // --- Presbytery Data Types ---
 interface BaptismRecord {

@@ -11,10 +11,10 @@ import {
   type MinistryRole,
   type Member,
 } from '../lib/api'
-import { useToast, useConfirm, useAccent, ErrorBanner, Skeleton } from '../lib/ui'
+import { useToast, useAccent, ErrorBanner, Skeleton } from '../lib/ui'
 import {
-  Shield, Users, Plus, Check, Search, X, Loader2, ArrowRight,
-  Settings, Award, Sparkles, Hammer, Activity
+  Shield, Users, Plus, Search, X, Loader2,
+  Award, Sparkles, Hammer, Activity
 } from 'lucide-react'
 
 type OutletContext = {
@@ -561,7 +561,7 @@ export function MinistryRosterModal({ ministryId, token, onClose }: {
                     <div key={m.id} className="flex items-center justify-between p-3">
                       <div>
                         <p className="text-xs font-semibold text-ink">{m.name}</p>
-                        <p className="text-[10px] text-muted">{m.phone || 'No phone number'}</p>
+                        <p className="text-[10px] text-muted">{(m as { phone?: string }).phone || 'No phone number'}</p>
                       </div>
                       <div className="flex items-center gap-2">
                         <select
