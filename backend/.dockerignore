@@ -1,0 +1,15 @@
+.env
+.env.*
+.git
+.gitignore
+tests/
+vendor/
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+phpunit.xml
+docker-entrypoint.sh
+Dockerfile
+Dockerfile.prod
+.dockerignore

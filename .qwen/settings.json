@@ -55,7 +55,8 @@
       "Bash(ping *)",
       "Bash(do)",
       "Bash(where *)",
-      "Bash(move *)"
+      "Bash(move *)",
+      "Skill(stop-slop)"
     ]
   },
   "$version": 4
