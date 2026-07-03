@@ -348,6 +348,11 @@ body {
   @apply m-0 min-h-screen bg-bg text-ink antialiased;
 }
 
+/* Zebra striping for data tables — improves scanability on wide tables */
+table tbody tr:nth-child(even) {
+  background-color: oklch(from var(--color-surface) l c h / 0.5);
+}
+
 /* ponytail: safe-area-inset-bottom for iOS home indicator */
 .safe-area-pb {
   padding-bottom: env(safe-area-inset-bottom, 0px);

@@ -11,7 +11,7 @@ import {
   type Member,
   STATUSES,
 } from '../lib/api'
-import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, FormModal, ImportButton, ExportButton, SortHeader, Table, TableHead } from '../lib/ui'
+import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, FormModal, SortHeader, Table, TableHead } from '../lib/ui'
 import { Plus, Pencil, Trash2, Search, X, Check } from 'lucide-react'
 
 function GroupForm({ group, members, onSave, onCancel, saving, onDirtyChange }: {
@@ -355,8 +355,6 @@ export function GroupsPage() {
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold text-ink">Small Groups</h1>
         <div className="flex items-center gap-2">
-          <ExportButton data={groups} filename="groups.json" />
-          <ImportButton token={token} resource="groups" onDone={load} toast={toast} />
           <button onClick={() => { setEditing(null); setShowForm(true) }} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Plus size={18} strokeWidth={1.5} />Add Group</button>
         </div>
       </div>
@@ -446,7 +444,7 @@ export function GroupsPage() {
                   <td className="px-4 py-3 min-w-0 max-w-[200px]">
                     <span className="text-sm font-medium text-ink group-hover:text-primary transition-colors truncate block">{g.name}</span>
                   </td>
-                  <td className="px-4 py-3 text-muted">{g.coordinator?.name ?? <span className="italic">—</span>}</td>
+                  <td className="px-4 py-3 text-muted min-w-0 max-w-[150px] truncate">{g.coordinator?.name ?? <span className="italic">—</span>}</td>
                   <td className="px-4 py-3 text-muted min-w-0 max-w-[240px]">
                     <span className="block truncate">{g.description ?? <span className="italic">—</span>}</span>
                   </td>

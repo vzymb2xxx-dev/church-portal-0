@@ -833,7 +833,7 @@ export const Table = forwardRef<HTMLDivElement, TableProps>(
     return (
       <div
         ref={ref}
-        className={`hidden sm:block overflow-x-auto rounded-xl border border-surface-border bg-bg shadow-card ${maxHeightClassName ?? ''} ${className ?? ''}`}
+        className={`hidden sm:block overflow-auto max-h-[70vh] rounded-xl border border-surface-border bg-bg shadow-card ${maxHeightClassName ?? ''} ${className ?? ''}`}
         {...props}
       >
         <table className="w-full text-sm">
@@ -845,9 +845,9 @@ export const Table = forwardRef<HTMLDivElement, TableProps>(
 )
 Table.displayName = 'Table'
 
-export function TableHead({ children, sticky }: { children: React.ReactNode; sticky?: boolean }) {
+export function TableHead({ children }: { children: React.ReactNode; sticky?: boolean }) {
   return (
-    <thead className={`border-b border-surface-divider bg-surface ${sticky ? 'sticky top-0 z-10' : ''}`}>
+    <thead className="sticky top-0 z-10 border-b border-surface-divider bg-surface">
       {children}
     </thead>
   )

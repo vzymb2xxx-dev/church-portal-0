@@ -177,11 +177,11 @@ export function ListSection<T>({
                 <tr
                   key={getRowId(item)}
                   onClick={() => onRowSelect?.(item)}
-                  className={`transition ${onRowSelect ? 'cursor-pointer hover:bg-surface-hover' : ''}`}
+                  className={`transition-colors hover:bg-surface-hover ${onRowSelect ? 'cursor-pointer' : ''}`}
                 >
                   {columns.map(col => (
-                    <td key={col.key} className={`px-4 py-3 text-sm text-ink ${col.className ?? ''}`}>
-                      {col.render(item)}
+                    <td key={col.key} className={`px-4 py-3 text-sm text-ink min-w-0 ${col.className ?? ''}`}>
+                      <div className="truncate">{col.render(item)}</div>
                     </td>
                   ))}
                   {hasActions && (
@@ -192,7 +192,7 @@ export function ListSection<T>({
                             onClick={() => onEdit(item)}
                             title="Edit"
                             aria-label="Edit"
-                            className="rounded-lg p-1.5 text-muted hover:bg-surface-hover hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
+                            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
                           >
                             <Pencil size={14} strokeWidth={1.5} />
                           </button>
@@ -202,7 +202,7 @@ export function ListSection<T>({
                             onClick={() => onDelete(item)}
                             title="Delete"
                             aria-label="Delete"
-                            className="rounded-lg p-1.5 text-muted hover:bg-surface-hover hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
+                            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
                           >
                             <Trash2 size={14} strokeWidth={1.5} />
                           </button>
@@ -245,7 +245,7 @@ export function ListSection<T>({
                           onClick={() => onEdit(item)}
                           title="Edit"
                           aria-label="Edit"
-                          className="rounded-lg p-1.5 text-muted hover:bg-surface-hover hover:text-primary"
+                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-primary"
                         >
                           <Pencil size={14} strokeWidth={1.5} />
                         </button>
@@ -255,7 +255,7 @@ export function ListSection<T>({
                           onClick={() => onDelete(item)}
                           title="Delete"
                           aria-label="Delete"
-                          className="rounded-lg p-1.5 text-muted hover:bg-surface-hover hover:text-error"
+                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-error"
                         >
                           <Trash2 size={14} strokeWidth={1.5} />
                         </button>

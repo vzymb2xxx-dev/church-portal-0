@@ -14,7 +14,7 @@ import {
   type EventPayload,
   type Member,
 } from '../lib/api'
-import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, FormModal, ImportButton, ExportButton, SortHeader, fmtDate, Table, TableHead, useCurrency } from '../lib/ui'
+import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, FormModal, SortHeader, fmtDate, Table, TableHead, useCurrency } from '../lib/ui'
 import { Plus, Pencil, Trash2, Search, CalendarDays, X, HandCoins, Users, UserCheck, Check } from 'lucide-react'
 
 const EVENT_TYPES = ['worship', 'cell_group', 'encounter', 'outreach', 'retreat', 'prayer', 'seminar', 'other'] as const
@@ -447,8 +447,6 @@ export function EventsPage() {
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold text-ink">Events</h1>
         <div className="flex items-center gap-2">
-          <ExportButton data={events} filename="events.json" />
-          <ImportButton token={token} resource="events" onDone={load} toast={toast} />
           <button onClick={() => { setEditing(null); setShowForm(true) }} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Plus size={18} strokeWidth={1.5} />Add Event</button>
         </div>
       </div>
@@ -604,8 +602,8 @@ export function EventsPage() {
                   className="group cursor-pointer hover:bg-surface-hover transition-colors"
                 >
                   <td className="px-4 py-3 text-ink">{fmtDate(e.date)}</td>
-                  <td className="px-4 py-3">
-                    <span className="text-sm font-medium text-ink group-hover:text-primary transition-colors">
+                  <td className="px-4 py-3 min-w-0 max-w-[200px]">
+                    <span className="block truncate text-sm font-medium text-ink group-hover:text-primary transition-colors">
                       {e.name}
                     </span>
                   </td>

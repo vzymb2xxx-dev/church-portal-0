@@ -12,6 +12,7 @@ import {
   type Member,
 } from '../lib/api'
 import { useToast, useAccent, ErrorBanner, Skeleton } from '../lib/ui'
+import { DepartmentPage, type DeptTabGroup } from '../lib/DepartmentPage'
 import {
   Shield, Users, Plus, Search, X, Loader2,
   Award, Sparkles, Hammer, Activity
@@ -191,82 +192,59 @@ export function AuxiliaryPage() {
       ? ENVIRONMENTAL_TEAMS 
       : ASSOCIATION_TEAMS
 
+  const tabGroups: DeptTabGroup[] = [
+    {
+      items: [
+        { key: 'technical', label: 'Technical', icon: Shield },
+        { key: 'environmental', label: 'Environmental', icon: Users },
+        { key: 'associations', label: 'Associations', icon: Users },
+      ],
+    },
+  ]
+
   return (
-    <div className="space-y-6">
-      {toastElements}
-      {/* Page Header */}
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-light">
-            <Shield size={22} strokeWidth={1.5} className="text-primary-text" />
+    <DepartmentPage
+      title="Auxiliary Department"
+      subtitle="Department Head"
+      icon={Shield}
+      tabGroups={tabGroups}
+      activeTab={tab}
+      onTabChange={(key) => navigate(`/auxiliary/${key}`)}
+    >
+      <div className="space-y-6">
+        {toastElements}
+        {error && <ErrorBanner message={error} onDismiss={() => setError('')} />}
+
+        {loading ? (
+          <Skeleton className="h-64" />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {activeTeams.map((team, index) => (
+              <TeamRosterCard
+                key={index}
+                team={team}
+                dbMinistries={dbMinistries}
+                token={token}
+                initializing={initializing}
+                onInitialize={handleInitialize}
+                onRosterOpen={setSelectedMinistryId}
+              />
+            ))}
           </div>
-          <div>
-            <h1 className="text-xl font-bold text-ink">Auxiliary Department</h1>
-            <p className="text-xs text-muted">Department Head</p>
-          </div>
-        </div>
+        )}
+
+        {selectedMinistryId && (
+          <MinistryRosterModal
+            ministryId={selectedMinistryId}
+            token={token}
+            onClose={() => {
+              setSelectedMinistryId(null)
+              load()
+            }}
+          />
+        )}
       </div>
-
-      {/* Main Tabs */}
-      <div className="flex border-b border-surface-border overflow-x-auto gap-1">
-        <button
-          onClick={() => navigate('/auxiliary/technical')}
-          className={`flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${
-            tab === 'technical' ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-ink'
-          }`}
-        >
-          Technical Department
-        </button>
-        <button
-          onClick={() => navigate('/auxiliary/environmental')}
-          className={`flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${
-            tab === 'environmental' ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-ink'
-          }`}
-        >
-          Environmental Department
-        </button>
-        <button
-          onClick={() => navigate('/auxiliary/associations')}
-          className={`flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${
-            tab === 'associations' ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-ink'
-          }`}
-        >
-          Church Associations Department
-        </button>
-      </div>
-
-      {error && <ErrorBanner message={error} onDismiss={() => setError('')} />}
-
-      {loading ? (
-        <Skeleton className="h-64" />
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {activeTeams.map((team, index) => (
-            <TeamRosterCard
-              key={index}
-              team={team}
-              dbMinistries={dbMinistries}
-              token={token}
-              initializing={initializing}
-              onInitialize={handleInitialize}
-              onRosterOpen={setSelectedMinistryId}
-            />
-          ))}
-        </div>
-      )}
-
-      {/* Roster management details modal */}
-      {selectedMinistryId && (
-        <MinistryRosterModal 
-          ministryId={selectedMinistryId} 
-          token={token} 
-          onClose={() => {
-            setSelectedMinistryId(null)
-            load()
-          }} 
-        />
-      )}
-    </div>
+    </DepartmentPage>
   )
 }
 

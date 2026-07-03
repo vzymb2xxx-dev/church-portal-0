@@ -21,6 +21,7 @@ import {
   type KenosisEnrollment,
 } from '../lib/api'
 import { ErrorBanner, Skeleton, FormModal, FieldError, useConfirm, useToast } from '../lib/ui'
+import { DepartmentPage, type DeptTabGroup } from '../lib/DepartmentPage'
 import { Search, Check, GraduationCap, Users, Filter, Plus, Pencil, Trash2, BookOpen, Award } from 'lucide-react'
 
 type OutletContext = {
@@ -36,52 +37,31 @@ export function DiscipleshipPage() {
   const { token } = useOutletContext<OutletContext>()
   const [tab, setTab] = useState<Tab>('monitoring')
 
+  const tabGroups: DeptTabGroup[] = [
+    {
+      items: [
+        { key: 'monitoring', label: 'NLJ Monitoring', icon: Check },
+        { key: 'life-group', label: 'Life Group Report', icon: Users },
+        { key: 'kenosis', label: 'Kenosis Training', icon: Award },
+        { key: 'lessons', label: 'Lessons', icon: BookOpen },
+      ],
+    },
+  ]
+
   return (
-    <div>
-      <div className="mb-6 flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-light">
-          <GraduationCap size={22} strokeWidth={1.5} className="text-primary-text" />
-        </div>
-        <div>
-          <h1 className="text-xl font-bold text-ink">Discipleship</h1>
-          <p className="text-sm text-muted">NLJ lesson tracking and life group reports</p>
-        </div>
-      </div>
-
-      <div className="mb-4 flex gap-1 border-b border-surface-border">
-        <TabButton active={tab === 'monitoring'} onClick={() => setTab('monitoring')} icon={<Check size={16} strokeWidth={1.5} />}>
-          NLJ Monitoring
-        </TabButton>
-        <TabButton active={tab === 'life-group'} onClick={() => setTab('life-group')} icon={<Users size={16} strokeWidth={1.5} />}>
-          Life Group Report
-        </TabButton>
-        <TabButton active={tab === 'kenosis'} onClick={() => setTab('kenosis')} icon={<Award size={16} strokeWidth={1.5} />}>
-          Kenosis Training
-        </TabButton>
-        <TabButton active={tab === 'lessons'} onClick={() => setTab('lessons')} icon={<BookOpen size={16} strokeWidth={1.5} />}>
-          Lessons
-        </TabButton>
-      </div>
-
+    <DepartmentPage
+      title="Discipleship"
+      subtitle="NLJ lesson tracking and life group reports"
+      icon={GraduationCap}
+      tabGroups={tabGroups}
+      activeTab={tab}
+      onTabChange={(key) => setTab(key as Tab)}
+    >
       {tab === 'monitoring' ? <MonitoringSheet token={token} /> :
        tab === 'life-group' ? <LifeGroupReport token={token} /> :
        tab === 'kenosis' ? <KenosisEnrollmentSheet token={token} /> :
        <LessonsManager token={token} />}
-    </div>
-  )
-}
-
-function TabButton({ active, onClick, icon, children }: { active: boolean; onClick: () => void; icon: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <button
-      onClick={onClick}
-      className={`flex items-center gap-1.5 border-b-2 px-4 py-2.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${
-        active ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-ink'
-      }`}
-    >
-      {icon}
-      {children}
-    </button>
+    </DepartmentPage>
   )
 }
 

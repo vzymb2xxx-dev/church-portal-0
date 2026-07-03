@@ -152,15 +152,90 @@ Migrating an existing department page to use `DepartmentPage`:
 2. **Build tabGroups** — convert the existing tab buttons array to `DeptTabGroup[]` format (icon as component ref, not JSX)
 3. **Replace return block** — the `<div className="space-y-6">` + header + tab bar → `<DepartmentPage ...>`. Keep the `{tab === 'x' && <Section />}` content blocks as children
 4. **Fix closing tags** — the old `</div></div>` becomes `</div></DepartmentPage>`
+5. **Delete local TabButton helper** — if the page had its own `TabButton` component (common pattern), delete it; `DepartmentPage` handles tab rendering internally
 
-### Gotcha: JSX nesting when replacing return blocks
+### Route-based vs state-based tab switching
 
-When replacing a page's `return (<div>...</div>)` with `return (<DepartmentPage>...</DepartmentPage>)`, the closing tags must match. The most common error is replacing the wrong `</div></div>` pair — pages often have multiple nested wrapper divs. Always verify by:
-1. Reading the full return block before editing
-2. Checking that `</DepartmentPage>` replaces the outermost wrapper's closing tag
+Both patterns work with `DepartmentPage`'s `onTabChange` callback:
+- **Route-based** (`useParams` + `useNavigate`): tabs change the URL (`/legal/:tab`). Pass `onTabChange={(key) => navigate(\`/legal/${key}\`)}`. Used by LegalPage, AboutPage, EconomicalDeptPage, AuxiliaryPage.
+- **State-based** (`useState<Tab>`): tabs switch local state without URL changes. Pass `onTabChange={(key) => setTab(key as Tab)}`. Used by DiscipleshipPage.
+
+No change to `DepartmentPage` is needed for either pattern — the `activeTab` and `onTabChange` props abstract the difference.
+
+## Gotchas (learned the hard way)
+
+### Collapse-all toggle: state initialization bug
+
+**The trap:** Initialize `openSections = {}` (empty object), render with `isOpen = openSections[key] ?? true` (default open). Now `allCollapsed` checks `!openSections[key]` — `undefined` is falsy, so it returns `true` even though every section is visually open. Clicking "Collapse all" sets `{}`, which falls back to `?? true` = still open. The button is permanently stuck.
+
+**The fix:** Use explicit boolean values throughout — never rely on `?? true` defaults.
+```tsx
+// Initialize all departments explicitly to true
+const [openSections, setOpenSections] = useState<Record<string, boolean>>(() => {
+  const init: Record<string, boolean> = {}
+  getVisibleDepartments(true).forEach(d => { init[d.key] = true })
+  return init
+})
+
+// Check === false, not falsy
+const allCollapsed = useMemo(
+  () => departments.every(d => openSections[d.key] === false),
+  [departments, openSections]
+)
+
+// Collapse sets all to false explicitly, NOT {}
+function toggleAllCollapsed() {
+  setOpenSections(prev => {
+    const target = departments.every(d => prev[d.key] === false)
+    const all: Record<string, boolean> = {}
+    departments.forEach(d => { all[d.key] = !target })
+    return all
+  })
+}
+
+// isOpen checks !== false, not ?? true
+const isOpen = openSections[dept.key] !== false
+```
+
+### memo() on SidebarContent defeated by unstable props
+
+Wrapping `SidebarContent` in `React.memo()` is useless if the parent recreates function props or builds a fresh object literal on every render. All three must be stabilized:
+
+```tsx
+// ✅ Functions wrapped in useCallback
+const toggleSection = useCallback((key: string) => {
+  setOpenSections(prev => ({ ...prev, [key]: !(prev[key] ?? true) }))
+}, [])
+
+const toggleAllCollapsed = useCallback(() => {
+  setOpenSections(prev => {
+    const target = departments.every(d => prev[d.key] === false)
+    const all: Record<string, boolean> = {}
+    departments.forEach(d => { all[d.key] = !target })
+    return all
+  })
+}, [departments])
+
+// ✅ Props object wrapped in useMemo
+const sidebarProps = useMemo(() => ({
+  user, settings, theme, cycleTheme, onLogout,
+  searchQuery, setSearchQuery, departments, openSections,
+  toggleSection, allCollapsed, toggleAllCollapsed,
+}), [user, settings, theme, cycleTheme, onLogout, searchQuery,
+     departments, openSections, toggleSection, allCollapsed, toggleAllCollapsed])
+```
+
+Without `useCallback` on the toggle functions, every Shell render creates new function references → `memo()` always re-renders. Without `useMemo` on `sidebarProps`, the spread `{...sidebarProps}` passes a new object every time → same problem.
+
+### JSX nesting when replacing return blocks
+
+When replacing a page's `return (<div>...</div>)` with `return (<DepartmentPage>...</DepartmentPage>)`, the closing tags must match. The most common error is replacing the wrong `</div></div>` pair — pages often have multiple nested wrapper divs, and editing the wrong one breaks the file. Always:
+1. Read the full return block before editing to identify all `</div>` nesting levels
+2. Check that `</DepartmentPage>` replaces the outermost wrapper's closing tag
 3. The inner content div (`<div className="space-y-6">`) stays as-is — it becomes children of `<DepartmentPage>`
+4. If the page has helper components (like a local `TabButton`), find where those end and ensure you're not accidentally modifying their closing tags
 
-### Gotcha: `useEffect` for pagination reset triggers lint error
+### useEffect for pagination reset triggers lint error
 
 The React 19 ESLint rule `react-hooks/set-state-in-effect` flags calling `setPage(0)` inside `useEffect` when search/filter changes. Use React's "adjusting state during render" pattern instead:
 
@@ -178,7 +253,7 @@ if (prevFilters.search !== search || prevFilters.activeCategory !== activeCatego
 
 This is safe because React re-runs the component immediately with the updated state before committing — no extra render visible to the user.
 
-### Gotcha: `ReturnType<typeof useTheme>` for prop typing
+### ReturnType for useTheme prop typing
 
 When extracting sidebar content into a separate component, the `theme` and `cycleTheme` props from `useTheme()` need typing. Use `ReturnType` to avoid importing the `Theme` type:
 
@@ -193,8 +268,12 @@ cycleTheme: ReturnType<typeof useTheme>['cycleTheme']
 - [ ] `lib/DepartmentPage.tsx` created (desktop tabs, mobile icon tabs, header)
 - [ ] `lib/ListSection.tsx` created (search, filter, sort, pagination, row actions, responsive)
 - [ ] `index.css` — `drawerIn` and `fadeIn` keyframes added
-- [ ] `App.tsx` Shell rewritten — `SidebarContent` extracted, search filter, collapse toggle, mobile drawer
+- [ ] `App.tsx` Shell rewritten — `SidebarContent` extracted (memo'd), search filter, collapse toggle, mobile drawer
+- [ ] `useCallback` on all toggle functions, `useMemo` on sidebarProps (otherwise memo is useless)
+- [ ] `openSections` initialized with explicit `true` values (not empty `{}`)
+- [ ] `allCollapsed` checks `=== false`, `isOpen` checks `!== false` (not `?? true` / falsy check)
 - [ ] `npx tsc --noEmit` passes clean
 - [ ] `npm run build` passes clean
 - [ ] At least 2 department pages migrated as proof-of-pattern
 - [ ] Remaining pages can be migrated mechanically (same import + tabGroups + return block swap)
+- [ ] Local `TabButton` helpers deleted from migrated pages (DepartmentPage handles this)

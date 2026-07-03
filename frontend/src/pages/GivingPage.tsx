@@ -16,7 +16,7 @@ import {
   type Event as ApiEvent,
   type User,
 } from '../lib/api'
-import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, FormModal, ImportButton, ExportButton, SearchableSelect, SortHeader, fmtDate, Table, TableHead, useCurrency, CURRENCY_OPTIONS, formatCurrency, type Currency } from '../lib/ui'
+import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, FormModal, SearchableSelect, SortHeader, fmtDate, Table, TableHead, useCurrency, CURRENCY_OPTIONS, formatCurrency, type Currency } from '../lib/ui'
 import { Plus, Pencil, Trash2, Search, HandCoins, X, CalendarDays, Check, XCircle } from 'lucide-react'
 
 const GIVING_TYPES = ['tithe', 'offering', 'pledge', 'donation', 'others'] as const
@@ -669,8 +669,6 @@ export function GivingPage() {
           )}
         </div>
         <div className="flex items-center gap-2">
-          <ExportButton data={records} filename="giving-records.json" />
-          <ImportButton token={token} resource="giving-records" onDone={load} toast={toast} />
           <button onClick={() => { setEditing(null); setShowForm(true) }} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Plus size={18} strokeWidth={1.5} />Add Record</button>
         </div>
       </div>
@@ -856,8 +854,8 @@ export function GivingPage() {
                 >
                   <td className="px-4 py-3 text-ink">{fmtDate(r.given_at)}</td>
                   <td className="px-4 py-3"><span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${TYPE_COLORS[r.type as GivingType].bg} ${TYPE_COLORS[r.type as GivingType].text}`}>{TYPE_LABELS[r.type as GivingType]}</span></td>
-                  <td className="px-4 py-3 min-w-0">
-                    <span className="text-sm font-medium text-ink group-hover:text-primary transition-colors">
+                  <td className="px-4 py-3 min-w-0 max-w-[200px]">
+                    <span className="block truncate text-sm font-medium text-ink group-hover:text-primary transition-colors">
                       {r.member?.name ?? <span className="text-muted italic">Anonymous</span>}
                     </span>
                   </td>
@@ -872,7 +870,7 @@ export function GivingPage() {
                       <div>
                         <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLORS[r.status].bg} ${STATUS_COLORS[r.status].text}`}>{STATUS_LABELS[r.status]}</span>
                         {r.status === 'rejected' && r.rejection_reason && (
-                          <p className="mt-1 max-w-[200px] text-xs text-error-text" title={r.rejection_reason}>⚠ {r.rejection_reason}</p>
+                          <p className="mt-1 max-w-[200px] truncate text-xs text-error-text" title={r.rejection_reason}>⚠ {r.rejection_reason}</p>
                         )}
                       </div>
                     )}

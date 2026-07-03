@@ -14,7 +14,7 @@ import {
   type PrayerStatus,
   type User,
 } from '../lib/api'
-import { EmptyState, ErrorBanner, FieldError, FormModal, ImportButton, ExportButton, MemberTableSkeleton, parseValidationErrors, SearchableSelect, Table, TableHead, useConfirm, useToast, useUndoToast, fmtDate } from '../lib/ui'
+import { EmptyState, ErrorBanner, FieldError, FormModal, MemberTableSkeleton, parseValidationErrors, SearchableSelect, Table, TableHead, useConfirm, useToast, useUndoToast, fmtDate } from '../lib/ui'
 import { CheckCircle2, EyeOff, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 
 const CATEGORIES: { value: PrayerCategory; label: string }[] = [
@@ -347,8 +347,6 @@ export function PrayerRequestsPage() {
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold text-ink">Prayer Requests</h1>
         <div className="flex items-center gap-2">
-          <ExportButton data={requests} filename="prayer-requests.json" />
-          <ImportButton token={token} resource="prayer-requests" onDone={load} toast={toast} />
           <button onClick={() => { setEditing(null); setShowForm(true) }} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
             <Plus size={18} strokeWidth={1.5} />Add Request
           </button>
@@ -436,15 +434,15 @@ export function PrayerRequestsPage() {
                 const priority = priorityMeta(request.priority)
                 return (
                   <tr key={request.id} onClick={() => setDetailRequest(request)} className="group cursor-pointer transition-colors hover:bg-surface-hover">
-                    <td className="max-w-[260px] px-4 py-3">
+                    <td className="min-w-0 max-w-[260px] px-4 py-3">
                       <span className="flex items-center gap-1.5">
                         <span className="block truncate text-sm font-medium text-ink transition-colors group-hover:text-primary">{request.title}</span>
                         {request.is_confidential && <EyeOff size={13} strokeWidth={1.5} className="shrink-0 text-error-text" aria-label="Confidential" />}
                       </span>
                       <span className="mt-0.5 block truncate text-xs text-muted">{categoryLabel(request.category)}</span>
                     </td>
-                    <td className="px-4 py-3 text-muted">{request.member?.name ?? <span className="italic">-</span>}</td>
-                    <td className="px-4 py-3 text-muted">{request.assignee?.name ?? <span className="italic">Unassigned</span>}</td>
+                    <td className="px-4 py-3 text-muted min-w-0 max-w-[150px] truncate">{request.member?.name ?? <span className="italic">-</span>}</td>
+                    <td className="px-4 py-3 text-muted min-w-0 max-w-[150px] truncate">{request.assignee?.name ?? <span className="italic">Unassigned</span>}</td>
                     <td className="px-4 py-3"><span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${status.className}`}>{status.label}</span></td>
                     <td className="px-4 py-3"><span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${priority.className}`}>{priority.label}</span></td>
                     <td className="space-x-2 px-4 py-3 text-right" onClick={(evt) => evt.stopPropagation()}>
