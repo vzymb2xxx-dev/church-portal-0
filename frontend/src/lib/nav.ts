@@ -144,6 +144,16 @@ export const NAV_DEPARTMENTS: NavDepartment[] = [
     ],
   },
   {
+    key: 'ministry-ops',
+    title: 'Ministry Operations',
+    icon: Calendar,
+    basePath: '/ministries',
+    items: [
+      { path: '/ministries', label: 'Ministries', icon: Users },
+      { path: '/events', label: 'Events', icon: Calendar },
+    ],
+  },
+  {
     key: 'legal',
     title: 'Church Legal Department',
     icon: Scale,

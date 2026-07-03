@@ -272,6 +272,7 @@ function MinistryDetailModal({ ministryId, token, onClose, onEdit }: {
 export function MinistriesPage() {
   const { token } = useOutletContext<{ token: string }>()
   const [ministries, setMinistries] = useState<Ministry[]>([])
+  const [rosters, setRosters] = useState<Record<number, MinistryDetail>>({})
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [showForm, setShowForm] = useState(false)
@@ -289,7 +290,19 @@ export function MinistriesPage() {
     const params: Record<string, string> = {}
     if (debouncedSearch) params.search = debouncedSearch
     fetchMinistries(token, params)
-      .then(r => setMinistries(r.data))
+      .then(async r => {
+        setMinistries(r.data)
+        const details = await Promise.all(
+          r.data.map(async ministry => {
+            try {
+              return [ministry.id, await fetchMinistry(token, ministry.id)] as const
+            } catch {
+              return null
+            }
+          })
+        )
+        setRosters(Object.fromEntries(details.filter(Boolean) as Array<readonly [number, MinistryDetail]>))
+      })
       .catch(() => { setError('Failed to load ministries'); setMinistries([]) })
       .finally(() => setLoading(false))
   }, [token, debouncedSearch])
@@ -368,7 +381,10 @@ export function MinistriesPage() {
         <MinistryDetailModal
           ministryId={detailId}
           token={token}
-          onClose={() => setDetailId(null)}
+          onClose={() => {
+            setDetailId(null)
+            load()
+          }}
           onEdit={() => {
             const m = ministries.find(m => m.id === detailId)
             setDetailId(null)
@@ -393,28 +409,55 @@ export function MinistriesPage() {
         </div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {ministries.map(m => (
-            <div
-              key={m.id}
-              onClick={() => setDetailId(m.id)}
-              className="group rounded-xl border border-surface-border bg-bg p-4 shadow-card cursor-pointer hover:bg-surface-hover transition-colors"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-ink group-hover:text-primary transition-colors truncate">{m.name}</p>
-                  {m.description && <p className="text-xs text-muted mt-1 line-clamp-2">{m.description}</p>}
+          {ministries.map(m => {
+            const roster = rosters[m.id]?.members ?? []
+            const preview = roster.slice(0, 5)
+            const remaining = Math.max(roster.length - preview.length, 0)
+
+            return (
+              <div
+                key={m.id}
+                onClick={() => setDetailId(m.id)}
+                className="group rounded-xl border border-surface-border bg-bg p-4 shadow-card cursor-pointer hover:bg-surface-hover transition-colors"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-ink group-hover:text-primary transition-colors truncate">{m.name}</p>
+                    {m.description && <p className="text-xs text-muted mt-1 line-clamp-2">{m.description}</p>}
+                  </div>
+                  <div className="flex gap-1 shrink-0" onClick={e => e.stopPropagation()}>
+                    <button onClick={() => { setEditing(m); setShowForm(true) }} className="rounded p-2 text-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring" aria-label={`Edit ${m.name}`}><Pencil size={14} strokeWidth={1.5} /></button>
+                    <button onClick={() => handleDelete(m.id)} className="rounded p-2 text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring" aria-label={`Delete ${m.name}`}><Trash2 size={14} strokeWidth={1.5} /></button>
+                  </div>
                 </div>
-                <div className="flex gap-1 shrink-0" onClick={e => e.stopPropagation()}>
-                  <button onClick={() => { setEditing(m); setShowForm(true) }} className="rounded p-2 text-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring" aria-label={`Edit ${m.name}`}><Pencil size={14} strokeWidth={1.5} /></button>
-                  <button onClick={() => handleDelete(m.id)} className="rounded p-2 text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring" aria-label={`Delete ${m.name}`}><Trash2 size={14} strokeWidth={1.5} /></button>
+
+                <div className="mt-3 flex items-center gap-1.5 text-xs text-muted">
+                  <Users size={14} strokeWidth={1.5} />
+                  <span>{m.members_count} member{m.members_count !== 1 ? 's' : ''}</span>
+                </div>
+
+                <div className="mt-4 border-t border-surface-divider pt-3">
+                  <p className="text-xs font-medium text-ink">Roster members</p>
+                  {preview.length > 0 ? (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {preview.map(member => (
+                        <span key={member.id} className="rounded-full bg-surface px-2.5 py-1 text-xs font-medium text-ink">
+                          {member.name}
+                        </span>
+                      ))}
+                      {remaining > 0 && (
+                        <span className="rounded-full bg-primary-light px-2.5 py-1 text-xs font-medium text-primary-text">
+                          +{remaining} more
+                        </span>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="mt-2 text-xs text-muted">No roster members yet.</p>
+                  )}
                 </div>
               </div>
-              <div className="mt-3 flex items-center gap-1.5 text-xs text-muted">
-                <Users size={14} strokeWidth={1.5} />
-                <span>{m.members_count} member{m.members_count !== 1 ? 's' : ''}</span>
-              </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
       )}
     </div>
