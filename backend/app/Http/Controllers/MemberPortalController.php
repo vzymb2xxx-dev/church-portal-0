@@ -2,7 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Event;
+use App\Models\GivingRecord;
+use App\Models\GrowthLog;
 use App\Models\Member;
+use App\Models\ServiceAssignment;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -55,20 +59,20 @@ class MemberPortalController extends Controller
                 'leader' => $member->leader?->only(['id', 'name']),
                 'household' => $member->household?->only(['id', 'name']),
             ],
-            'growth_logs' => $member->growthLogs->map(fn ($log) => [
+            'growth_logs' => $member->growthLogs->map(fn (GrowthLog $log) => [
                 'id' => $log->id,
                 'old_stage' => $log->old_stage,
                 'new_stage' => $log->new_stage,
                 'notes' => $log->notes,
                 'created_at' => $log->created_at->toDateString(),
             ]),
-            'recent_events' => $member->attendedEvents->map(fn ($e) => [
+            'recent_events' => $member->attendedEvents->map(fn (Event $e) => [
                 'id' => $e->id,
                 'name' => $e->name,
                 'date' => $e->date->toDateString(),
                 'type' => $e->type,
             ]),
-            'giving_records' => $givingRecords?->map(fn ($r) => [
+            'giving_records' => $givingRecords?->map(fn (GivingRecord $r) => [
                 'id' => $r->id,
                 'type' => $r->type,
                 'amount' => (float) $r->amount,
@@ -76,7 +80,7 @@ class MemberPortalController extends Controller
                 'given_at' => $r->given_at->toDateString(),
             ]),
             'completed_lessons' => $completedLessons,
-            'service_assignments' => $assignments->map(fn ($a) => [
+            'service_assignments' => $assignments->map(fn (ServiceAssignment $a) => [
                 'id' => $a->id,
                 'role' => $a->role,
                 'status' => $a->status,

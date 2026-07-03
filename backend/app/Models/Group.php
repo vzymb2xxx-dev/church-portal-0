@@ -17,11 +17,13 @@ class Group extends Model
         'description',
     ];
 
+    /** @return BelongsTo<Member, $this> */
     public function coordinator(): BelongsTo
     {
         return $this->belongsTo(Member::class, 'coordinator_id');
     }
 
+    /** @return HasMany<Member, $this> */
     public function members(): HasMany
     {
         return $this->hasMany(Member::class);

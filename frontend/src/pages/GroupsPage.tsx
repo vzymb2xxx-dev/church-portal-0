@@ -264,7 +264,7 @@ export function GroupsPage() {
     setLoading(true)
     setError('')
     fetchGroups(token, params)
-      .then(setGroups)
+      .then(r => setGroups(r.data))
       .catch((err) => { setError(err instanceof Error ? err.message : 'Failed to load groups'); setGroups([]) })
       .finally(() => setLoading(false))
   }, [token, debouncedSearch])

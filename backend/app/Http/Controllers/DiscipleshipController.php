@@ -4,21 +4,32 @@ namespace App\Http\Controllers;
 
 use App\Models\Lesson;
 use App\Models\Member;
+use App\Models\Ministry;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class DiscipleshipController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $lessons = Lesson::orderBy('track')->orderBy('sort_order')->get();
+        $query = Lesson::orderBy('track')->orderBy('sort_order');
 
-        return response()->json($lessons->map(fn (Lesson $l) => [
-            'id' => $l->id,
-            'name' => $l->name,
-            'track' => $l->track,
-            'sort_order' => $l->sort_order,
-        ]));
+        $perPage = min($request->integer('per_page', 50), 200);
+        $page = $query->paginate($perPage);
+
+        return response()->json([
+            'data' => $page->getCollection()->map(fn (Lesson $l) => [
+                'id' => $l->id,
+                'name' => $l->name,
+                'track' => $l->track,
+                'sort_order' => $l->sort_order,
+            ]),
+            'meta' => [
+                'current_page' => $page->currentPage(),
+                'last_page' => $page->lastPage(),
+                'total' => $page->total(),
+            ],
+        ]);
     }
 
     public function store(Request $request): JsonResponse
@@ -101,7 +112,7 @@ class DiscipleshipController extends Controller
                 'group' => $member->group?->only(['id', 'name']),
                 'leader' => $member->leader?->only(['id', 'name']),
                 'completed_lessons' => $completedByMember[$member->id] ?? [],
-                'ministries' => $member->ministries->map(fn ($m) => ['id' => $m->id, 'name' => $m->name, 'role' => $m->pivot->role]),
+                'ministries' => $member->ministries->map(fn (Ministry $m) => ['id' => $m->id, 'name' => $m->name, 'role' => $m->pivot->role]),
             ]),
         ]);
     }

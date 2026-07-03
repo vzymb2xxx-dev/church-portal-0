@@ -33,7 +33,17 @@ class ServiceAssignmentController extends Controller
             $query->whereHas('event', fn ($q) => $q->where('date', '<=', $request->input('to')));
         }
 
-        return response()->json($query->get()->map(fn (ServiceAssignment $a) => $this->format($a)));
+        $perPage = min($request->integer('per_page', 50), 200);
+        $page = $query->paginate($perPage);
+
+        return response()->json([
+            'data' => $page->getCollection()->map(fn (ServiceAssignment $a) => $this->format($a)),
+            'meta' => [
+                'current_page' => $page->currentPage(),
+                'last_page' => $page->lastPage(),
+                'total' => $page->total(),
+            ],
+        ]);
     }
 
     public function store(Request $request): JsonResponse

@@ -159,7 +159,7 @@ export function AuxiliaryPage() {
     setError('')
     try {
       const list = await fetchMinistries(token)
-      setDbMinistries(list)
+      setDbMinistries(list.data)
     } catch {
       setError('Failed to load ministry links from database.')
     } finally {

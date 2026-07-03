@@ -41,6 +41,8 @@ class GivingRecordController extends Controller
 
     public function index(Request $request): JsonResponse
     {
+        $this->authorize('viewAny', GivingRecord::class);
+
         $query = GivingRecord::with(['member', 'event', 'fund', 'group'])->latest();
         $user = $request->user();
 
@@ -84,29 +86,41 @@ class GivingRecordController extends Controller
             $query->where('given_at', '<=', $request->input('to'));
         }
 
-        return response()->json($query->get()->map(fn ($r) => [
-            'id' => $r->id,
-            'member_id' => $r->member_id,
-            'event_id' => $r->event_id,
-            'type' => $r->type,
-            'amount' => (float) $r->amount,
-            'currency_iso' => $r->currency_iso ?? 'USD',
-            'given_at' => $r->given_at->toDateString(),
-            'notes' => $r->notes,
-            'recorded_by' => $r->recorded_by,
-            'status' => $r->status,
-            'approved_by' => $r->approved_by,
-            'approved_at' => $r->approved_at?->toIso8601String(),
-            'rejection_reason' => $r->rejection_reason,
-            'member' => $r->member ? ['id' => $r->member->id, 'name' => $r->member->name] : null,
-            'event' => $r->event ? ['id' => $r->event->id, 'name' => $r->event->name, 'date' => $r->event->date->toDateString()] : null,
-            'fund' => $r->fund ? ['id' => $r->fund->id, 'name' => $r->fund->name] : null,
-            'group' => $r->group ? ['id' => $r->group->id, 'name' => $r->group->name] : null,
-        ]));
+        $perPage = min($request->integer('per_page', 50), 200);
+        $page = $query->paginate($perPage);
+
+        return response()->json([
+            'data' => $page->getCollection()->map(fn ($r) => [
+                'id' => $r->id,
+                'member_id' => $r->member_id,
+                'event_id' => $r->event_id,
+                'type' => $r->type,
+                'amount' => (float) $r->amount,
+                'currency_iso' => $r->currency_iso ?? 'USD',
+                'given_at' => $r->given_at->toDateString(),
+                'notes' => $r->notes,
+                'recorded_by' => $r->recorded_by,
+                'status' => $r->status,
+                'approved_by' => $r->approved_by,
+                'approved_at' => $r->approved_at?->toIso8601String(),
+                'rejection_reason' => $r->rejection_reason,
+                'member' => $r->member ? ['id' => $r->member->id, 'name' => $r->member->name] : null,
+                'event' => $r->event ? ['id' => $r->event->id, 'name' => $r->event->name, 'date' => $r->event->date->toDateString()] : null,
+                'fund' => $r->fund ? ['id' => $r->fund->id, 'name' => $r->fund->name] : null,
+                'group' => $r->group ? ['id' => $r->group->id, 'name' => $r->group->name] : null,
+            ]),
+            'meta' => [
+                'current_page' => $page->currentPage(),
+                'last_page' => $page->lastPage(),
+                'total' => $page->total(),
+            ],
+        ]);
     }
 
     public function store(Request $request): JsonResponse
     {
+        $this->authorize('create', GivingRecord::class);
+
         $validated = $request->validate([
             'member_id' => ['nullable', 'exists:members,id'],
             'group_id' => ['nullable', 'exists:groups,id'],
@@ -220,6 +234,8 @@ class GivingRecordController extends Controller
     // ponytail: where('status','pending')->firstOrFail() prevents double-approve race — no version column needed
     public function approve(GivingRecord $givingRecord): JsonResponse
     {
+        $this->authorize('approve', $givingRecord);
+
         $record = GivingRecord::where('id', $givingRecord->id)
             ->where('status', 'pending')
             ->firstOrFail();
@@ -245,6 +261,8 @@ class GivingRecordController extends Controller
 
     public function reject(Request $request, GivingRecord $givingRecord): JsonResponse
     {
+        $this->authorize('reject', $givingRecord);
+
         $data = $request->validate(['rejection_reason' => ['required', 'string']]);
 
         $record = GivingRecord::where('id', $givingRecord->id)
@@ -271,6 +289,8 @@ class GivingRecordController extends Controller
 
     public function destroy(GivingRecord $givingRecord): JsonResponse
     {
+        $this->authorize('delete', $givingRecord);
+
         $givingRecord->delete();
 
         return response()->json(['message' => 'Giving record deleted']);

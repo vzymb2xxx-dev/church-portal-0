@@ -11,7 +11,7 @@ class FundController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $query = Fund::latest();
+        $query = Fund::query();
 
         if ($request->has('search') && $request->input('search') !== '') {
             $query->where('name', 'like', '%'.$request->input('search').'%');
@@ -21,7 +21,32 @@ class FundController extends Controller
             $query->where('active', true);
         }
 
-        return response()->json($query->get()->map(fn (Fund $f) => $this->summary($f)));
+        $perPage = min($request->integer('per_page', 50), 200);
+        $page = $query->paginate($perPage);
+
+        // Batch compute contributions and withdrawals for all funds to avoid N+1
+        $fundIds = $page->getCollection()->pluck('id');
+        
+        $contributions = FundTransaction::whereIn('fund_id', $fundIds)
+            ->where('type', 'contribution')
+            ->selectRaw('fund_id, SUM(amount) as total')
+            ->groupBy('fund_id')
+            ->pluck('total', 'fund_id');
+        
+        $withdrawals = FundTransaction::whereIn('fund_id', $fundIds)
+            ->where('type', 'withdrawal')
+            ->selectRaw('fund_id, SUM(amount) as total')
+            ->groupBy('fund_id')
+            ->pluck('total', 'fund_id');
+
+        return response()->json([
+            'data' => $page->getCollection()->map(fn (Fund $f) => $this->summary($f, $contributions, $withdrawals)),
+            'meta' => [
+                'current_page' => $page->currentPage(),
+                'last_page' => $page->lastPage(),
+                'total' => $page->total(),
+            ],
+        ]);
     }
 
     public function store(Request $request): JsonResponse
@@ -96,6 +121,7 @@ class FundController extends Controller
         $validated['recorded_by'] = $request->user()->id;
 
         $transaction = $fund->transactions()->create($validated);
+        /** @var FundTransaction $transaction */
 
         return response()->json([
             'id' => $transaction->id,
@@ -115,10 +141,16 @@ class FundController extends Controller
         return response()->json(['message' => 'Transaction deleted']);
     }
 
-    private function summary(Fund $fund): array
+    private function summary(Fund $fund, $contributions = null, $withdrawals = null): array
     {
-        $contributions = $fund->transactions()->where('type', 'contribution')->sum('amount');
-        $withdrawals = $fund->transactions()->where('type', 'withdrawal')->sum('amount');
+        // Use precomputed values if provided (for batch operations), otherwise query per fund
+        if ($contributions !== null && $withdrawals !== null) {
+            $contributionsTotal = $contributions->get($fund->id, 0);
+            $withdrawalsTotal = $withdrawals->get($fund->id, 0);
+        } else {
+            $contributionsTotal = $fund->transactions()->where('type', 'contribution')->sum('amount');
+            $withdrawalsTotal = $fund->transactions()->where('type', 'withdrawal')->sum('amount');
+        }
 
         return [
             'id' => $fund->id,
@@ -128,9 +160,9 @@ class FundController extends Controller
             'currency_iso' => $fund->currency_iso,
             'active' => $fund->active,
             'notes' => $fund->notes,
-            'total_contributions' => (float) $contributions,
-            'total_withdrawals' => (float) $withdrawals,
-            'current_balance' => (float) ($contributions - $withdrawals),
+            'total_contributions' => (float) $contributionsTotal,
+            'total_withdrawals' => (float) $withdrawalsTotal,
+            'current_balance' => (float) ($contributionsTotal - $withdrawalsTotal),
             'transactions_count' => $fund->transactions()->count(),
             'created_at' => $fund->created_at,
         ];

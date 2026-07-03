@@ -528,7 +528,7 @@ export function FinancePage() {
 
   const load = useCallback(() => {
     Promise.all([fetchFunds(token), fetchBudgets(token)])
-      .then(([f, b]) => { setFunds(f); setBudgets(b) })
+      .then(([f, b]) => { setFunds(f.data); setBudgets(b.data) })
       .catch(() => setError('Failed to load finance data'))
       .finally(() => setLoading(false))
   }, [token])

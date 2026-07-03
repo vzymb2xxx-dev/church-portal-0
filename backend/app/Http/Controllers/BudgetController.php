@@ -22,7 +22,25 @@ class BudgetController extends Controller
             });
         }
 
-        return response()->json($query->get()->map(fn (Budget $b) => $this->summary($b)));
+        $perPage = min($request->integer('per_page', 50), 200);
+        $page = $query->paginate($perPage);
+
+        // Batch expense totals to avoid N+1
+        $budgetIds = $page->getCollection()->pluck('id');
+        $expenseTotals = Expense::whereIn('budget_id', $budgetIds)
+            ->selectRaw('budget_id, SUM(amount) as total, COUNT(*) as count')
+            ->groupBy('budget_id')
+            ->get()
+            ->keyBy('budget_id');
+
+        return response()->json([
+            'data' => $page->getCollection()->map(fn (Budget $b) => $this->summary($b, $expenseTotals)),
+            'meta' => [
+                'current_page' => $page->currentPage(),
+                'last_page' => $page->lastPage(),
+                'total' => $page->total(),
+            ],
+        ]);
     }
 
     public function store(Request $request): JsonResponse
@@ -99,6 +117,7 @@ class BudgetController extends Controller
         $validated['recorded_by'] = $request->user()->id;
 
         $expense = $budget->expenses()->create($validated);
+        /** @var Expense $expense */
 
         return response()->json([
             'id' => $expense->id,
@@ -118,9 +137,16 @@ class BudgetController extends Controller
         return response()->json(['message' => 'Expense deleted']);
     }
 
-    private function summary(Budget $budget): array
+    private function summary(Budget $budget, $expenseTotals = null): array
     {
-        $spent = $budget->expenses()->sum('amount');
+        if ($expenseTotals !== null && isset($expenseTotals[$budget->id])) {
+            $spent = (float) $expenseTotals[$budget->id]->total;
+            $count = (int) $expenseTotals[$budget->id]->count;
+        } else {
+            // Fallback for non-list calls (e.g., show, store, update)
+            $spent = $budget->expenses()->sum('amount');
+            $count = $budget->expenses()->count();
+        }
 
         return [
             'id' => $budget->id,
@@ -132,7 +158,7 @@ class BudgetController extends Controller
             'notes' => $budget->notes,
             'spent_amount' => (float) $spent,
             'remaining_amount' => (float) ($budget->allocated_amount - $spent),
-            'expenses_count' => $budget->expenses()->count(),
+            'expenses_count' => $count,
             'created_at' => $budget->created_at,
         ];
     }

@@ -22,6 +22,7 @@ class Budget extends Model
         'allocated_amount' => 'decimal:2',
     ];
 
+    /** @return HasMany<Expense, $this> */
     public function expenses(): HasMany
     {
         return $this->hasMany(Expense::class)->latest('expense_date');

@@ -255,7 +255,7 @@ export function HouseholdsPage() {
     setLoading(true)
     setError('')
     fetchHouseholds(token, params)
-      .then(setHouseholds)
+      .then(r => setHouseholds(r.data))
       .catch((err) => { setError(err instanceof Error ? err.message : 'Failed to load households'); setHouseholds([]) })
       .finally(() => setLoading(false))
   }, [token, debouncedSearch])

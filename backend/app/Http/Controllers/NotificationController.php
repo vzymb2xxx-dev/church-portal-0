@@ -31,8 +31,9 @@ class NotificationController extends Controller
         ]);
     }
 
-    public function markAsRead(Notification $notification): JsonResponse
+    public function markAsRead(Request $request, $id): JsonResponse
     {
+        $notification = $request->user()->notifications()->findOrFail($id);
         $notification->update(['read_at' => now()]);
 
         return response()->json(['read' => true]);
@@ -45,9 +46,9 @@ class NotificationController extends Controller
         return response()->json(['read' => true]);
     }
 
-    public function destroy(Notification $notification): JsonResponse
+    public function destroy(Request $request, $id): JsonResponse
     {
-        $notification->delete();
+        $request->user()->notifications()->findOrFail($id)->delete();
 
         return response()->json(['message' => 'Notification deleted']);
     }

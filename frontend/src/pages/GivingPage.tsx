@@ -514,7 +514,7 @@ export function GivingPage() {
     setLoading(true)
     setError('')
     fetchGivingRecords(token, params)
-      .then(setRecords)
+      .then(r => setRecords(r.data))
       .catch((err) => { setError(err instanceof Error ? err.message : 'Failed to load records'); setRecords([]) })
       .finally(() => setLoading(false))
   }, [token, debouncedSearch, typeFilter, statusFilter])
@@ -525,7 +525,7 @@ export function GivingPage() {
   useEffect(() => {
     if (!isApprover) return
     const fetchPending = () => fetchGivingRecords(token, { status: 'pending' })
-      .then(r => setPendingCount(r.length))
+      .then(r => setPendingCount(r.data.length))
       .catch(() => {})
     fetchPending()
     const id = setInterval(fetchPending, 30_000)

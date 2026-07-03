@@ -270,7 +270,7 @@ export function PrayerRequestsPage() {
     setLoading(true)
     setError('')
     fetchPrayerRequests(token, params)
-      .then(setRequests)
+      .then(r => setRequests(r.data))
       .catch((err) => { setError(err instanceof Error ? err.message : 'Failed to load prayer requests'); setRequests([]) })
       .finally(() => setLoading(false))
   }, [token, debouncedSearch, statusFilter])
@@ -280,7 +280,7 @@ export function PrayerRequestsPage() {
   }, [load])
 
   useEffect(() => {
-    fetchUsers(token).then(setUsers).catch(() => setUsers([]))
+    fetchUsers(token).then(r => setUsers(r.data)).catch(() => setUsers([]))
   }, [token])
 
   useEffect(() => {

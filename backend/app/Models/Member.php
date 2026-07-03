@@ -31,46 +31,55 @@ class Member extends Model
         'evangelism_date',
     ];
 
+    /** @return BelongsTo<Group, $this> */
     public function group(): BelongsTo
     {
         return $this->belongsTo(Group::class);
     }
 
+    /** @return BelongsTo<Member, $this> */
     public function leader(): BelongsTo
     {
         return $this->belongsTo(Member::class, 'leader_id');
     }
 
+    /** @return BelongsTo<Household, $this> */
     public function household(): BelongsTo
     {
         return $this->belongsTo(Household::class);
     }
 
+    /** @return HasMany<Member, $this> */
     public function disciples(): HasMany
     {
         return $this->hasMany(Member::class, 'leader_id');
     }
 
+    /** @return HasMany<GrowthLog, $this> */
     public function growthLogs(): HasMany
     {
         return $this->hasMany(GrowthLog::class)->latest();
     }
 
+    /** @return HasMany<GivingRecord, $this> */
     public function givingRecords(): HasMany
     {
         return $this->hasMany(GivingRecord::class)->latest('given_at');
     }
 
-    public function attendedEvents()
+    /** @return BelongsToMany<Event, $this> */
+    public function attendedEvents(): BelongsToMany
     {
         return $this->belongsToMany(Event::class, 'event_member')->withTimestamps();
     }
 
+    /** @return HasOne<GrowthLog, $this> */
     public function latestGrowthLog(): HasOne
     {
         return $this->hasOne(GrowthLog::class)->latestOfMany();
     }
 
+    /** @return BelongsToMany<Lesson, $this> */
     public function lessons(): BelongsToMany
     {
         return $this->belongsToMany(Lesson::class, 'lesson_member')
@@ -78,11 +87,13 @@ class Member extends Model
             ->withTimestamps();
     }
 
+    /** @return HasMany<ServiceAssignment, $this> */
     public function serviceAssignments(): HasMany
     {
         return $this->hasMany(ServiceAssignment::class);
     }
 
+    /** @return BelongsToMany<Ministry, $this> */
     public function ministries(): BelongsToMany
     {
         return $this->belongsToMany(Ministry::class, 'ministry_member')

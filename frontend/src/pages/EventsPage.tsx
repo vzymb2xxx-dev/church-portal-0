@@ -338,7 +338,7 @@ export function EventsPage() {
     setLoading(true)
     setError('')
     fetchEvents(token, params)
-      .then(setEvents)
+      .then(r => setEvents(r.data))
       .catch((err) => { setError(err instanceof Error ? err.message : 'Failed to load events'); setEvents([]) })
       .finally(() => setLoading(false))
   }, [token, debouncedSearch, typeFilter])

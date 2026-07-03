@@ -21,6 +21,12 @@ RUN composer install --no-dev --optimize-autoloader --no-interaction
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
+# Run as a non-root user for security
+RUN groupadd -r app && useradd -r -g app -d /var/www/html -s /bin/bash app \
+    && mkdir -p storage/framework/{sessions,views,cache} storage/logs bootstrap/cache \
+    && chown -R app:app /var/www/html
+USER app
+
 EXPOSE 8000
 
 ENTRYPOINT ["docker-entrypoint.sh"]

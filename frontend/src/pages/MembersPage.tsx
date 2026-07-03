@@ -182,14 +182,14 @@ export function MembersPage() {
     setLoading(true)
     setError('')
     fetchMembers(token, params)
-      .then(setMembers)
+      .then(r => setMembers(r.data))
       .catch((err) => { setError(err instanceof Error ? err.message : 'Failed to load members'); setMembers([]) })
       .finally(() => setLoading(false))
   }, [token, debouncedSearch, filterStatus, filterStage])
 
   useEffect(() => { load() }, [load])
-  useEffect(() => { fetchGroups(token).then(setGroups).catch(() => setGroups([])) }, [token])
-  useEffect(() => { fetchHouseholds(token).then(setHouseholds).catch(() => setHouseholds([])) }, [token])
+  useEffect(() => { fetchGroups(token).then(r => setGroups(r.data)).catch(() => setGroups([])) }, [token])
+  useEffect(() => { fetchHouseholds(token).then(r => setHouseholds(r.data)).catch(() => setHouseholds([])) }, [token])
 
   useEffect(() => { setShowCount(50) }, [debouncedSearch, filterStatus, filterStage])
 

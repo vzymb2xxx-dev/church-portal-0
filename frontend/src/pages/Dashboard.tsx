@@ -189,8 +189,8 @@ export function Dashboard() {
     ])
       .then(([s, g, e]) => {
         setStats(s)
-        setGivingRecords(g)
-        setEvents(e)
+        setGivingRecords(g.data)
+        setEvents(e.data)
       })
       .catch((err) => setError(err instanceof Error ? err.message : 'Failed to load dashboard'))
       .finally(() => setLoading(false))

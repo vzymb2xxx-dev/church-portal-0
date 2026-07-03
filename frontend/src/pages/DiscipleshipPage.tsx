@@ -97,7 +97,7 @@ function MonitoringSheet({ token }: { token: string }) {
         fetchGroups(token),
       ])
       setData(monitoring)
-      setGroups(groupList)
+      setGroups(groupList.data)
     } catch {
       setError('Failed to load discipleship data.')
     } finally {
@@ -307,7 +307,7 @@ function LifeGroupReport({ token }: { token: string }) {
         fetchGroups(token),
       ])
       setData(report)
-      setGroups(groupList)
+      setGroups(groupList.data)
     } catch {
       setError('Failed to load life group report.')
     } finally {

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Budget;
 use App\Models\Expense;
 use App\Models\Fund;
+use App\Models\FundTransaction;
 use App\Models\GivingRecord;
 use App\Models\Setting;
 use Illuminate\Http\JsonResponse;
@@ -33,9 +34,10 @@ class FinanceReportController extends Controller
             'name' => $f->name,
             'purpose' => $f->purpose,
             'currency_iso' => $f->currency_iso,
-            'contributions' => (float) $f->transactions->where('type', 'contribution')->sum(fn ($t) => (float) $t->amount),
-            'withdrawals' => (float) $f->transactions->where('type', 'withdrawal')->sum(fn ($t) => (float) $t->amount),
-            'balance' => (float) $f->current_balance,
+            'contributions' => (float) $f->transactions->where('type', 'contribution')->sum(fn (FundTransaction $t) => (float) $t->amount),
+            'withdrawals' => (float) $f->transactions->where('type', 'withdrawal')->sum(fn (FundTransaction $t) => (float) $t->amount),
+            'balance' => (float) $f->transactions->where('type', 'contribution')->sum(fn (FundTransaction $t) => (float) $t->amount)
+                - (float) $f->transactions->where('type', 'withdrawal')->sum(fn (FundTransaction $t) => (float) $t->amount),
         ]);
 
         // Budget utilization
@@ -47,8 +49,8 @@ class FinanceReportController extends Controller
             'department' => $b->department,
             'period' => $b->period,
             'allocated' => (float) $b->allocated_amount,
-            'spent' => (float) $b->expenses->sum(fn ($e) => (float) $e->amount),
-            'remaining' => (float) ($b->allocated_amount - $b->expenses->sum(fn ($e) => (float) $e->amount)),
+            'spent' => (float) $b->expenses->sum(fn (Expense $e) => (float) $e->amount),
+            'remaining' => (float) ($b->allocated_amount - $b->expenses->sum(fn (Expense $e) => (float) $e->amount)),
         ]);
 
         // Expenses by category

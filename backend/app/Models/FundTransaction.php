@@ -4,9 +4,11 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class FundTransaction extends Model
 {
+    use SoftDeletes;
     protected $fillable = [
         'fund_id',
         'type',
@@ -23,16 +25,19 @@ class FundTransaction extends Model
         'transaction_date' => 'date',
     ];
 
+    /** @return BelongsTo<Fund, $this> */
     public function fund(): BelongsTo
     {
         return $this->belongsTo(Fund::class);
     }
 
+    /** @return BelongsTo<Member, $this> */
     public function member(): BelongsTo
     {
         return $this->belongsTo(Member::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function recorder(): BelongsTo
     {
         return $this->belongsTo(User::class, 'recorded_by');

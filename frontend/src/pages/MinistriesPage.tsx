@@ -289,7 +289,7 @@ export function MinistriesPage() {
     const params: Record<string, string> = {}
     if (debouncedSearch) params.search = debouncedSearch
     fetchMinistries(token, params)
-      .then(setMinistries)
+      .then(r => setMinistries(r.data))
       .catch(() => { setError('Failed to load ministries'); setMinistries([]) })
       .finally(() => setLoading(false))
   }, [token, debouncedSearch])

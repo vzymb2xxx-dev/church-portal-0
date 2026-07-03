@@ -22,7 +22,7 @@ class SettingsController extends Controller
      */
     public function index(): JsonResponse
     {
-        $rows = Setting::whereIn('key', self::ALLOWED_KEYS)->get()->pluck('value', 'key');
+        $rows = Setting::whereIn('key', self::ALLOWED_KEYS)->pluck('value', 'key');
 
         // Ensure every allowed key is present in the response (with null if unset)
         $result = collect(self::ALLOWED_KEYS)->mapWithKeys(fn($k) => [$k => $rows->get($k)])->all();

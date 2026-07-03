@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, NavLink, Outlet } from 'react-router-dom'
 import {
   TOKEN_KEY,
@@ -14,31 +14,89 @@ import {
   type Event as ApiEvent,
   type AppSettings,
 } from './lib/api'
-import { SetupMode } from './pages/SetupMode'
-import { Dashboard } from './pages/Dashboard'
-import { MembersPage } from './pages/MembersPage'
-import { HouseholdsPage } from './pages/HouseholdsPage'
-import { GroupsPage } from './pages/GroupsPage'
-import { PrayerRequestsPage } from './pages/PrayerRequestsPage'
-import { GivingPage } from './pages/GivingPage'
-import { EventsPage } from './pages/EventsPage'
-import { HierarchyPage } from './pages/HierarchyPage'
-import { MinistriesPage } from './pages/MinistriesPage'
-import { DiscipleshipPage } from './pages/DiscipleshipPage'
-import { FinancePage } from './pages/FinancePage'
-import { FinanceReportsPage } from './pages/FinanceReportsPage'
-import { SchedulePage } from './pages/SchedulePage'
-import { AnalyticsPage } from './pages/AnalyticsPage'
-import { AboutPage } from './pages/AboutPage'
-import { MyProfilePage } from './pages/MyProfilePage'
-import { SettingsPage } from './pages/SettingsPage'
-import { EconomicalDeptPage } from './pages/EconomicalDeptPage'
-import { AuxiliaryPage } from './pages/AuxiliaryPage'
-import { AuxiliaryTeamPage } from './pages/AuxiliaryTeamPage'
-import { LegalPage } from './pages/LegalPage'
+import { ErrorBoundary } from './lib/ErrorBoundary'
+import { Skeleton, useTheme, useAccent, ThemeToggle, CurrencyProvider } from './lib/ui'
 import { LayoutDashboard, Users, LayoutGrid, HandCoins, Settings, LogOut, LogIn, HelpCircle, Home, HeartHandshake, GitBranch, Shield, GraduationCap, Wallet, BarChart3, BookOpen, Mic, Image, Video, Scale, ChevronDown, ChevronRight, Music, Zap, UtensilsCrossed, ShieldCheck, Palette, Trees, Briefcase, Sparkles, Star, Hammer } from 'lucide-react'
-import { useTheme, useAccent, ThemeToggle, CurrencyProvider } from './lib/ui'
 import { TourProvider, useTour, TOURS } from './lib/tour'
+
+// Lazy-loaded page components for code splitting
+const SetupMode = lazy(() =>
+  import('./pages/SetupMode').then(m => ({ default: m.SetupMode }))
+)
+const Dashboard = lazy(() =>
+  import('./pages/Dashboard').then(m => ({ default: m.Dashboard }))
+)
+const MembersPage = lazy(() =>
+  import('./pages/MembersPage').then(m => ({ default: m.MembersPage }))
+)
+const HouseholdsPage = lazy(() =>
+  import('./pages/HouseholdsPage').then(m => ({ default: m.HouseholdsPage }))
+)
+const GroupsPage = lazy(() =>
+  import('./pages/GroupsPage').then(m => ({ default: m.GroupsPage }))
+)
+const PrayerRequestsPage = lazy(() =>
+  import('./pages/PrayerRequestsPage').then(m => ({ default: m.PrayerRequestsPage }))
+)
+const GivingPage = lazy(() =>
+  import('./pages/GivingPage').then(m => ({ default: m.GivingPage }))
+)
+const EventsPage = lazy(() =>
+  import('./pages/EventsPage').then(m => ({ default: m.EventsPage }))
+)
+const HierarchyPage = lazy(() =>
+  import('./pages/HierarchyPage').then(m => ({ default: m.HierarchyPage }))
+)
+const MinistriesPage = lazy(() =>
+  import('./pages/MinistriesPage').then(m => ({ default: m.MinistriesPage }))
+)
+const DiscipleshipPage = lazy(() =>
+  import('./pages/DiscipleshipPage').then(m => ({ default: m.DiscipleshipPage }))
+)
+const FinancePage = lazy(() =>
+  import('./pages/FinancePage').then(m => ({ default: m.FinancePage }))
+)
+const FinanceReportsPage = lazy(() =>
+  import('./pages/FinanceReportsPage').then(m => ({ default: m.FinanceReportsPage }))
+)
+const SchedulePage = lazy(() =>
+  import('./pages/SchedulePage').then(m => ({ default: m.SchedulePage }))
+)
+const AnalyticsPage = lazy(() =>
+  import('./pages/AnalyticsPage').then(m => ({ default: m.AnalyticsPage }))
+)
+const AboutPage = lazy(() =>
+  import('./pages/AboutPage').then(m => ({ default: m.AboutPage }))
+)
+const MyProfilePage = lazy(() =>
+  import('./pages/MyProfilePage').then(m => ({ default: m.MyProfilePage }))
+)
+const SettingsPage = lazy(() =>
+  import('./pages/SettingsPage').then(m => ({ default: m.SettingsPage }))
+)
+const EconomicalDeptPage = lazy(() =>
+  import('./pages/EconomicalDeptPage').then(m => ({ default: m.EconomicalDeptPage }))
+)
+const AuxiliaryPage = lazy(() =>
+  import('./pages/AuxiliaryPage').then(m => ({ default: m.AuxiliaryPage }))
+)
+const AuxiliaryTeamPage = lazy(() =>
+  import('./pages/AuxiliaryTeamPage').then(m => ({ default: m.AuxiliaryTeamPage }))
+)
+const LegalPage = lazy(() =>
+  import('./pages/LegalPage').then(m => ({ default: m.LegalPage }))
+)
+
+// Helper to wrap lazy components with Suspense and ErrorBoundary
+function withLazy(Component: React.ComponentType) {
+  return (
+    <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+      <ErrorBoundary>
+        <Component />
+      </ErrorBoundary>
+    </Suspense>
+  )
+}
 
 function HelpMenu() {
   const { startTour } = useTour()
@@ -479,7 +537,11 @@ export default function App() {
   if (settings.setup_completed === 'false') {
     return (
       <CurrencyProvider token={token}>
-        <SetupMode token={token} settings={settings} onSetupComplete={(newSettings) => setSettings(newSettings)} />
+        <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+          <ErrorBoundary>
+            <SetupMode token={token} settings={settings} onSetupComplete={(newSettings) => setSettings(newSettings)} />
+          </ErrorBoundary>
+        </Suspense>
       </CurrencyProvider>
     )
   }
@@ -491,45 +553,54 @@ export default function App() {
           <Routes>
             <Route element={<Shell user={user} token={token} settings={settings} setSettings={setSettings} onLogout={handleLogout} />}>
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
-              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/dashboard" element={withLazy(Dashboard)} />
               
               {/* 1. About Celebration Church Family */}
               <Route path="/about" element={<Navigate to="/about/constitution" replace />} />
-              <Route path="/about/:tab" element={<AboutPage />} />
+              <Route path="/about/:tab" element={withLazy(AboutPage)} />
 
               {/* 2. Celeb Family Tree and Life Groups */}
-              <Route path="/members" element={<MembersPage />} />
-              <Route path="/hierarchy" element={<HierarchyPage />} />
-              <Route path="/households" element={<HouseholdsPage />} />
-              <Route path="/groups" element={<GroupsPage />} />
+              <Route path="/members" element={withLazy(MembersPage)} />
+              <Route path="/hierarchy" element={withLazy(HierarchyPage)} />
+              <Route path="/households" element={withLazy(HouseholdsPage)} />
+              <Route path="/groups" element={withLazy(GroupsPage)} />
 
               {/* 3. Administrative Department */}
               <Route path="/admin/economical" element={<Navigate to="/admin/economical/nlj" replace />} />
-              <Route path="/admin/economical/:tab" element={<EconomicalDeptPage />} />
-              <Route path="/giving" element={canViewGiving(user) ? <GivingPage /> : <Navigate to="/dashboard" replace />} />
-              <Route path="/finance" element={canViewGiving(user) ? <FinancePage /> : <Navigate to="/dashboard" replace />} />
-              <Route path="/finance-reports" element={canViewGiving(user) ? <FinanceReportsPage /> : <Navigate to="/dashboard" replace />} />
+              <Route path="/admin/economical/:tab" element={withLazy(EconomicalDeptPage)} />
+              <Route path="/giving" element={canViewGiving(user) ? withLazy(GivingPage) : <Navigate to="/dashboard" replace />} />
+              <Route path="/finance" element={canViewGiving(user) ? withLazy(FinancePage) : <Navigate to="/dashboard" replace />} />
+              <Route path="/finance-reports" element={canViewGiving(user) ? withLazy(FinanceReportsPage) : <Navigate to="/dashboard" replace />} />
 
               {/* 4. Auxiliary Department */}
               <Route path="/auxiliary" element={<Navigate to="/auxiliary/technical/worship" replace />} />
-              <Route path="/auxiliary/technical/:team" element={<AuxiliaryTeamPage />} />
-              <Route path="/auxiliary/environmental/:team" element={<AuxiliaryTeamPage />} />
-              <Route path="/auxiliary/associations/:team" element={<AuxiliaryTeamPage />} />
-              <Route path="/auxiliary/:tab" element={<AuxiliaryPage />} />
+              <Route path="/auxiliary/technical/:team" element={withLazy(AuxiliaryTeamPage)} />
+              <Route path="/auxiliary/environmental/:team" element={withLazy(AuxiliaryTeamPage)} />
+              <Route path="/auxiliary/associations/:team" element={withLazy(AuxiliaryTeamPage)} />
+              <Route path="/auxiliary/:tab" element={withLazy(AuxiliaryPage)} />
 
               {/* 5. Church Legal Department */}
               <Route path="/legal" element={<Navigate to="/legal/presbytery" replace />} />
-              <Route path="/legal/:tab" element={<LegalPage />} />
+              <Route path="/legal/:tab" element={withLazy(LegalPage)} />
 
               {/* Legacy/General */}
-              <Route path="/prayer-requests" element={<PrayerRequestsPage />} />
-              <Route path="/ministries" element={<MinistriesPage />} />
-              <Route path="/discipleship" element={<DiscipleshipPage />} />
-              <Route path="/events" element={<EventsPage />} />
-              <Route path="/schedule" element={<SchedulePage />} />
-              <Route path="/analytics" element={<AnalyticsPage />} />
-              <Route path="/me" element={<MyProfilePage />} />
-              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/prayer-requests" element={withLazy(PrayerRequestsPage)} />
+              <Route path="/ministries" element={withLazy(MinistriesPage)} />
+              <Route path="/discipleship" element={withLazy(DiscipleshipPage)} />
+              <Route path="/events" element={withLazy(EventsPage)} />
+              <Route path="/schedule" element={withLazy(SchedulePage)} />
+              <Route path="/analytics" element={withLazy(AnalyticsPage)} />
+              <Route path="/me" element={withLazy(MyProfilePage)} />
+              <Route path="/settings" element={withLazy(SettingsPage)} />
+              <Route path="*" element={
+                <div className="flex flex-col items-center justify-center gap-4 p-16 text-center">
+                  <p className="text-6xl font-bold text-gray-200">404</p>
+                  <p className="text-lg font-medium">Page not found</p>
+                  <NavLink to="/dashboard" className="text-primary hover:underline text-sm">
+                    Go to Dashboard
+                  </NavLink>
+                </div>
+              } />
             </Route>
           </Routes>
         </BrowserRouter>

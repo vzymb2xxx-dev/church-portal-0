@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Event;
+use App\Models\GivingRecord;
+use App\Models\Member;
 use App\Models\Setting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -35,17 +37,27 @@ class EventController extends Controller
             $query->where('date', '<=', $request->input('to'));
         }
 
-        return response()->json($query->get()->map(fn($event) => [
-            'id' => $event->id,
-            'name' => $event->name,
-            'date' => $event->date->toDateString(),
-            'type' => $event->type,
-            'notes' => $event->notes,
-            'attendees_count' => $event->attendees_count,
-            'total_giving' => $request->user()?->hasAnyRole(['super_admin', 'head_pastor', 'finance_staff']) ? (float) $event->total_giving : null,
-            'givers_count' => $request->user()?->hasAnyRole(['super_admin', 'head_pastor', 'finance_staff']) ? $event->givingRecords()->whereNotNull('member_id')->count() : null,
-            'created_at' => $event->created_at,
-        ]));
+        $perPage = min($request->integer('per_page', 50), 200);
+        $page = $query->paginate($perPage);
+
+        return response()->json([
+            'data' => $page->getCollection()->map(fn (Event $event) => [
+                'id' => $event->id,
+                'name' => $event->name,
+                'date' => $event->date->toDateString(),
+                'type' => $event->type,
+                'notes' => $event->notes,
+                'attendees_count' => $event->attendees_count,
+                'total_giving' => $request->user()?->hasAnyRole(['super_admin', 'head_pastor', 'finance_staff']) ? (float) $event->total_giving : null,
+                'givers_count' => $request->user()?->hasAnyRole(['super_admin', 'head_pastor', 'finance_staff']) ? $event->givingRecords()->whereNotNull('member_id')->count() : null,
+                'created_at' => $event->created_at,
+            ]),
+            'meta' => [
+                'current_page' => $page->currentPage(),
+                'last_page' => $page->lastPage(),
+                'total' => $page->total(),
+            ],
+        ]);
     }
 
     public function store(Request $request): JsonResponse
@@ -78,8 +90,8 @@ class EventController extends Controller
             'date' => $event->date->toDateString(),
             'type' => $event->type,
             'notes' => $event->notes,
-            'attendees' => $event->attendees->map(fn($m) => ['id' => $m->id, 'name' => $m->name]),
-            'giving_records' => request()->user()?->hasAnyRole(['super_admin', 'head_pastor', 'finance_staff']) ? $event->givingRecords->map(fn($r) => [
+            'attendees' => $event->attendees->map(fn (Member $m) => ['id' => $m->id, 'name' => $m->name]),
+            'giving_records' => request()->user()?->hasAnyRole(['super_admin', 'head_pastor', 'finance_staff']) ? $event->givingRecords->map(fn (GivingRecord $r) => [
                 'id' => $r->id,
                 'member_id' => $r->member_id,
                 'type' => $r->type,
@@ -131,7 +143,7 @@ class EventController extends Controller
         }
 
         return response()->json([
-            'attendees' => $event->attendees->map(fn($m) => ['id' => $m->id, 'name' => $m->name]),
+            'attendees' => $event->attendees->map(fn (Member $m) => ['id' => $m->id, 'name' => $m->name]),
             'attendees_count' => $event->attendees->count(),
         ]);
     }

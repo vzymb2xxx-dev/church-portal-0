@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Ministry;
+use App\Models\Member;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -16,13 +17,23 @@ class MinistryController extends Controller
             $query->where('name', 'like', '%'.$request->input('search').'%');
         }
 
-        return response()->json($query->get()->map(fn (Ministry $m) => [
-            'id' => $m->id,
-            'name' => $m->name,
-            'description' => $m->description,
-            'members_count' => $m->members_count,
-            'created_at' => $m->created_at,
-        ]));
+        $perPage = min($request->integer('per_page', 50), 200);
+        $page = $query->paginate($perPage);
+
+        return response()->json([
+            'data' => $page->getCollection()->map(fn (Ministry $m) => [
+                'id' => $m->id,
+                'name' => $m->name,
+                'description' => $m->description,
+                'members_count' => $m->members_count,
+                'created_at' => $m->created_at,
+            ]),
+            'meta' => [
+                'current_page' => $page->currentPage(),
+                'last_page' => $page->lastPage(),
+                'total' => $page->total(),
+            ],
+        ]);
     }
 
     public function store(Request $request): JsonResponse
@@ -54,7 +65,7 @@ class MinistryController extends Controller
             'id' => $ministry->id,
             'name' => $ministry->name,
             'description' => $ministry->description,
-            'members' => $ministry->members->map(fn ($m) => [
+            'members' => $ministry->members->map(fn (Member $m) => [
                 'id' => $m->id,
                 'name' => $m->name,
                 'status' => $m->status,
@@ -116,7 +127,7 @@ class MinistryController extends Controller
         $ministry->load(['members' => fn ($q) => $q->orderByRaw("FIELD(pivot_role, 'leader', 'assistant', 'member')")]);
 
         return [
-            'members' => $ministry->members->map(fn ($m) => [
+            'members' => $ministry->members->map(fn (Member $m) => [
                 'id' => $m->id,
                 'name' => $m->name,
                 'status' => $m->status,

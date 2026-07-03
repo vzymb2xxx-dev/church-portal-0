@@ -17,7 +17,27 @@ class GroupController extends Controller
             $query->where('name', 'like', "%{$search}%");
         }
 
-        return response()->json($query->get()->map(fn (Group $group) => $this->groupPayload($group)));
+        $perPage = min($request->integer('per_page', 50), 200);
+        $page = $query->paginate($perPage);
+
+        // Batch attendance query for all groups to avoid N+1
+        $groupIds = $page->getCollection()->pluck('id');
+        $attendance = \Illuminate\Support\Facades\DB::table('event_member')
+            ->join('events', 'event_member.event_id', '=', 'events.id')
+            ->whereIn('events.group_id', $groupIds)
+            ->where('events.date', '>=', now()->subWeeks(4))
+            ->selectRaw('events.group_id, COUNT(*) as count')
+            ->groupBy('events.group_id')
+            ->pluck('count', 'group_id');
+
+        return response()->json([
+            'data' => $page->getCollection()->map(fn (Group $group) => $this->groupPayload($group, $attendance)),
+            'meta' => [
+                'current_page' => $page->currentPage(),
+                'last_page' => $page->lastPage(),
+                'total' => $page->total(),
+            ],
+        ]);
     }
 
     public function store(Request $request): JsonResponse
@@ -58,24 +78,30 @@ class GroupController extends Controller
         return response()->json(['message' => 'Group deleted']);
     }
 
-    private function groupPayload(Group $group): array
+    private function groupPayload(Group $group, ?\Illuminate\Support\Collection $attendanceByGroup = null): array
     {
         $group->loadMissing(['coordinator', 'members']);
 
         $members = $group->members;
         $growthMix = $members->groupBy('growth_stage')->map->count();
-        $recentEventIds = \App\Models\Event::where('type', 'cell_group')
-            ->latest('date')
-            ->take(4)
-            ->pluck('id');
 
-        $recentAttendance = $recentEventIds->isEmpty()
-            ? 0
-            : \Illuminate\Support\Facades\DB::table('event_member')
-                ->join('members', 'members.id', '=', 'event_member.member_id')
-                ->where('members.group_id', $group->id)
-                ->whereIn('event_member.event_id', $recentEventIds)
-                ->count();
+        // Use pre-fetched attendance data if available, otherwise query individually
+        if ($attendanceByGroup !== null) {
+            $recentAttendance = $attendanceByGroup->get($group->id, 0);
+        } else {
+            $recentEventIds = \App\Models\Event::where('type', 'cell_group')
+                ->latest('date')
+                ->take(4)
+                ->pluck('id');
+
+            $recentAttendance = $recentEventIds->isEmpty()
+                ? 0
+                : \Illuminate\Support\Facades\DB::table('event_member')
+                    ->join('members', 'members.id', '=', 'event_member.member_id')
+                    ->where('members.group_id', $group->id)
+                    ->whereIn('event_member.event_id', $recentEventIds)
+                    ->count();
+        }
 
         $payload = $group->toArray();
         $payload['health'] = [

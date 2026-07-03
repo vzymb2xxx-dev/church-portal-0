@@ -2,16 +2,25 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\MemberRequest;
 use App\Models\GrowthLog;
 use App\Models\Member;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class MemberController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $query = Member::with(['group', 'leader', 'household', 'latestGrowthLog'])->latest();
+        $query = Member::with([
+            'group',
+            'leader',
+            'household',
+            'latestGrowthLog',
+            'growthLogs' => fn ($q) => $q->latest()->limit(1),
+        ])->latest();
 
         if ($request->has('search')) {
             $search = $request->input('search');
@@ -28,24 +37,32 @@ class MemberController extends Controller
             $query->where('growth_stage', $request->input('growth_stage'));
         }
 
-        return response()->json($query->get()->map(fn (Member $member) => $this->profilePayload($member, $request, false)));
+        $perPage = min($request->integer('per_page', 50), 200);
+        $page = $query->paginate($perPage);
+
+        // Batch attendance: single query keyed by member_id
+        $memberIds = $page->pluck('id');
+        $attendanceData = DB::table('event_member')
+            ->join('events', 'event_member.event_id', '=', 'events.id')
+            ->whereIn('event_member.member_id', $memberIds)
+            ->select('event_member.member_id', 'events.date', 'events.id as event_id')
+            ->orderByDesc('events.date')
+            ->get()
+            ->groupBy('member_id');
+
+        return response()->json([
+            'data' => $page->getCollection()->map(fn (Member $member) => $this->profilePayload($member, $request, false, $attendanceData)),
+            'meta' => [
+                'current_page' => $page->currentPage(),
+                'last_page' => $page->lastPage(),
+                'total' => $page->total(),
+            ],
+        ]);
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(MemberRequest $request): JsonResponse
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'phone' => ['required', 'string', 'max:50'],
-            'email' => ['nullable', 'email', 'max:255'],
-            'status' => ['required', 'in:visitor,attendee,member'],
-            'group_id' => ['nullable', 'exists:groups,id'],
-            'leader_id' => ['nullable', 'exists:members,id'],
-            'household_id' => ['nullable', 'exists:households,id'],
-            'growth_stage' => ['required', 'in:new,connected,growing,serving,leader_ready'],
-            'church_role' => ['nullable', 'string', 'max:255'],
-            'evangelism_date' => ['nullable', 'date'],
-            'notes' => ['nullable', 'string'],
-        ]);
+        $validated = $request->validated();
 
         if (! empty($validated['leader_id']) && (int) $validated['leader_id'] === 0) {
             $validated['leader_id'] = null;
@@ -152,7 +169,7 @@ class MemberController extends Controller
         return response()->json($log->load('changedBy'), 201);
     }
 
-    private function profilePayload(Member $member, Request $request, bool $detailed = true): array
+    private function profilePayload(Member $member, Request $request, bool $detailed = true, ?Collection $batchAttendance = null): array
     {
         $member->loadMissing(['group', 'leader', 'household']);
 
@@ -161,11 +178,24 @@ class MemberController extends Controller
         }
 
         $payload = $member->toArray();
-        $lastEvent = $member->attendedEvents()->latest('date')->first();
-        $payload['attendance_summary'] = [
-            'recent_count' => $member->attendedEvents()->latest('date')->take(8)->count(),
-            'last_attended_at' => $lastEvent?->date?->toDateString(),
-        ];
+
+        if ($batchAttendance !== null) {
+            // Use pre-batched attendance data to avoid N+1
+            $memberEvents = $batchAttendance->get($member->id, collect());
+            // Events are already ordered by date desc from the batch query
+            $recentCount = min($memberEvents->count(), 8);
+            $lastAttendedAt = $memberEvents->first()?->date;
+            $payload['attendance_summary'] = [
+                'recent_count' => $recentCount,
+                'last_attended_at' => $lastAttendedAt,
+            ];
+        } else {
+            $lastEvent = $member->attendedEvents()->latest('date')->first();
+            $payload['attendance_summary'] = [
+                'recent_count' => $member->attendedEvents()->latest('date')->take(8)->count(),
+                'last_attended_at' => $lastEvent?->date?->toDateString(),
+            ];
+        }
 
         if ($detailed) {
             $payload['recent_events'] = $member->attendedEvents()

@@ -198,7 +198,7 @@ function UserManagement({ token, currentUser }: { token: string; currentUser: Us
     setLoading(true)
     setError('')
     fetchUsers(token)
-      .then(setUsers)
+      .then(r => setUsers(r.data))
       .catch((err) => { setError(err instanceof Error ? err.message : 'Failed to load users'); setUsers([]) })
       .finally(() => setLoading(false))
   }, [token])

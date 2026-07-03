@@ -21,16 +21,19 @@ class Fund extends Model
         'active' => 'boolean',
     ];
 
+    /** @return HasMany<FundTransaction, $this> */
     public function transactions(): HasMany
     {
         return $this->hasMany(FundTransaction::class)->latest('transaction_date');
     }
 
+    /** @return HasMany<FundTransaction, $this> */
     public function contributions(): HasMany
     {
         return $this->transactions()->where('type', 'contribution');
     }
 
+    /** @return HasMany<FundTransaction, $this> */
     public function withdrawals(): HasMany
     {
         return $this->transactions()->where('type', 'withdrawal');

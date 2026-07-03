@@ -41,6 +41,11 @@ export interface LoginResponse {
   user: User
 }
 
+export interface PaginatedResponse<T> {
+  data: T[]
+  meta: { current_page: number; last_page: number; total: number }
+}
+
 export interface GrowthLog {
   id: number
   member_id: number
@@ -343,8 +348,13 @@ export async function logout(token: string): Promise<void> {
 }
 
 // Users
-export async function fetchUsers(token: string): Promise<User[]> {
-  return request<User[]>('/api/users', { headers: headers(token) })
+export async function fetchUsers(
+  token: string,
+  params?: Record<string, string>,
+  signal?: AbortSignal,
+): Promise<PaginatedResponse<User>> {
+  const qs = params ? '?' + new URLSearchParams(params).toString() : ''
+  return request<PaginatedResponse<User>>(`/api/users${qs}`, { headers: headers(token), signal })
 }
 
 export async function createUser(token: string, payload: UserPayload): Promise<User> {
@@ -376,9 +386,9 @@ export async function fetchDashboard(token: string): Promise<DashboardStats> {
 }
 
 // Members
-export async function fetchMembers(token: string, params?: Record<string, string>): Promise<Member[]> {
+export async function fetchMembers(token: string, params?: Record<string, string>, signal?: AbortSignal): Promise<PaginatedResponse<Member>> {
   const qs = params ? '?' + new URLSearchParams(params).toString() : ''
-  return request<Member[]>(`/api/members${qs}`, { headers: headers(token) })
+  return request<PaginatedResponse<Member>>(`/api/members${qs}`, { headers: headers(token), signal })
 }
 
 export async function fetchMember(token: string, id: number): Promise<Member> {
@@ -413,9 +423,9 @@ export async function fetchMemberTree(token: string): Promise<TreeNode[]> {
 }
 
 // Households
-export async function fetchHouseholds(token: string, params?: Record<string, string>): Promise<Household[]> {
+export async function fetchHouseholds(token: string, params?: Record<string, string>, signal?: AbortSignal): Promise<PaginatedResponse<Household>> {
   const qs = params ? '?' + new URLSearchParams(params).toString() : ''
-  return request<Household[]>(`/api/households${qs}`, { headers: headers(token) })
+  return request<PaginatedResponse<Household>>(`/api/households${qs}`, { headers: headers(token), signal })
 }
 
 export async function createHousehold(token: string, payload: HouseholdPayload): Promise<Household> {
@@ -442,9 +452,9 @@ export async function deleteHousehold(token: string, id: number): Promise<void> 
 }
 
 // Prayer requests
-export async function fetchPrayerRequests(token: string, params?: Record<string, string>): Promise<PrayerRequest[]> {
+export async function fetchPrayerRequests(token: string, params?: Record<string, string>, signal?: AbortSignal): Promise<PaginatedResponse<PrayerRequest>> {
   const qs = params ? '?' + new URLSearchParams(params).toString() : ''
-  return request<PrayerRequest[]>(`/api/prayer-requests${qs}`, { headers: headers(token) })
+  return request<PaginatedResponse<PrayerRequest>>(`/api/prayer-requests${qs}`, { headers: headers(token), signal })
 }
 
 export async function createPrayerRequest(token: string, payload: PrayerRequestPayload): Promise<PrayerRequest> {
@@ -471,9 +481,9 @@ export async function deletePrayerRequest(token: string, id: number): Promise<vo
 }
 
 // Groups
-export async function fetchGroups(token: string, params?: Record<string, string>): Promise<Group[]> {
+export async function fetchGroups(token: string, params?: Record<string, string>, signal?: AbortSignal): Promise<PaginatedResponse<Group>> {
   const qs = params ? '?' + new URLSearchParams(params).toString() : ''
-  return request<Group[]>(`/api/groups${qs}`, { headers: headers(token) })
+  return request<PaginatedResponse<Group>>(`/api/groups${qs}`, { headers: headers(token), signal })
 }
 
 export async function createGroup(token: string, payload: GroupPayload): Promise<Group> {
@@ -500,9 +510,9 @@ export async function deleteGroup(token: string, id: number): Promise<void> {
 }
 
 // Giving records
-export async function fetchGivingRecords(token: string, params?: Record<string, string>): Promise<GivingRecord[]> {
+export async function fetchGivingRecords(token: string, params?: Record<string, string>, signal?: AbortSignal): Promise<PaginatedResponse<GivingRecord>> {
   const qs = params ? '?' + new URLSearchParams(params).toString() : ''
-  return request<GivingRecord[]>(`/api/giving-records${qs}`, { headers: headers(token) })
+  return request<PaginatedResponse<GivingRecord>>(`/api/giving-records${qs}`, { headers: headers(token), signal })
 }
 
 export async function createGivingRecord(token: string, payload: GivingRecordPayload): Promise<GivingRecord> {
@@ -544,9 +554,9 @@ export async function rejectGivingRecord(token: string, id: number, reason: stri
 }
 
 // Events
-export async function fetchEvents(token: string, params?: Record<string, string>): Promise<Event[]> {
+export async function fetchEvents(token: string, params?: Record<string, string>, signal?: AbortSignal): Promise<PaginatedResponse<Event>> {
   const qs = params ? '?' + new URLSearchParams(params).toString() : ''
-  return request<Event[]>(`/api/events${qs}`, { headers: headers(token) })
+  return request<PaginatedResponse<Event>>(`/api/events${qs}`, { headers: headers(token), signal })
 }
 
 export async function fetchEvent(token: string, id: number): Promise<EventDetail> {
@@ -590,9 +600,9 @@ export async function fetchAbsentMembers(token: string, params?: Record<string, 
 }
 
 // Ministries
-export async function fetchMinistries(token: string, params?: Record<string, string>): Promise<Ministry[]> {
+export async function fetchMinistries(token: string, params?: Record<string, string>, signal?: AbortSignal): Promise<PaginatedResponse<Ministry>> {
   const qs = params ? '?' + new URLSearchParams(params).toString() : ''
-  return request<Ministry[]>(`/api/ministries${qs}`, { headers: headers(token) })
+  return request<PaginatedResponse<Ministry>>(`/api/ministries${qs}`, { headers: headers(token), signal })
 }
 
 export async function fetchMinistry(token: string, id: number): Promise<MinistryDetail> {
@@ -940,9 +950,9 @@ export interface MyProfile {
 }
 
 // Funds
-export async function fetchFunds(token: string, params?: Record<string, string>): Promise<Fund[]> {
+export async function fetchFunds(token: string, params?: Record<string, string>, signal?: AbortSignal): Promise<PaginatedResponse<Fund>> {
   const qs = params ? '?' + new URLSearchParams(params).toString() : ''
-  return request<Fund[]>(`/api/funds${qs}`, { headers: headers(token) })
+  return request<PaginatedResponse<Fund>>(`/api/funds${qs}`, { headers: headers(token), signal })
 }
 
 export async function fetchFund(token: string, id: number): Promise<FundDetail> {
@@ -988,9 +998,9 @@ export async function deleteFundTransaction(token: string, fundId: number, trans
 }
 
 // Budgets & Expenses
-export async function fetchBudgets(token: string, params?: Record<string, string>): Promise<Budget[]> {
+export async function fetchBudgets(token: string, params?: Record<string, string>, signal?: AbortSignal): Promise<PaginatedResponse<Budget>> {
   const qs = params ? '?' + new URLSearchParams(params).toString() : ''
-  return request<Budget[]>(`/api/budgets${qs}`, { headers: headers(token) })
+  return request<PaginatedResponse<Budget>>(`/api/budgets${qs}`, { headers: headers(token), signal })
 }
 
 export async function fetchBudget(token: string, id: number): Promise<BudgetDetail> {
@@ -1036,9 +1046,9 @@ export async function deleteExpense(token: string, budgetId: number, expenseId: 
 }
 
 // Service Assignments
-export async function fetchServiceAssignments(token: string, params?: Record<string, string>): Promise<ServiceAssignment[]> {
+export async function fetchServiceAssignments(token: string, params?: Record<string, string>, signal?: AbortSignal): Promise<PaginatedResponse<ServiceAssignment>> {
   const qs = params ? '?' + new URLSearchParams(params).toString() : ''
-  return request<ServiceAssignment[]>(`/api/service-assignments${qs}`, { headers: headers(token) })
+  return request<PaginatedResponse<ServiceAssignment>>(`/api/service-assignments${qs}`, { headers: headers(token), signal })
 }
 
 export async function createServiceAssignment(token: string, payload: ServiceAssignmentPayload): Promise<ServiceAssignment> {

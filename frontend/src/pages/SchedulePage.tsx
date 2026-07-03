@@ -138,7 +138,7 @@ export function SchedulePage() {
     if (statusFilter) params.status = statusFilter
     if (eventFilter) params.event_id = eventFilter
     Promise.all([fetchServiceAssignments(token, params), fetchMinistries(token)])
-      .then(([a, m]) => { setAssignments(a); setMinistries(m) })
+      .then(([a, m]) => { setAssignments(a.data); setMinistries(m.data) })
       .catch(() => setError('Failed to load assignments'))
       .finally(() => setLoading(false))
   }, [token, statusFilter, eventFilter])
