@@ -58,7 +58,8 @@
       "Bash(move *)",
       "Skill(stop-slop)",
       "Bash(copy *)",
-      "Bash(convert.exe *)"
+      "Bash(convert.exe *)",
+      "Bash(@echo *)"
     ]
   },
   "$version": 4

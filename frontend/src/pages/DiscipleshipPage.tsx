@@ -87,7 +87,7 @@ function TabButton({ active, onClick, icon, children }: { active: boolean; onCli
 
 // ── NLJ Monitoring Sheet ──
 
-function MonitoringSheet({ token }: { token: string }) {
+export function MonitoringSheet({ token }: { token: string }) {
   const [data, setData] = useState<MonitoringData | null>(null)
   const [groups, setGroups] = useState<Group[]>([])
   const [loading, setLoading] = useState(true)
@@ -720,7 +720,7 @@ function LessonForm({ lesson, onSave, onCancel, saving, onDirtyChange }: {
   )
 }
 
-function LessonsManager({ token }: { token: string }) {
+export function LessonsManager({ token }: { token: string }) {
   const [lessons, setLessons] = useState<Lesson[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')

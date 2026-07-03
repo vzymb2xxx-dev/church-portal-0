@@ -1,24 +1,14 @@
-import { useState, useEffect, useCallback } from 'react'
+﻿import { useState, useEffect, useCallback } from 'react'
 import { useOutletContext, useParams, useNavigate } from 'react-router-dom'
 import {
-  fetchMonitoring,
   toggleLesson,
-  fetchLessons,
-  createLesson,
-  updateLesson,
-  deleteLesson,
-  fetchGroups,
   fetchKenosisEnrollment,
   type Member,
-  type Group,
-  type MonitoringData,
-  type MonitoringMember,
-  type Lesson,
-  type LessonPayload,
   type KenosisEnrollment,
   type KenosisMember,
 } from '../lib/api'
-import { ErrorBanner, Skeleton, FormModal, FieldError, useConfirm, useToast, useAccent, Table, TableHead, SortHeader } from '../lib/ui'
+import { Skeleton, FormModal, useConfirm, useToast, useAccent, Table, TableHead, SortHeader } from '../lib/ui'
+import { MonitoringSheet, LessonsManager } from './DiscipleshipPage'
 import {
   Search, Check, GraduationCap, Plus, Pencil, Trash2,
   Calendar, CheckSquare, PlusCircle, Heart,
@@ -319,426 +309,13 @@ export function EconomicalDeptPage() {
 }
 
 // ==========================================
-// --- NLJ MONITORING & LESSONS (Adapted) ---
-// ==========================================
-
-function MonitoringSheet({ token }: { token: string }) {
-  const [data, setData] = useState<MonitoringData | null>(null)
-  const [groups, setGroups] = useState<Group[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [search, setSearch] = useState('')
-  const [groupId, setGroupId] = useState('')
-  const [toggling, setToggling] = useState<string | null>(null)
-
-  const load = useCallback(async () => {
-    setLoading(true)
-    setError('')
-    try {
-      const [monitoring, groupList] = await Promise.all([
-        fetchMonitoring(token, groupId ? { group_id: groupId } : undefined),
-        fetchGroups(token),
-      ])
-      setData(monitoring)
-      setGroups(groupList.data)
-    } catch {
-      setError('Failed to load discipleship data.')
-    } finally {
-      setLoading(false)
-    }
-  }, [token, groupId])
-
-  useEffect(() => { load() }, [load])
-
-  async function handleToggle(lessonId: number, memberId: number) {
-    const key = `${lessonId}-${memberId}`
-    setToggling(key)
-    try {
-      const result = await toggleLesson(token, lessonId, memberId)
-      setData(prev => {
-        if (!prev) return prev
-        return {
-          ...prev,
-          members: prev.members.map(m =>
-            m.id === memberId
-              ? {
-                  ...m,
-                  completed_lessons: result.completed
-                    ? [...m.completed_lessons, lessonId]
-                    : m.completed_lessons.filter((id) => id !== lessonId),
-                }
-              : m
-          ),
-        }
-      })
-    } catch {
-      setError('Failed to toggle lesson.')
-    } finally {
-      setToggling(null)
-    }
-  }
-
-  const filteredMembers = data?.members.filter(m =>
-    !search || m.name.toLowerCase().includes(search.toLowerCase())
-  ) ?? []
-
-  const followUpLessons = data?.lessons?.follow_up ?? []
-  const nljLessons = data?.lessons?.nlj ?? []
-  const milestones = data?.lessons?.milestone ?? []
-
-  return (
-    <div className="space-y-4">
-      {error && <ErrorBanner message={error} onDismiss={() => setError('')} />}
-
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative flex-1 min-w-[160px]">
-          <Search size={16} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search members…"
-            className="w-full rounded-lg border border-input-border bg-bg pl-9 pr-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring"
-          />
-        </div>
-        <select
-          value={groupId}
-          onChange={(e) => setGroupId(e.target.value)}
-          className="rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring"
-        >
-          <option value="">All Groups</option>
-          {groups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
-        </select>
-      </div>
-
-      {loading ? (
-        <Skeleton className="h-96" />
-      ) : filteredMembers.length === 0 ? (
-        <div className="rounded-xl border border-surface-border bg-surface p-8 text-center text-sm text-muted">
-          No members found.
-        </div>
-      ) : (
-        <div className="overflow-x-auto rounded-xl border border-surface-border bg-surface">
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-surface-border bg-surface-hover text-left">
-                <th className="sticky left-0 z-10 bg-surface-hover px-3 py-2.5 font-semibold text-ink whitespace-nowrap" rowSpan={2}>Name</th>
-                <th className="px-2 py-1.5 text-center font-semibold text-muted" colSpan={followUpLessons.length}>Follow-Up</th>
-                <th className="px-2 py-1.5 text-center font-semibold text-muted" colSpan={nljLessons.length}>New Life Journey</th>
-                <th className="px-2 py-1.5 text-center font-semibold text-muted" colSpan={milestones.length}>Milestones</th>
-              </tr>
-              <tr className="border-b border-surface-border bg-surface-hover text-center">
-                {followUpLessons.map(l => (
-                  <th key={l.id} className="px-1 py-1.5 font-medium text-muted" title={l.name}>L{l.sort_order}</th>
-                ))}
-                {nljLessons.map(l => (
-                  <th key={l.id} className="px-1 py-1.5 font-medium text-muted" title={l.name}>L{l.sort_order}</th>
-                ))}
-                {milestones.map(l => (
-                  <th key={l.id} className="px-1 py-1.5 font-medium text-muted whitespace-nowrap" title={l.name}>
-                    {l.name === 'NLJ Orientation' ? 'Orient' :
-                     l.name === 'Water Baptism' ? 'WB' :
-                     l.name === 'NLJ Retreat' ? 'Retreat' :
-                     l.name === 'NLJ Graduation' ? 'Grad.' : l.name}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {filteredMembers.map(member => (
-                <tr key={member.id} className="border-b border-surface-divider hover:bg-surface-hover/50">
-                  <td className="sticky left-0 z-10 bg-surface px-3 py-2 whitespace-nowrap">
-                    <div className="font-medium text-ink">{member.name}</div>
-                    {member.church_role && (
-                      <div className="text-[10px] text-muted truncate max-w-[140px]">{member.church_role}</div>
-                    )}
-                  </td>
-                  {followUpLessons.map(lesson => (
-                    <LessonCell
-                      key={lesson.id}
-                      lesson={lesson}
-                      member={member}
-                      toggling={toggling}
-                      onToggle={handleToggle}
-                    />
-                  ))}
-                  {nljLessons.map(lesson => (
-                    <LessonCell
-                      key={lesson.id}
-                      lesson={lesson}
-                      member={member}
-                      toggling={toggling}
-                      onToggle={handleToggle}
-                    />
-                  ))}
-                  {milestones.map(lesson => (
-                    <LessonCell
-                      key={lesson.id}
-                      lesson={lesson}
-                      member={member}
-                      toggling={toggling}
-                      onToggle={handleToggle}
-                      isMilestone
-                    />
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      <p className="mt-2 text-xs text-muted">
-        Click a cell to toggle lesson completion. {filteredMembers.length} member{filteredMembers.length !== 1 ? 's' : ''} shown.
-      </p>
-    </div>
-  )
-}
-
-function LessonCell({
-  lesson,
-  member,
-  toggling,
-  onToggle,
-  isMilestone = false,
-}: {
-  lesson: Lesson
-  member: MonitoringMember
-  toggling: string | null
-  onToggle: (lessonId: number, memberId: number) => void
-  isMilestone?: boolean
-}) {
-  const completed = member.completed_lessons.includes(lesson.id)
-  const isToggling = toggling === `${lesson.id}-${member.id}`
-
-  return (
-    <td className="px-1 py-1 text-center">
-      <button
-        onClick={() => onToggle(lesson.id, member.id)}
-        disabled={isToggling}
-        title={completed ? `${lesson.name} — completed` : `Mark ${lesson.name} as complete`}
-        aria-label={completed ? `${lesson.name} completed` : `Mark ${lesson.name} as complete`}
-        className={`inline-flex h-6 w-6 items-center justify-center rounded text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-50 ${
-          completed
-            ? isMilestone
-              ? 'bg-accent-light text-accent-text'
-              : 'bg-primary-light text-primary-text'
-            : 'bg-surface-hover text-transparent hover:bg-surface-divider hover:text-muted'
-        }`}
-      >
-        {completed && <Check size={14} strokeWidth={2} />}
-      </button>
-    </td>
-  )
-}
-
-const TRACK_LABELS: Record<Lesson['track'], string> = {
-  follow_up: 'Follow-Up',
-  nlj: 'New Life Journey',
-  milestone: 'Milestone',
-  kenosis: 'Kenosis',
-}
-
-const TRACK_BADGE: Record<Lesson['track'], string> = {
-  follow_up: 'bg-primary-light text-primary-text',
-  nlj: 'bg-accent-light text-accent-text',
-  milestone: 'bg-growth-4 text-growth-4-text',
-  kenosis: 'bg-growth-5 text-growth-5-text',
-}
-
-function LessonForm({ lesson, onSave, onCancel, saving }: {
-  lesson?: Lesson | null
-  onSave: (payload: LessonPayload) => Promise<void>
-  onCancel: () => void
-  saving: boolean
-}) {
-  const [name, setName] = useState(lesson?.name ?? '')
-  const [track, setTrack] = useState<Lesson['track']>(lesson?.track ?? 'follow_up')
-  const [sortOrder, setSortOrder] = useState(lesson?.sort_order?.toString() ?? '')
-  const [errors, setErrors] = useState<Record<string, string>>({})
-  const [dirty, setDirty] = useState(false)
-
-  function setField<T>(setter: (v: T) => void, value: T) {
-    setter(value)
-    setDirty(true)
-  }
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    setErrors({})
-    if (!name.trim()) { setErrors({ name: 'Name is required' }); return }
-    const payload: LessonPayload = {
-      name: name.trim(),
-      track,
-      ...(sortOrder ? { sort_order: parseInt(sortOrder, 10) } : {}),
-    }
-    await onSave(payload)
-  }
-
-  return (
-    <FormModal title={lesson ? 'Edit Lesson' : 'New Lesson'} onClose={onCancel} dirty={dirty}>
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label htmlFor="lesson-name" className="mb-1 block text-sm font-medium text-ink">Name</label>
-          <input id="lesson-name" type="text" value={name} onChange={e => setField(setName, e.target.value)} className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" autoFocus />
-          {errors.name && <FieldError message={errors.name} />}
-        </div>
-        <div>
-          <label htmlFor="lesson-track" className="mb-1 block text-sm font-medium text-ink">Track</label>
-          <select id="lesson-track" value={track} onChange={e => setField(setTrack, e.target.value as Lesson['track'])} className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring">
-            <option value="follow_up">Follow-Up</option>
-            <option value="nlj">New Life Journey</option>
-            <option value="milestone">Milestone</option>
-          </select>
-        </div>
-        <div>
-          <label htmlFor="lesson-sort" className="mb-1 block text-sm font-medium text-ink">Sort order <span className="text-muted font-normal">(optional)</span></label>
-          <input id="lesson-sort" type="number" min={1} value={sortOrder} onChange={e => setField(setSortOrder, e.target.value)} className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
-        </div>
-        <div className="flex justify-end gap-2">
-          <button type="button" onClick={onCancel} disabled={saving} className="rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60">Cancel</button>
-          <button type="submit" disabled={saving} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60">{saving ? 'Saving…' : lesson ? 'Update' : 'Add Lesson'}</button>
-        </div>
-      </form>
-    </FormModal>
-  )
-}
-
-function LessonsManager({ token }: { token: string }) {
-  const [lessons, setLessons] = useState<Lesson[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [showForm, setShowForm] = useState(false)
-  const [editing, setEditing] = useState<Lesson | null>(null)
-  const [saving, setSaving] = useState(false)
-  const { confirm, dialog } = useConfirm()
-  const { toast, toastElements } = useToast()
-
-  const load = useCallback(() => {
-    setLoading(true)
-    setError('')
-    fetchLessons(token)
-      .then(setLessons)
-      .catch(() => { setError('Failed to load lessons'); setLessons([]) })
-      .finally(() => setLoading(false))
-  }, [token])
-
-  useEffect(() => { load() }, [load])
-
-  async function handleSave(payload: LessonPayload) {
-    setSaving(true)
-    try {
-      if (editing) {
-        await updateLesson(token, editing.id, payload)
-        toast('Lesson updated')
-      } else {
-        await createLesson(token, payload)
-        toast('Lesson created')
-      }
-      setShowForm(false)
-      setEditing(null)
-      load()
-    } catch {
-      setError('Failed to save lesson')
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  async function handleDelete(id: number) {
-    const lesson = lessons.find(l => l.id === id)
-    const name = lesson?.name ?? 'this lesson'
-    const ok = await confirm(`Delete ${name}? Member completion records for this lesson will also be removed.`)
-    if (!ok) return
-    try {
-      await deleteLesson(token, id)
-      toast(`${name} deleted`)
-      load()
-    } catch { setError('Failed to delete lesson') }
-  }
-
-  const grouped: Record<Lesson['track'], Lesson[]> = {
-    follow_up: lessons.filter(l => l.track === 'follow_up'),
-    nlj: lessons.filter(l => l.track === 'nlj'),
-    milestone: lessons.filter(l => l.track === 'milestone'),
-    kenosis: lessons.filter(l => l.track === 'kenosis'),
-  }
-
-  return (
-    <div className="space-y-4">
-      {dialog}
-      {toastElements}
-      <div className="flex items-center justify-between">
-        <p className="text-xs text-muted">Manage lesson catalog across all three tracks.</p>
-        <button onClick={() => { setEditing(null); setShowForm(true) }} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Plus size={18} strokeWidth={1.5} />Add Lesson</button>
-      </div>
-
-      {error && <ErrorBanner message={error} onDismiss={() => setError('')} />}
-
-      {showForm && (
-        <LessonForm
-          lesson={editing}
-          onSave={handleSave}
-          onCancel={() => { setShowForm(false); setEditing(null) }}
-          saving={saving}
-        />
-      )}
-
-      {loading ? (
-        <Skeleton className="h-64" />
-      ) : (
-        <div className="space-y-6">
-          {(['follow_up', 'nlj', 'milestone', 'kenosis'] as const).map(track => (
-            <div key={track}>
-              <div className="mb-2 flex items-center gap-2">
-                <span className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-medium ${TRACK_BADGE[track]}`}>{TRACK_LABELS[track]}</span>
-                <span className="text-[11px] text-muted">{grouped[track].length} lesson{grouped[track].length !== 1 ? 's' : ''}</span>
-              </div>
-              {grouped[track].length === 0 ? (
-                <p className="rounded-lg border border-surface-border bg-surface px-4 py-3 text-xs text-muted">No lessons in this track yet.</p>
-              ) : (
-                <div className="overflow-hidden rounded-xl border border-surface-border bg-surface">
-                  <table className="w-full text-xs text-left">
-                    <thead className="bg-surface-hover border-b border-surface-divider">
-                      <tr>
-                        <th scope="col" className="px-4 py-2 font-medium text-muted text-[10px] uppercase tracking-wider">Name</th>
-                        <th scope="col" className="px-4 py-2 font-medium text-muted text-[10px] uppercase tracking-wider">Order</th>
-                        <th scope="col" className="px-4 py-2 text-right font-medium text-muted text-[10px] uppercase tracking-wider">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-surface-divider text-ink">
-                      {grouped[track].sort((a, b) => a.sort_order - b.sort_order).map(l => (
-                        <tr key={l.id}>
-                          <td className="px-4 py-2.5 font-medium">{l.name}</td>
-                          <td className="px-4 py-2.5 text-muted">{l.sort_order}</td>
-                          <td className="px-4 py-2.5 text-right">
-                            <div className="flex justify-end gap-1">
-                              <button onClick={() => { setEditing(l); setShowForm(true) }} className="rounded p-1.5 text-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring" aria-label={`Edit ${l.name}`}><Pencil size={14} strokeWidth={1.5} /></button>
-                              <button onClick={() => handleDelete(l.id)} className="rounded p-1.5 text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring" aria-label={`Delete ${l.name}`}><Trash2 size={14} strokeWidth={1.5} /></button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
-
-// ==========================================
 // --- KENOSIS STUDENTS CRUD MANAGER -------
 // ==========================================
 
-// ── Row type used across KenosisStudentsManager ──
+// â”€â”€ Row type used across KenosisStudentsManager â”€â”€
 type KRow = KenosisMember & { categories: string[]; groupName: string; roleName: string }
 
-// ── Detail modal ──
+// â”€â”€ Detail modal â”€â”€
 function KenosisDetailModal({ student, tracks, trackColors, onClose, onEdit }: {
   student: KRow; tracks: KenosisEnrollment['tracks']
   trackColors: Record<string, string>; onClose: () => void; onEdit: () => void
@@ -774,7 +351,7 @@ function KenosisDetailModal({ student, tracks, trackColors, onClose, onEdit }: {
                   <span className="text-sm text-ink">{t.label}</span>
                   {enrolled
                     ? <span className={`rounded px-2 py-0.5 text-[11px] font-medium ${trackColors[t.label] ?? 'bg-surface-hover text-muted'}`}>Enrolled</span>
-                    : <span className="text-xs text-muted">—</span>}
+                    : <span className="text-xs text-muted">â€”</span>}
                 </div>
               )
             })}
@@ -791,7 +368,7 @@ function KenosisDetailModal({ student, tracks, trackColors, onClose, onEdit }: {
   )
 }
 
-// ── Edit form modal ──
+// â”€â”€ Edit form modal â”€â”€
 function KenosisEditModal({ student, tracks, trackColors, token, onClose, onSaved }: {
   student: KRow; tracks: KenosisEnrollment['tracks']
   trackColors: Record<string, string>; token: string
@@ -818,7 +395,7 @@ function KenosisEditModal({ student, tracks, trackColors, token, onClose, onSave
   }
 
   return (
-    <FormModal title={`Edit — ${student.name}`} onClose={onClose}>
+    <FormModal title={`Edit â€” ${student.name}`} onClose={onClose}>
       <div className="space-y-4">
         {err && <div className="rounded-lg bg-error-light px-3 py-2 text-sm text-error-text">{err}</div>}
         <p className="text-xs font-semibold uppercase tracking-wider text-muted">Kenosis Category Enrollment</p>
@@ -835,7 +412,7 @@ function KenosisEditModal({ student, tracks, trackColors, token, onClose, onSave
         </div>
         <div className="flex justify-end gap-2 pt-1">
           <button onClick={onClose} disabled={saving} className="rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60">Cancel</button>
-          <button onClick={handleSave} disabled={saving} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60">{saving ? 'Saving…' : 'Save'}</button>
+          <button onClick={handleSave} disabled={saving} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60">{saving ? 'Savingâ€¦' : 'Save'}</button>
         </div>
       </div>
     </FormModal>
@@ -868,10 +445,10 @@ function KenosisStudentsManager() {
 
   const TRACK_COLORS: Record<string, string> = {
     'ANT': 'bg-growth-2 text-growth-2-text',
-    'ANT · C-STEP Training': 'bg-growth-2 text-growth-2-text',
+    'ANT Â· C-STEP Training': 'bg-growth-2 text-growth-2-text',
     'ELEPHANT': 'bg-growth-3 text-growth-3-text',
     'DOVE': 'bg-primary-light text-primary-text',
-    'DOVE · For Requirements': 'bg-primary-light text-primary-text',
+    'DOVE Â· For Requirements': 'bg-primary-light text-primary-text',
     'OX': 'bg-accent-light text-accent-text',
     'LION': 'bg-accent-light text-accent-text',
     'MTC': 'bg-growth-5 text-growth-5-text',
@@ -948,7 +525,7 @@ function KenosisStudentsManager() {
             type="text"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder="Search students…"
+            placeholder="Search studentsâ€¦"
             className="w-full rounded-lg border border-input-border bg-bg pl-9 pr-3 py-2.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring"
           />
         </div>
@@ -983,7 +560,7 @@ function KenosisStudentsManager() {
                   </span>
                 )}
               </div>
-              <p className="mt-1 text-xs text-muted">{student.groupName || '—'}</p>
+              <p className="mt-1 text-xs text-muted">{student.groupName || 'â€”'}</p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {student.categories.map(cat => (
                   <span key={cat} className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${TRACK_COLORS[cat] ?? 'bg-surface-hover text-muted'}`}>{cat}</span>
@@ -1022,13 +599,13 @@ function KenosisStudentsManager() {
                 <td className="px-4 py-3 text-sm font-medium text-ink group-hover:text-primary group-hover:underline transition-colors">
                   {student.name}
                 </td>
-                <td className="px-4 py-3 text-sm text-muted">{student.groupName || '—'}</td>
+                <td className="px-4 py-3 text-sm text-muted">{student.groupName || 'â€”'}</td>
                 <td className="px-4 py-3">
                   {student.roleName ? (
                     <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${student.roleName === 'Leader' ? 'bg-growth-5 text-growth-5-text' : 'bg-accent-light text-accent-text'}`}>
                       {student.roleName}
                     </span>
-                  ) : <span className="text-sm text-muted">—</span>}
+                  ) : <span className="text-sm text-muted">â€”</span>}
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex flex-wrap gap-1">
@@ -1348,7 +925,7 @@ function FollowUpManager({ token: _token, members }: { token: string; members: M
                           className="p-1 rounded hover:bg-surface-divider text-muted hover:text-ink transition text-[10px] font-bold"
                           title="Move back"
                         >
-                          ←
+                          â†
                         </button>
                       )}
                       {col.title !== 'In Life Group' && (
@@ -1445,7 +1022,7 @@ function ThreeFCategorizer({ token: _token, members }: { token: string; members:
     {
       key: 'Functional' as const,
       label: 'Functional',
-      subtitle: 'Do 2–4 Basic Lifestyles',
+      subtitle: 'Do 2â€“4 Basic Lifestyles',
       badge: 'bg-success-light text-success-text',
       bar: 'bg-success',
       members: functional,
@@ -1476,7 +1053,7 @@ function ThreeFCategorizer({ token: _token, members }: { token: string; members:
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h3 className="text-sm font-bold text-ink">Life Group Member Categorization</h3>
-          <p className="text-xs text-muted">Classify members by their current discipleship lifestyle — Functional · Feasible · Foundational</p>
+          <p className="text-xs text-muted">Classify members by their current discipleship lifestyle â€” Functional Â· Feasible Â· Foundational</p>
         </div>
         <div className="relative w-full sm:w-48 shrink-0">
           <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted" />
@@ -1535,7 +1112,7 @@ function ThreeFCategorizer({ token: _token, members }: { token: string; members:
                 return (
                   <tr key={m.id} className="hover:bg-surface-hover/20">
                     <td className="px-4 py-2.5 font-medium">{m.name}</td>
-                    <td className="px-4 py-2.5 text-muted capitalize">{m.growth_stage?.replace('_', ' ') ?? '—'}</td>
+                    <td className="px-4 py-2.5 text-muted capitalize">{m.growth_stage?.replace('_', ' ') ?? 'â€”'}</td>
                     <td className="px-4 py-2.5">
                       <div className="flex items-center gap-2">
                         <select

@@ -93,11 +93,10 @@ class Member extends Model
         return $this->hasMany(ServiceAssignment::class);
     }
 
-    /** @return BelongsToMany<Ministry, $this, MinistryMemberPivot> */
+    /** @return BelongsToMany<Ministry, $this> */
     public function ministries(): BelongsToMany
     {
         return $this->belongsToMany(Ministry::class, 'ministry_member')
-            ->using(MinistryMemberPivot::class)
             ->withPivot('role')
             ->withTimestamps();
     }

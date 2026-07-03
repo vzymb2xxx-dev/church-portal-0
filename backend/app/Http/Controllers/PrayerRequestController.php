@@ -13,7 +13,7 @@ class PrayerRequestController extends Controller
     {
         $user = $request->user();
 
-        return in_array($user->role, ['super_admin', 'head_pastor'], true)
+        return $user->hasAnyRole(['super_admin', 'head_pastor'])
             || $prayerRequest->assigned_to === $user->id
             || $prayerRequest->created_by === $user->id;
     }
@@ -26,7 +26,7 @@ class PrayerRequestController extends Controller
             'creator:id,name,email,role,is_active',
         ])->latest();
 
-        if (!in_array($request->user()->role, ['super_admin', 'head_pastor'], true)) {
+        if (!$request->user()->hasAnyRole(['super_admin', 'head_pastor'])) {
             $userId = $request->user()->id;
             $query->where(function ($q) use ($userId) {
                 $q->where('is_confidential', false)
