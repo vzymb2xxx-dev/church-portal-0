@@ -134,7 +134,7 @@ The Leadership Team (Senior Pastor and Board of Leaders) of the church are the s
     title: 'Article VI — Church History',
     content: `On August 18, 2012, Celebration Church World Conquest Ministry was born through the leadership of our founding Pastor with about 20 people including children at Villa Palao, Banlic, Calamba City, Laguna.
 
-CCWCM was born because of the believers' longing for true Pastoral Care and to obey the Great Commission. The Lord led the Church to embrace Intentional Discipleship through the G12 Vision.
+CCWCM was born because of the believers' longing for true Pastoral Care and to obey the Great Commission. The Lord led the Church to embrace Intentional Discipleship.
 
 The restoration of the church was really visible and those changes led the congregation to modify even the name of the church. When the leaders were caught by the vision, the realization of the word "conquerors" really impressed their hearts — "Every Believer is a Conqueror for Christ." Getting ready to win, disciple, consolidate and send souls, the new name "Celebration Church World Conquest Ministry" was established.
 
@@ -169,11 +169,11 @@ interface PodcastEpisode {
 const PODCAST_EPISODES: PodcastEpisode[] = [
   {
     id: 1,
-    title: 'Living out the G12 Vision',
+    title: 'Living out Intentional Discipleship',
     speaker: 'Senior Pastor',
     date: 'June 28, 2026',
     duration: '45:12',
-    description: 'A deep dive into intentional discipleship and the structural mapping of the G12 strategy to win, consolidate, disciple, and send leaders.',
+    description: 'A deep dive into intentional discipleship and the strategy to win, consolidate, disciple, and send leaders.',
     audioUrl: '',
   },
   {

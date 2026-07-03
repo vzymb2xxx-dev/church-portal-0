@@ -759,7 +759,7 @@ export function DataMonitoringPage() {
   return (
     <DepartmentPage
       title="General Data Monitoring"
-      subtitle="G12 Consolidation — Prayer for 3 · Follow-up · Three F · Kenosis Admission"
+      subtitle="Prayer for 3 · Follow-up · Three F · Kenosis Admission"
       icon={BarChart3} tabGroups={tabGroups} activeTab={tab}
       onTabChange={key => navigate(`/admin/monitoring/${key}`)}
     >

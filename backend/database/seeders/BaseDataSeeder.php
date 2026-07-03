@@ -117,7 +117,7 @@ class BaseDataSeeder extends Seeder
             ['name' => 'Church Building Maintenance',       'description' => 'Repairs building components, cleaning rosters, structural enhancements, and utilities.'],
             // Associations
             ['name' => 'Brotherhood Ministry',              'description' => 'Men coming together for discipleship, moral encouragement, and community service projects.'],
-            ['name' => 'Womens Ministry',                  'description' => 'Women interceding, growing, and mentoring the female community within the G12 structure.'],
+            ['name' => 'Womens Ministry',                  'description' => 'Women interceding, growing, and mentoring the female community through intentional discipleship.'],
             ['name' => 'Young Professionals Ministry',      'description' => 'Engaging working professionals in career growth, integrity teachings, and marketplace discipleship.'],
             ['name' => 'Youth Organization',                'description' => 'Inspiring secondary and university students in faith development, creative arts, and missions.'],
             ['name' => 'Celeb Kids Ministry',               'description' => 'Caring for infants and children, providing values teaching and Sunday School activities.'],

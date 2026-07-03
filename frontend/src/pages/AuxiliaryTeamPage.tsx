@@ -2,8 +2,10 @@ import { useState, useEffect, useCallback } from 'react'
 import { useParams, useOutletContext, useNavigate } from 'react-router-dom'
 import {
   fetchMinistries,
+  fetchMinistry,
   createMinistry,
   type Ministry,
+  type MinistryDetail,
 } from '../lib/api'
 import {
   useToast,
@@ -55,6 +57,7 @@ export function AuxiliaryTeamPage() {
   const teamMeta = team ? TEAM_SLUG_MAP[team] : undefined
 
   const [dbMinistries, setDbMinistries] = useState<Ministry[]>([])
+  const [ministryDetail, setMinistryDetail] = useState<MinistryDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [initializing, setInitializing] = useState<string | null>(null)
   const [error, setError] = useState('')
@@ -68,12 +71,16 @@ export function AuxiliaryTeamPage() {
     try {
       const list = await fetchMinistries(token)
       setDbMinistries(list.data)
+      const match = teamMeta
+        ? list.data.find(m => m.name.toLowerCase() === teamMeta.dbName.toLowerCase())
+        : null
+      setMinistryDetail(match ? await fetchMinistry(token, match.id) : null)
     } catch {
       setError('Failed to load ministry links from database.')
     } finally {
       setLoading(false)
     }
-  }, [token])
+  }, [token, teamMeta])
 
   useEffect(() => { load() }, [load])
 
@@ -141,14 +148,54 @@ export function AuxiliaryTeamPage() {
       {loading ? (
         <Skeleton className="h-48" />
       ) : (
-        <TeamRosterCard
-          team={teamMeta}
-          dbMinistries={dbMinistries}
-          token={token}
-          initializing={initializing}
-          onInitialize={handleInitialize}
-          onRosterOpen={setSelectedMinistryId}
-        />
+        <div className="space-y-4">
+          <TeamRosterCard
+            team={teamMeta}
+            dbMinistries={dbMinistries}
+            token={token}
+            initializing={initializing}
+            onInitialize={handleInitialize}
+            onRosterOpen={setSelectedMinistryId}
+          />
+
+          {ministryDetail && (
+            <section className="rounded-xl border border-surface-border bg-bg p-5 shadow-card">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h2 className="text-sm font-semibold text-ink">Roster members</h2>
+                  <p className="mt-0.5 text-xs text-muted">
+                    {ministryDetail.members_count} active member{ministryDetail.members_count !== 1 ? 's' : ''} in {teamMeta.name}
+                  </p>
+                </div>
+                <button
+                  onClick={() => setSelectedMinistryId(ministryDetail.id)}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary-light px-3 py-2 text-xs font-semibold text-primary-text transition hover:bg-primary-light/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
+                >
+                  Manage Roster
+                </button>
+              </div>
+
+              {ministryDetail.members.length === 0 ? (
+                <p className="mt-4 rounded-lg border border-dashed border-surface-border bg-surface px-4 py-6 text-center text-sm text-muted">
+                  No roster members yet.
+                </p>
+              ) : (
+                <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  {ministryDetail.members.map(member => (
+                    <div key={member.id} className="rounded-lg border border-surface-border bg-surface px-3 py-2">
+                      <p className="truncate text-sm font-medium text-ink">{member.name}</p>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+                        <span className="capitalize">{member.pivot.role}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="capitalize">{member.growth_stage.replace('_', ' ')}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+        </div>
       )}
 
       {selectedMinistryId && (

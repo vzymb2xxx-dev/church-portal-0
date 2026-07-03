@@ -291,7 +291,7 @@ export function SetupMode({ token, onSetupComplete }: SetupModeProps) {
                 <h2 className="text-base font-bold text-ink">Step 3: Initial Cell Group</h2>
               </div>
               <p className="text-xs text-muted">
-                Small groups form the backbone of the G12 model. We'll set up your first cell group and assign the leader we just defined.
+                Small groups form the backbone of discipleship. We'll set up your first cell group and assign the leader we just defined.
               </p>
               <div className="space-y-4">
                 <div>

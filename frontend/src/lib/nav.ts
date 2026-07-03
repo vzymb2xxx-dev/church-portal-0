@@ -86,7 +86,6 @@ export const NAV_DEPARTMENTS: NavDepartment[] = [
       {
         groupLabel: 'Economical Department',
         label: 'General Data Monitoring',
-        subtitle: 'G12 Consolidation',
         items: [
           { path: '/admin/monitoring/prayer-3', label: 'Prayer for 3 List', icon: Heart },
           { path: '/admin/monitoring/follow-up', label: 'Follow-up Board', icon: CheckSquare },
@@ -113,7 +112,6 @@ export const NAV_DEPARTMENTS: NavDepartment[] = [
     subDepartments: [
       {
         label: 'Technical Department',
-        subtitle: 'Coordinator',
         items: [
           { path: '/auxiliary/technical/worship', label: 'Worship Team', icon: Music },
           { path: '/auxiliary/technical/media', label: 'Media & Sound', icon: Video },
@@ -129,6 +127,8 @@ export const NAV_DEPARTMENTS: NavDepartment[] = [
           { path: '/auxiliary/environmental/arts', label: 'Arts & Design', icon: Palette },
           { path: '/auxiliary/environmental/landscaping', label: 'Landscaping', icon: Trees },
           { path: '/auxiliary/environmental/building', label: 'Building Maint.', icon: Hammer },
+          { path: '/ministries', label: 'Ministries', icon: Users },
+          { path: '/events', label: 'Events', icon: Calendar },
         ],
       },
       {
@@ -141,16 +141,6 @@ export const NAV_DEPARTMENTS: NavDepartment[] = [
           { path: '/auxiliary/associations/kids', label: 'Celeb Kids', icon: Star },
         ],
       },
-    ],
-  },
-  {
-    key: 'ministry-ops',
-    title: 'Ministry Operations',
-    icon: Calendar,
-    basePath: '/ministries',
-    items: [
-      { path: '/ministries', label: 'Ministries', icon: Users },
-      { path: '/events', label: 'Events', icon: Calendar },
     ],
   },
   {

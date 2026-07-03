@@ -535,7 +535,7 @@ class DemoSeeder extends Seeder
             'name' => 'Leadership Seminar',
             'date' => '2026-03-07',
             'type' => 'seminar',
-            'notes' => 'G12 vision and leadership development',
+            'notes' => 'Intentional discipleship and leadership development',
             'created_by' => $admin?->id,
         ]));
 

@@ -115,7 +115,7 @@ export const ASSOCIATION_TEAMS: TeamMetadata[] = [
     name: "Women's Dep't",
     dbName: 'Womens Ministry',
     coordinator: '',
-    description: 'Women interceding, growing, and mentoring the female community within the G12 structure.',
+    description: 'Women interceding, growing, and mentoring the female community through intentional discipleship.',
     icon: 'users'
   },
   {
