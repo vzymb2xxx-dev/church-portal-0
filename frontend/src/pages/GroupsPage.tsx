@@ -12,7 +12,7 @@ import {
   STATUSES,
 } from '../lib/api'
 import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, FormModal, SortHeader, Table, TableHead, TableRow, TableCell } from '../lib/ui'
-import { Plus, Pencil, Trash2, Search, X, Check } from 'lucide-react'
+import { Plus, Pencil, Trash2, Search, X, Check, LayoutGrid, List } from 'lucide-react'
 
 function GroupForm({ group, members, onSave, onCancel, saving, onDirtyChange }: {
   group?: Group | null
@@ -240,6 +240,106 @@ function GroupDetailModal({ group, onClose, onEdit }: { group: Group; onClose: (
 type SortKey = 'name' | 'coordinator' | 'members'
 type SortDir = 'asc' | 'desc'
 
+const STAGE_COLORS: Record<string, string> = {
+  new:          'bg-surface-hover',
+  connected:    'bg-growth-2',
+  growing:      'bg-growth-3',
+  serving:      'bg-growth-4',
+  leader_ready: 'bg-growth-5',
+}
+const STAGE_LABELS: Record<string, string> = {
+  new: 'New', connected: 'Connected', growing: 'Growing',
+  serving: 'Serving', leader_ready: 'Leader Ready',
+}
+
+function GroupCard({ group, members, onView, onEdit, onDelete }: {
+  group: Group
+  members: Member[]
+  onView: () => void
+  onEdit: () => void
+  onDelete: () => void
+}) {
+  // Pull richer member data from context (includes growth_stage)
+  const groupMembers = members.filter(m => m.group_id === group.id)
+  const total = groupMembers.length || group.members.length
+  const serving = groupMembers.filter(m => m.growth_stage === 'serving' || m.growth_stage === 'leader_ready').length
+  const stageCounts = ['new', 'connected', 'growing', 'serving', 'leader_ready'].map(s => ({
+    stage: s,
+    count: groupMembers.filter(m => m.growth_stage === s).length,
+  }))
+
+  return (
+    <div
+      onClick={onView}
+      className="group relative flex flex-col rounded-xl border border-surface-border bg-bg p-5 shadow-card hover:border-primary/30 hover:shadow-card-hover cursor-pointer transition-all"
+    >
+      {/* Header */}
+      <div className="flex items-start gap-3 mb-4">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-light text-xs font-bold text-primary-text">
+          {group.name.match(/LG\s*(\d+)/)?.[1] ?? '?'}
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold text-ink group-hover:text-primary transition-colors truncate">{group.name}</p>
+          <p className="text-xs text-muted mt-0.5 truncate">
+            {group.coordinator?.name ?? <span className="italic">No coordinator</span>}
+          </p>
+        </div>
+        <div className="flex gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" onClick={e => e.stopPropagation()}>
+          <button onClick={onEdit} title="Edit" className="rounded-lg p-1.5 text-muted hover:text-primary hover:bg-primary-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
+            <Pencil size={13} strokeWidth={1.5} />
+          </button>
+          <button onClick={onDelete} title="Delete" className="rounded-lg p-1.5 text-muted hover:text-error-text hover:bg-error-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
+            <Trash2 size={13} strokeWidth={1.5} />
+          </button>
+        </div>
+      </div>
+
+      {/* Stats row */}
+      <div className="grid grid-cols-3 gap-2 mb-4">
+        <div className="rounded-lg bg-surface p-2 text-center">
+          <p className="text-base font-bold text-ink">{total}</p>
+          <p className="text-[10px] text-muted">Members</p>
+        </div>
+        <div className="rounded-lg bg-surface p-2 text-center">
+          <p className="text-base font-bold text-primary">{serving}</p>
+          <p className="text-[10px] text-muted">Serving+</p>
+        </div>
+        <div className="rounded-lg bg-surface p-2 text-center">
+          <p className="text-base font-bold text-ink">{total > 0 ? Math.round((serving / total) * 100) : 0}%</p>
+          <p className="text-[10px] text-muted">Maturity</p>
+        </div>
+      </div>
+
+      {/* Growth stage bar */}
+      {total > 0 && (
+        <div className="mt-auto">
+          <div className="mb-1 flex justify-between text-[10px] text-muted">
+            <span>Growth Stages</span>
+          </div>
+          <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-surface-hover">
+            {stageCounts.map(({ stage, count }) => count > 0 && (
+              <div
+                key={stage}
+                title={`${STAGE_LABELS[stage]}: ${count}`}
+                className={`h-full transition-all ${STAGE_COLORS[stage]}`}
+                style={{ width: `${(count / total) * 100}%` }}
+              />
+            ))}
+          </div>
+          <div className="mt-1.5 flex flex-wrap gap-x-2 gap-y-1">
+            {stageCounts.filter(sc => sc.count > 0).map(({ stage, count }) => (
+              <span key={stage} className="text-[10px] text-muted">
+                <span className={`inline-block h-1.5 w-1.5 rounded-full align-middle mr-0.5 ${STAGE_COLORS[stage]}`} />
+                {STAGE_LABELS[stage]} ({count})
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function GroupsPage() {
   const { token, members } = useOutletContext<{ token: string; members: Member[] }>()
   const [groups, setGroups] = useState<Group[]>([])
@@ -248,6 +348,7 @@ export function GroupsPage() {
   const [showForm, setShowForm] = useState(false)
   const [editing, setEditing] = useState<Group | null>(null)
   const [detailGroup, setDetailGroup] = useState<Group | null>(null)
+  const [viewMode, setViewMode] = useState<'card' | 'table'>('card')
   const [saving, setSaving] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -352,9 +453,26 @@ export function GroupsPage() {
       {dialog}
       {toastElements}
       {undoToastElement}
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold text-ink">Small Groups</h1>
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <h1 className="text-xl font-semibold text-ink">Life Groups</h1>
         <div className="flex items-center gap-2">
+          {/* View toggle */}
+          <div className="flex gap-0.5 rounded-lg border border-surface-border bg-surface-hover p-0.5">
+            <button
+              onClick={() => setViewMode('card')}
+              title="Card view"
+              className={`rounded-md p-1.5 transition ${viewMode === 'card' ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
+            >
+              <LayoutGrid size={16} strokeWidth={1.5} />
+            </button>
+            <button
+              onClick={() => setViewMode('table')}
+              title="Table view"
+              className={`rounded-md p-1.5 transition ${viewMode === 'table' ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
+            >
+              <List size={16} strokeWidth={1.5} />
+            </button>
+          </div>
           <button onClick={() => { setEditing(null); setShowForm(true) }} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Plus size={18} strokeWidth={1.5} />Add Group</button>
         </div>
       </div>
@@ -398,65 +516,58 @@ export function GroupsPage() {
         </div>
       ) : (
         <>
-          {/* Mobile card list */}
-          <div className="space-y-3 sm:hidden">
-            {groups.map((g) => (
-              <div
-                key={g.id}
-                onClick={() => setDetailGroup(g)}
-                className="rounded-xl border border-surface-border bg-bg p-4 shadow-card cursor-pointer hover:bg-surface-hover transition-colors group"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-ink group-hover:text-primary transition-colors truncate">{g.name}</p>
-                    <p className="text-xs text-muted mt-0.5">{g.coordinator?.name ?? <span className="italic">No coordinator</span>}</p>
-                  </div>
-                  <div className="flex gap-1 shrink-0" onClick={(evt) => evt.stopPropagation()}>
-                    <button onClick={() => { setEditing(g); setShowForm(true) }} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Pencil size={14} strokeWidth={1.5} />Edit</button>
-                    <button onClick={() => handleDelete(g.id)} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
-                  </div>
-                </div>
-                <div className="mt-2 flex items-center gap-3 text-xs text-muted">
-                  <span>{g.members.length} member{g.members.length !== 1 ? 's' : ''}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Desktop table */}
-          <Table>
-            <TableHead>
-              <tr>
-                <SortHeader label="Group Name" sortBy="name" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
-                <SortHeader label="Coordinator" sortBy="coordinator" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
-                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-muted">Description</th>
-                <SortHeader label="Members" sortBy="members" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
-                <th scope="col" className="px-4 py-3 text-right text-xs font-medium text-muted">Actions</th>
-              </tr>
-            </TableHead>
-            <tbody className="divide-y divide-surface-divider">
+          {/* Card grid view */}
+          {viewMode === 'card' && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
               {sortedGroups.map((g) => (
-                <TableRow
+                <GroupCard
                   key={g.id}
-                  clickable
-                  onClick={() => setDetailGroup(g)}
-                >
-                  <TableCell truncate>
-                    <span className="text-sm font-medium text-ink group-hover:text-primary transition-colors">{g.name}</span>
-                  </TableCell>
-                  <TableCell truncate maxW="max-w-[150px]" className="text-muted">{g.coordinator?.name ?? <span className="italic">—</span>}</TableCell>
-                  <TableCell truncate maxW="max-w-[240px]" className="text-muted">{g.description ?? <span className="italic">—</span>}</TableCell>
-                  <TableCell className="text-center">
-                    <span className="inline-block rounded-full bg-surface px-2.5 py-0.5 text-xs font-medium text-ink">{g.members.length}</span>
-                  </TableCell>
-                  <td className="px-4 py-3 text-right space-x-2" onClick={(evt) => evt.stopPropagation()}>
-                    <button onClick={() => { setEditing(g); setShowForm(true) }} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Pencil size={14} strokeWidth={1.5} />Edit</button>
-                    <button onClick={() => handleDelete(g.id)} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
-                  </td>
-                </TableRow>
+                  group={g}
+                  members={members}
+                  onView={() => setDetailGroup(g)}
+                  onEdit={() => { setEditing(g); setShowForm(true) }}
+                  onDelete={() => handleDelete(g.id)}
+                />
               ))}
-            </tbody>
-          </Table>
+            </div>
+          )}
+
+          {/* Table view */}
+          {viewMode === 'table' && (
+            <Table>
+              <TableHead>
+                <tr>
+                  <SortHeader label="Group Name" sortBy="name" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
+                  <SortHeader label="Coordinator" sortBy="coordinator" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
+                  <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-muted">Description</th>
+                  <SortHeader label="Members" sortBy="members" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
+                  <th scope="col" className="px-4 py-3 text-right text-xs font-medium text-muted">Actions</th>
+                </tr>
+              </TableHead>
+              <tbody className="divide-y divide-surface-divider">
+                {sortedGroups.map((g) => (
+                  <TableRow
+                    key={g.id}
+                    clickable
+                    onClick={() => setDetailGroup(g)}
+                  >
+                    <TableCell truncate>
+                      <span className="text-sm font-medium text-ink group-hover:text-primary transition-colors">{g.name}</span>
+                    </TableCell>
+                    <TableCell truncate maxW="max-w-[150px]" className="text-muted">{g.coordinator?.name ?? <span className="italic">—</span>}</TableCell>
+                    <TableCell truncate maxW="max-w-[240px]" className="text-muted">{g.description ?? <span className="italic">—</span>}</TableCell>
+                    <TableCell className="text-center">
+                      <span className="inline-block rounded-full bg-surface px-2.5 py-0.5 text-xs font-medium text-ink">{g.members.length}</span>
+                    </TableCell>
+                    <td className="px-4 py-3 text-right space-x-2" onClick={(evt) => evt.stopPropagation()}>
+                      <button onClick={() => { setEditing(g); setShowForm(true) }} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Pencil size={14} strokeWidth={1.5} />Edit</button>
+                      <button onClick={() => handleDelete(g.id)} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
+                    </td>
+                  </TableRow>
+                ))}
+              </tbody>
+            </Table>
+          )}
         </>
       )}
     </div>

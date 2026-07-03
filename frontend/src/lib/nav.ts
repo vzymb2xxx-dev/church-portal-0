@@ -5,7 +5,7 @@ import {
   GraduationCap, BarChart3, HandCoins, Wallet,
   Music, Zap, HeartHandshake, UtensilsCrossed, ShieldCheck,
   Palette, Trees, Hammer, Briefcase, Sparkles, Star,
-  Shield, Scale,
+  Shield, Scale, Heart, CheckSquare, Calendar, Award
 } from 'lucide-react'
 
 export type NavStatus = 'active' | 'ongoing' | 'coming_soon'
@@ -22,6 +22,8 @@ export interface NavSubDept {
   label: string
   subtitle?: string
   items: NavItem[]
+  /** Optional parent group header shown above this sub-dept in the sidebar */
+  groupLabel?: string
 }
 
 export interface NavDepartment {
@@ -62,22 +64,39 @@ export const NAV_DEPARTMENTS: NavDepartment[] = [
   {
     key: 'admin',
     title: 'Administrative Department',
-    subtitle: "Dep't Head",
     icon: GraduationCap,
-    basePath: '/admin/economical/nlj',
+    basePath: '/admin/nlj/monitoring',
     subDepartments: [
       {
-        label: 'Economical Department',
-        subtitle: 'Coordinator & Assistant',
+        groupLabel: 'Economical Department',
+        label: 'New Life Journey',
         items: [
-          { path: '/admin/economical/nlj', label: 'New Life Journey', icon: GraduationCap },
-          { path: '/admin/economical/kenosis', label: 'Kenosis Leadership', icon: GraduationCap },
-          { path: '/admin/economical/monitoring', label: 'Data Monitoring', icon: BarChart3 },
+          { path: '/admin/nlj/monitoring', label: 'Student Monitoring', icon: CheckSquare },
+          { path: '/admin/nlj/lessons', label: 'Lesson Catalog', icon: BookOpen },
         ],
       },
       {
+        groupLabel: 'Economical Department',
+        label: 'Kenosis Leadership',
+        items: [
+          { path: '/admin/kenosis/timeline', label: 'Annual Timeline', icon: Calendar },
+          { path: '/admin/kenosis/enrollment', label: 'Student Enrollment', icon: Award },
+        ],
+      },
+      {
+        groupLabel: 'Economical Department',
+        label: 'General Data Monitoring',
+        subtitle: 'G12 Consolidation',
+        items: [
+          { path: '/admin/monitoring/prayer-3', label: 'Prayer for 3 List', icon: Heart },
+          { path: '/admin/monitoring/follow-up', label: 'Follow-up Board', icon: CheckSquare },
+          { path: '/admin/monitoring/three-f', label: 'Three F Categorization', icon: BarChart3 },
+          { path: '/admin/monitoring/kenosis-admission', label: 'Kenosis Admission Status', icon: Award },
+        ],
+      },
+      {
+        groupLabel: 'Finance Department',
         label: 'Finance Department',
-        subtitle: 'Coordinator & Assistant',
         items: [
           { path: '/giving', label: 'Giving / Tithes', icon: HandCoins, requiresPermission: 'view_giving' },
           { path: '/finance', label: 'Funds & Expenses', icon: Wallet, requiresPermission: 'view_giving' },
@@ -89,7 +108,6 @@ export const NAV_DEPARTMENTS: NavDepartment[] = [
   {
     key: 'auxiliary',
     title: 'Auxiliary Department',
-    subtitle: "Dep't Head",
     icon: Shield,
     basePath: '/auxiliary/technical/worship',
     subDepartments: [
@@ -141,6 +159,7 @@ export interface FlatNavItem extends NavItem {
   departmentKey: string
   departmentTitle: string
   subDeptLabel?: string
+  groupLabel?: string
 }
 
 export function getAllFlatItems(): FlatNavItem[] {
@@ -154,7 +173,13 @@ export function getAllFlatItems(): FlatNavItem[] {
     if (dept.subDepartments) {
       for (const sub of dept.subDepartments) {
         for (const item of sub.items) {
-          result.push({ ...item, departmentKey: dept.key, departmentTitle: dept.title, subDeptLabel: sub.label })
+          result.push({
+            ...item,
+            departmentKey: dept.key,
+            departmentTitle: dept.title,
+            subDeptLabel: sub.label,
+            groupLabel: sub.groupLabel,
+          })
         }
       }
     }
@@ -170,7 +195,8 @@ export function filterFlatItems(query: string, canViewGiving: boolean): FlatNavI
     .filter(item =>
       item.label.toLowerCase().includes(q) ||
       item.departmentTitle.toLowerCase().includes(q) ||
-      (item.subDeptLabel?.toLowerCase().includes(q) ?? false)
+      (item.subDeptLabel?.toLowerCase().includes(q) ?? false) ||
+      (item.groupLabel?.toLowerCase().includes(q) ?? false)
     )
 }
 

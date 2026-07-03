@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { BookOpen, ChevronDown, Mic, Image as ImageIcon, Video, Play, Pause, Volume2, X, ChevronLeft, ChevronRight, Eye } from 'lucide-react'
+import { BookOpen, ChevronDown, Mic, Image as ImageIcon, Video, Play, Pause, Volume2, X, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useAccent } from '../lib/ui'
+import { ListSection, type ListColumn } from '../lib/ListSection'
 import { DepartmentPage, type DeptTabGroup } from '../lib/DepartmentPage'
 
 // --- Constitution data ---
@@ -310,7 +311,6 @@ export function AboutPage() {
 
   // For Photo Lightbox
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
-  const [photoFilter, setPhotoFilter] = useState<'All' | 'Worship' | 'Community' | 'Youth' | 'Outreach'>('All')
 
   // For Video Player Mock
   const [activeVideo, setActiveVideo] = useState<VideoItem | null>(null)
@@ -342,9 +342,94 @@ export function AboutPage() {
     setPlayProgress(0)
   }
 
-  const activePhotos = photoFilter === 'All' 
-    ? PHOTO_ITEMS 
-    : PHOTO_ITEMS.filter(p => p.category === photoFilter)
+  const podcastColumns: ListColumn<PodcastEpisode>[] = [
+    {
+      key: 'title',
+      label: 'Title',
+      render: (ep) => (
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded bg-primary-light flex items-center justify-center text-primary shrink-0">
+            <Mic size={14} />
+          </div>
+          <div>
+            <div className="font-semibold text-ink leading-tight">{ep.title}</div>
+            <div className="text-[10px] text-muted">{ep.speaker} · {ep.date}</div>
+          </div>
+        </div>
+      )
+    },
+    {
+      key: 'description',
+      label: 'Description',
+      render: (ep) => <div className="text-xs text-muted max-w-md truncate">{ep.description}</div>
+    },
+    {
+      key: 'duration',
+      label: 'Duration',
+      render: (ep) => <span className="font-mono text-xs text-muted">{ep.duration}</span>
+    }
+  ]
+
+  const photoColumns: ListColumn<typeof PHOTO_ITEMS[0]>[] = [
+    {
+      key: 'src',
+      label: 'Photo',
+      render: (photo) => (
+        <img src={photo.src} className="w-16 h-10 object-cover rounded-lg" alt={photo.title} />
+      )
+    },
+    {
+      key: 'title',
+      label: 'Title',
+      render: (photo) => (
+        <div>
+          <div className="font-semibold text-ink">{photo.title}</div>
+          <div className="text-[10px] text-muted">{photo.date}</div>
+        </div>
+      )
+    },
+    {
+      key: 'category',
+      label: 'Category',
+      render: (photo) => (
+        <span className="inline-block rounded-full bg-primary-light px-2.5 py-0.5 text-[10px] font-bold text-primary-text uppercase">
+          {photo.category}
+        </span>
+      )
+    },
+    {
+      key: 'description',
+      label: 'Description',
+      render: (photo) => <div className="text-xs text-muted max-w-sm truncate">{photo.description}</div>
+    }
+  ]
+
+  const videoColumns: ListColumn<typeof VIDEO_ITEMS[0]>[] = [
+    {
+      key: 'thumbnail',
+      label: 'Thumbnail',
+      render: (video) => (
+        <div className={`w-16 h-10 rounded-lg ${video.thumbnailUrl} flex items-center justify-center text-bg`}>
+          <Play size={14} fill="currentColor" />
+        </div>
+      )
+    },
+    {
+      key: 'title',
+      label: 'Title',
+      render: (video) => (
+        <div>
+          <div className="font-semibold text-ink">{video.title}</div>
+          <div className="text-[10px] text-muted">{video.speaker} · {video.date}</div>
+        </div>
+      )
+    },
+    {
+      key: 'duration',
+      label: 'Duration',
+      render: (video) => <span className="font-mono text-xs text-muted">{video.duration}</span>
+    }
+  ]
 
   const tabGroups: DeptTabGroup[] = [
     {
@@ -467,38 +552,17 @@ export function AboutPage() {
             </div>
 
             {/* Episode List */}
-            <div className="max-w-2xl mx-auto space-y-3">
-              <h3 className="text-sm font-semibold text-ink px-1">Past Episodes</h3>
-              {PODCAST_EPISODES.map((ep) => {
-                const isCurrent = playingEpisode.id === ep.id
-                return (
-                  <div 
-                    key={ep.id} 
-                    className={`flex items-start gap-4 p-4 rounded-xl border transition cursor-pointer hover:bg-surface-hover ${
-                      isCurrent ? 'border-primary bg-primary-light/30' : 'border-surface-border bg-surface'
-                    }`}
-                    onClick={() => handleEpisodePlay(ep)}
-                  >
-                    <button 
-                      className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition ${
-                        isCurrent && isPlaying ? 'bg-primary text-bg' : 'bg-surface-divider text-ink'
-                      }`}
-                      aria-label="Play episode"
-                    >
-                      {isCurrent && isPlaying ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" className="ml-0.5" />}
-                    </button>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex justify-between items-start gap-2">
-                        <h4 className="text-sm font-semibold text-ink leading-tight truncate">{ep.title}</h4>
-                        <span className="text-[11px] text-muted font-mono whitespace-nowrap">{ep.duration}</span>
-                      </div>
-                      <p className="text-xs text-muted mt-0.5">{ep.speaker} · {ep.date}</p>
-                      <p className="text-xs text-muted mt-2 line-clamp-2">{ep.description}</p>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
+            <ListSection
+              title="Past Episodes"
+              subtitle="Listen to our latest messages and teachings"
+              data={PODCAST_EPISODES}
+              columns={podcastColumns}
+              getRowId={(ep) => ep.id}
+              onRowSelect={handleEpisodePlay}
+              comingSoon={true}
+              searchPlaceholder="Search podcasts..."
+              searchAccessor={(ep) => `${ep.title} ${ep.speaker}`}
+            />
           </div>
         )}
 
@@ -506,58 +570,28 @@ export function AboutPage() {
         {tab === 'photos' && (
           <div className="space-y-6">
             {/* Filter buttons */}
-            <div className="flex gap-2 overflow-x-auto pb-1 border-b border-surface-divider">
-              {(['All', 'Worship', 'Community', 'Youth', 'Outreach'] as const).map(cat => (
-                <button
-                  key={cat}
-                  onClick={() => setPhotoFilter(cat)}
-                  className={`px-3 py-1 text-xs font-semibold rounded-full border transition whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${
-                    photoFilter === cat
-                      ? 'bg-primary border-primary text-bg'
-                      : 'bg-surface border-surface-border text-muted hover:text-ink'
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-
-            {/* Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-              {activePhotos.map((photo) => (
-                <div 
-                  key={photo.id}
-                  onClick={() => {
-                    const actualIndex = PHOTO_ITEMS.findIndex(p => p.id === photo.id)
-                    setLightboxIndex(actualIndex)
-                  }}
-                  className="group rounded-xl border border-surface-border bg-surface overflow-hidden hover:shadow-card transition cursor-pointer flex flex-col"
-                >
-                  {/* Image container */}
-                  <div className="aspect-video bg-surface-divider relative overflow-hidden flex items-center justify-center">
-                    <img 
-                      src={photo.src} 
-                      alt={photo.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                    <div className="absolute inset-0 bg-ink/10 opacity-0 group-hover:opacity-100 flex items-center justify-center transition">
-                      <div className="w-10 h-10 rounded-full bg-surface/90 flex items-center justify-center shadow">
-                        <Eye size={18} className="text-primary" />
-                      </div>
-                    </div>
-                    <span className="absolute top-2 left-2 text-[10px] font-bold uppercase tracking-wider text-primary bg-primary-light px-2.5 py-0.5 rounded-full shadow-sm">
-                      {photo.category}
-                    </span>
-                  </div>
-                  {/* Details */}
-                  <div className="p-4 flex-1 flex flex-col min-w-0">
-                    <span className="text-[10px] text-muted font-mono">{photo.date}</span>
-                    <h4 className="text-sm font-bold text-ink mt-1 truncate">{photo.title}</h4>
-                    <p className="text-xs text-muted mt-1.5 line-clamp-2 flex-1">{photo.description}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <ListSection
+              title="Photo Gallery"
+              subtitle="Moments from our church community life"
+              data={PHOTO_ITEMS}
+              columns={photoColumns}
+              getRowId={(photo) => photo.id}
+              onRowSelect={(photo) => {
+                const idx = PHOTO_ITEMS.findIndex(p => p.id === photo.id)
+                setLightboxIndex(idx)
+              }}
+              comingSoon={true}
+              categories={[
+                { label: 'Worship', value: 'Worship' },
+                { label: 'Community', value: 'Community' },
+                { label: 'Youth', value: 'Youth' },
+                { label: 'Outreach', value: 'Outreach' },
+              ]}
+              categoryAccessor={(photo) => photo.category}
+              categoryLabel="All Categories"
+              searchPlaceholder="Search photos..."
+              searchAccessor={(photo) => `${photo.title} ${photo.description}`}
+            />
 
             {/* Lightbox Modal */}
             {lightboxIndex !== null && (
@@ -624,32 +658,20 @@ export function AboutPage() {
         {/* --- Video Sermons --- */}
         {tab === 'videos' && (
           <div className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {VIDEO_ITEMS.map((video) => (
-                <div 
-                  key={video.id}
-                  className="rounded-xl border border-surface-border bg-surface overflow-hidden hover:shadow-card transition flex flex-col cursor-pointer"
-                  onClick={() => {
-                    setActiveVideo(video)
-                    setVideoPlaying(false)
-                  }}
-                >
-                  {/* Simulated Thumbnail */}
-                  <div className={`aspect-video ${video.thumbnailUrl} relative flex items-center justify-center text-bg`}>
-                    <Play size={40} className="opacity-80 group-hover:opacity-100 drop-shadow-md" fill="currentColor" />
-                    <span className="absolute bottom-2 right-2 text-[10px] font-mono bg-ink/70 px-2 py-0.5 rounded text-bg">
-                      {video.duration}
-                    </span>
-                  </div>
-                  {/* Info */}
-                  <div className="p-4 flex-1 flex flex-col">
-                    <span className="text-[10px] text-muted font-mono">{video.date}</span>
-                    <h4 className="text-sm font-bold text-ink mt-1 line-clamp-1">{video.title}</h4>
-                    <p className="text-xs text-muted mt-1">{video.speaker} · Celebration Church</p>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <ListSection
+              title="Video Sermons"
+              subtitle="Watch recorded messages from Calamba campus"
+              data={VIDEO_ITEMS}
+              columns={videoColumns}
+              getRowId={(video) => video.id}
+              onRowSelect={(video) => {
+                setActiveVideo(video)
+                setVideoPlaying(false)
+              }}
+              comingSoon={true}
+              searchPlaceholder="Search videos..."
+              searchAccessor={(video) => `${video.title} ${video.speaker}`}
+            />
 
             {/* Video Player Modal Mock */}
             {activeVideo && (

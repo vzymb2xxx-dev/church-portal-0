@@ -53,7 +53,7 @@ Restructure sidebar navigation and route tree so every auxiliary team has a dedi
     - `'3. Administrative Department'` → `'Administrative Department'`
     - `'4. Auxiliary Department'` → `'Auxiliary Department'`
     - `'5. Church Legal Department'` → `'Church Legal Department'`
-    - `'A. Economical Department'` → `'Economical Department'`, `'B. Finance Department'` → `'Finance Department'`
+    - `'Economical Department'` → `'Economical Department'`, `'Finance Department'` → `'Finance Department'`
     - `'A. Presbytery Department'` → `'Presbytery Department'`, `'B. Church Legalities'` → `'Church Legalities'`
   - Replace the flat auxiliary section (3 items) with the `isComplex: true` nested structure with sub-groups: Technical Department (worship/media/electrical), Environmental Department (ushering/kitchen/marshal/arts/landscaping/building), Church Associations (brotherhood/womens/youngpro/youth/kids)
   - Use Lucide icons: Music (Worship), Video (Media & Sound), Zap (Electrical), HeartHandshake (Ushering), UtensilsCrossed (Kitchen), ShieldCheck (Marshal), Palette (Arts & Design), Trees (Landscaping), Hammer (Building), Users (Brotherhood + Women's), Briefcase (Young Professionals), Sparkles (Youth), Star (Celeb Kids)

@@ -102,12 +102,25 @@ class BaseDataSeeder extends Seeder
             );
         }
 
-        // ── Default Ministries ──
+        // ── Ministries (14 — match AuxiliaryPage team dbName values exactly) ──
         $ministries = [
-            ['name' => 'Worship Team',       'description' => 'Sunday worship music and vocals'],
-            ['name' => 'Media & Tech',       'description' => 'Sound, projection, and livestream'],
-            ['name' => 'Ushering',           'description' => 'Welcome, seating, and offering collection'],
-            ['name' => "Children's Church",  'description' => 'Kids ministry during Sunday service'],
+            // Technical
+            ['name' => 'Worship Team',                      'description' => 'Leads the congregation in praise, worship, and musical celebration during services.'],
+            ['name' => 'Media and Sound Team',              'description' => 'Manages audiovisual production, live streaming, camera operations, and audio engineering.'],
+            ['name' => 'Electrical Maintenance',             'description' => 'Maintains sound fixtures, power grids, lighting rigs, and electrical safety protocols.'],
+            // Environmental
+            ['name' => 'Ushering Team',                     'description' => 'Welcomes attendees, manages seating, assists with collection of tithes, and maintains order.'],
+            ['name' => 'Kitchen Team',                      'description' => 'Organizes food service, catering for special events, and maintains clean culinary operations.'],
+            ['name' => 'Marshal Team',                      'description' => 'Ensures safety, manages parking, handles emergency response, and coordinates logistics.'],
+            ['name' => 'Arts and Design',                   'description' => 'Creates service stage layouts, themes, banner illustrations, and graphic assets for events.'],
+            ['name' => 'Landscaping and Exterior Development', 'description' => 'Beautifies outdoor areas, plant arrangements, grounds landscaping, and aesthetic design.'],
+            ['name' => 'Church Building Maintenance',       'description' => 'Repairs building components, cleaning rosters, structural enhancements, and utilities.'],
+            // Associations
+            ['name' => 'Brotherhood Ministry',              'description' => 'Men coming together for discipleship, moral encouragement, and community service projects.'],
+            ['name' => 'Womens Ministry',                  'description' => 'Women interceding, growing, and mentoring the female community within the G12 structure.'],
+            ['name' => 'Young Professionals Ministry',      'description' => 'Engaging working professionals in career growth, integrity teachings, and marketplace discipleship.'],
+            ['name' => 'Youth Organization',                'description' => 'Inspiring secondary and university students in faith development, creative arts, and missions.'],
+            ['name' => 'Celeb Kids Ministry',               'description' => 'Caring for infants and children, providing values teaching and Sunday School activities.'],
         ];
 
         foreach ($ministries as $data) {

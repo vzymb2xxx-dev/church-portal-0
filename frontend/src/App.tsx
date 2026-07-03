@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, memo, lazy, Suspense } from 'react'
+import { useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, NavLink, Outlet } from 'react-router-dom'
 import {
   TOKEN_KEY,
@@ -16,8 +16,8 @@ import {
 } from './lib/api'
 import { ErrorBoundary } from './lib/ErrorBoundary'
 import { Skeleton, useTheme, useAccent, ThemeToggle, CurrencyProvider } from './lib/ui'
-import { LayoutDashboard, Settings, LogOut, LogIn, HelpCircle, ChevronDown, ChevronRight, Menu, X, Search, ChevronsDownUp, ChevronsUpDown } from 'lucide-react'
-import { TourProvider, useTour, TOURS } from './lib/tour'
+import { LayoutDashboard, Settings, LogOut, LogIn, ChevronDown, ChevronRight, Menu, X, Search, ChevronsDownUp, ChevronsUpDown } from 'lucide-react'
+import { TourProvider } from './lib/tour'
 import { getVisibleDepartments, filterFlatItems, statusLabel, statusBadgeClass } from './lib/nav'
 
 // Lazy-loaded page components for code splitting
@@ -75,8 +75,14 @@ const MyProfilePage = lazy(() =>
 const SettingsPage = lazy(() =>
   import('./pages/SettingsPage').then(m => ({ default: m.SettingsPage }))
 )
-const EconomicalDeptPage = lazy(() =>
-  import('./pages/EconomicalDeptPage').then(m => ({ default: m.EconomicalDeptPage }))
+const NewLifeJourneyPage = lazy(() =>
+  import('./pages/NewLifeJourneyPage').then(m => ({ default: m.NewLifeJourneyPage }))
+)
+const KenosisLeadershipPage = lazy(() =>
+  import('./pages/KenosisLeadershipPage').then(m => ({ default: m.KenosisLeadershipPage }))
+)
+const DataMonitoringPage = lazy(() =>
+  import('./pages/DataMonitoringPage').then(m => ({ default: m.DataMonitoringPage }))
 )
 const AuxiliaryPage = lazy(() =>
   import('./pages/AuxiliaryPage').then(m => ({ default: m.AuxiliaryPage }))
@@ -99,46 +105,7 @@ function withLazy(Component: React.ComponentType) {
   )
 }
 
-function HelpMenu() {
-  const { startTour } = useTour()
-  const [open, setOpen] = useState(false)
 
-  return (
-    <div className="relative">
-      <button
-        onClick={() => setOpen(!open)}
-        className="rounded-lg p-2 text-muted hover:text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
-        title="Help & Guides"
-        aria-label="Help & Guides"
-        aria-expanded={open}
-      >
-        <HelpCircle size={16} strokeWidth={1.5} />
-      </button>
-      {open && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute bottom-full right-0 mb-2 w-56 rounded-xl border border-surface-border bg-bg p-3 shadow-xl z-50 animate-dropdown-in">
-            <h4 className="text-xs font-bold text-ink px-2 pb-2 border-b border-surface-divider">Interactive Guides</h4>
-            <div className="mt-1 space-y-1">
-              {TOURS.map(t => (
-                <button
-                  key={t.id}
-                  onClick={() => {
-                    setOpen(false)
-                    startTour(t.id)
-                  }}
-                  className="w-full text-left rounded-lg px-2 py-1.5 text-xs text-muted hover:text-ink hover:bg-surface-hover transition font-medium"
-                >
-                  {t.title}
-                </button>
-              ))}
-            </div>
-          </div>
-        </>
-      )}
-    </div>
-  )
-}
 
 function LoginPage({ onLogin }: { onLogin: (token: string, user: User) => void }) {
   const [email, setEmail] = useState('')
@@ -189,7 +156,7 @@ function LoginPage({ onLogin }: { onLogin: (token: string, user: User) => void }
   )
 }
 
-const SidebarContent = memo(function SidebarContent({
+function SidebarContent({
   user, settings, theme, cycleTheme, onLogout,
   searchQuery, setSearchQuery, departments, openSections, toggleSection, allCollapsed, toggleAllCollapsed,
   onNavigate,
@@ -283,27 +250,24 @@ const SidebarContent = memo(function SidebarContent({
                       to={item.path}
                       onClick={onNavigate}
                       className={({ isActive }) =>
-                        `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${
+                        `flex items-start gap-3 rounded-lg px-3 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${
                           isActive ? 'bg-primary-light text-primary-text font-semibold' : 'text-muted hover:bg-surface-hover hover:text-ink'
                         }`
                       }
                     >
-                      <ItemIcon size={16} strokeWidth={1.5} />
-                      <span className="truncate flex-1">{item.label}</span>
+                      <ItemIcon size={16} strokeWidth={1.5} className="mt-0.5 shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <span className="block truncate text-ink font-semibold">{item.label}</span>
+                        <span className="block text-[10px] text-muted truncate mt-0.5">
+                          {item.groupLabel ? `${item.groupLabel} · ` : ''}
+                          {item.subDeptLabel ? `${item.subDeptLabel} · ` : ''}
+                          {item.departmentTitle}
+                        </span>
+                      </div>
                       {badge && (
-                        <span className={`rounded-full px-1.5 py-0.5 text-[9px] leading-none ${statusBadgeClass(item.status)}`}>{badge}</span>
+                        <span className={`rounded-full px-1.5 py-0.5 text-[9px] leading-none shrink-0 ${statusBadgeClass(item.status)}`}>{badge}</span>
                       )}
                     </NavLink>
-                  )
-                })}
-                {searchResults.map(item => {
-                  const deptMatch = item.departmentTitle.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                    item.subDeptLabel?.toLowerCase().includes(searchQuery.toLowerCase())
-                  if (!deptMatch) return null
-                  return (
-                    <p key={`ctx-${item.path}`} className="px-3 pt-1 text-[10px] text-muted/60">
-                      {item.subDeptLabel ? `${item.subDeptLabel} · ${item.departmentTitle}` : item.departmentTitle}
-                    </p>
                   )
                 })}
               </>
@@ -342,36 +306,47 @@ const SidebarContent = memo(function SidebarContent({
                 {isOpen && (
                   <div className="mt-0.5 pl-1 space-y-0.5">
                     {/* Sub-departments (2nd layer) */}
-                    {dept.subDepartments?.map(sub => (
-                      <div key={sub.label} className="mt-1.5 pt-1.5 border-t border-surface-divider/20 first:mt-0 first:pt-0 first:border-0">
-                        <p className="px-3 text-[10px] font-semibold text-muted/90 uppercase tracking-wide">{sub.label}</p>
-                        {sub.subtitle && <p className="px-3 text-[9px] text-muted/70 italic mb-0.5">{sub.subtitle}</p>}
-                        <div className="space-y-0.5">
-                          {sub.items.map(item => {
-                            const ItemIcon = item.icon
-                            const badge = statusLabel(item.status)
-                            return (
-                              <NavLink
-                                key={item.path}
-                                to={item.path}
-                                onClick={onNavigate}
-                                className={({ isActive }) =>
-                                  `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${
-                                    isActive ? 'bg-primary-light text-primary-text font-semibold' : 'text-muted hover:bg-surface-hover hover:text-ink'
-                                  }`
-                                }
-                              >
-                                <ItemIcon size={16} strokeWidth={1.5} />
-                                <span className="truncate flex-1">{item.label}</span>
-                                {badge && (
-                                  <span className={`rounded-full px-1.5 py-0.5 text-[9px] leading-none ${statusBadgeClass(item.status)}`}>{badge}</span>
-                                )}
-                              </NavLink>
-                            )
-                          })}
+                    {dept.subDepartments?.map((sub, idx) => {
+                      const prevGroup = idx > 0 ? dept.subDepartments![idx - 1].groupLabel : null
+                      const showGroupHeader = sub.groupLabel && sub.groupLabel !== prevGroup
+                      return (
+                        <div key={sub.label}>
+                          {showGroupHeader && (
+                            <div className={`px-3 pt-2 pb-0.5 ${idx > 0 ? 'mt-2 border-t border-surface-divider/30' : ''}`}>
+                              <p className="text-[9px] font-bold uppercase tracking-widest text-primary/70">{sub.groupLabel}</p>
+                            </div>
+                          )}
+                          <div className="mt-1 pl-2">
+                            <p className="px-3 text-[10px] font-semibold text-muted/90 uppercase tracking-wide">{sub.label}</p>
+                            {sub.subtitle && <p className="px-3 text-[9px] text-muted/60 italic mb-0.5">{sub.subtitle}</p>}
+                            <div className="space-y-0.5">
+                              {sub.items.map(item => {
+                                const ItemIcon = item.icon
+                                const badge = statusLabel(item.status)
+                                return (
+                                  <NavLink
+                                    key={item.path}
+                                    to={item.path}
+                                    onClick={onNavigate}
+                                    className={({ isActive }) =>
+                                      `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${
+                                        isActive ? 'bg-primary-light text-primary-text font-semibold' : 'text-muted hover:bg-surface-hover hover:text-ink'
+                                      }`
+                                    }
+                                  >
+                                    <ItemIcon size={16} strokeWidth={1.5} />
+                                    <span className="truncate flex-1">{item.label}</span>
+                                    {badge && (
+                                      <span className={`rounded-full px-1.5 py-0.5 text-[9px] leading-none ${statusBadgeClass(item.status)}`}>{badge}</span>
+                                    )}
+                                  </NavLink>
+                                )
+                              })}
+                            </div>
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      )
+                    })}
 
                     {/* Flat items (no sub-departments) */}
                     {dept.items?.map(item => {
@@ -407,7 +382,6 @@ const SidebarContent = memo(function SidebarContent({
       <div className="border-t border-surface-divider p-3">
         <div className="mb-2 flex items-center gap-2">
           <ThemeToggle theme={theme} cycleTheme={cycleTheme} />
-          <HelpMenu />
           <NavLink
             to="/settings"
             onClick={onNavigate}
@@ -431,7 +405,7 @@ const SidebarContent = memo(function SidebarContent({
       </div>
     </>
   )
-})
+}
 
 function Shell({ user, token, settings, setSettings, onLogout }: { user: User; token: string; settings: AppSettings; setSettings: (s: AppSettings) => void; onLogout: () => void }) {
   const [members, setMembers] = useState<Member[]>([])
@@ -467,7 +441,7 @@ function Shell({ user, token, settings, setSettings, onLogout }: { user: User; t
     setOpenSections(prev => {
       const target = departments.every(d => prev[d.key] === false)
       const all: Record<string, boolean> = {}
-      departments.forEach(d => { all[d.key] = !target })
+      departments.forEach(d => { all[d.key] = target })
       return all
     })
   }, [departments])
@@ -614,8 +588,12 @@ export default function App() {
               <Route path="/groups" element={withLazy(GroupsPage)} />
 
               {/* 3. Administrative Department */}
-              <Route path="/admin/economical" element={<Navigate to="/admin/economical/nlj" replace />} />
-              <Route path="/admin/economical/:tab" element={withLazy(EconomicalDeptPage)} />
+              <Route path="/admin/economical" element={<Navigate to="/admin/nlj/monitoring" replace />} />
+              <Route path="/admin/nlj/:tab" element={withLazy(NewLifeJourneyPage)} />
+              <Route path="/admin/kenosis" element={<Navigate to="/admin/kenosis/timeline" replace />} />
+              <Route path="/admin/kenosis/:tab" element={withLazy(KenosisLeadershipPage)} />
+              <Route path="/admin/monitoring" element={<Navigate to="/admin/monitoring/prayer-3" replace />} />
+              <Route path="/admin/monitoring/:tab" element={withLazy(DataMonitoringPage)} />
               <Route path="/giving" element={canViewGiving(user) ? withLazy(GivingPage) : <Navigate to="/dashboard" replace />} />
               <Route path="/finance" element={canViewGiving(user) ? withLazy(FinancePage) : <Navigate to="/dashboard" replace />} />
               <Route path="/finance-reports" element={canViewGiving(user) ? withLazy(FinanceReportsPage) : <Navigate to="/dashboard" replace />} />

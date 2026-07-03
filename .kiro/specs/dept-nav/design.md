@@ -165,8 +165,8 @@ All five top-level section titles drop their numeric prefix and all sub-group la
 | `'1. About Celebration Church Family'` | `'About Celebration Church Family'` |
 | `'2. Family Tree & Life Groups'` | `'Family Tree & Life Groups'` |
 | `'3. Administrative Department'` | `'Administrative Department'` |
-| `'A. Economical Department'` | `'Economical Department'` |
-| `'B. Finance Department'` | `'Finance Department'` |
+| `'Economical Department'` | `'Economical Department'` |
+| `'Finance Department'` | `'Finance Department'` |
 | `'4. Auxiliary Department'` | `'Auxiliary Department'` |
 | `'A. Technical Department'` | `'Technical Department'` |
 | `'B. Environmental Department'` | `'Environmental Department'` |

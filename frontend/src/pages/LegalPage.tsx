@@ -52,6 +52,7 @@ export function LegalPage() {
     <DepartmentPage
       title="Church Legal Department"
       subtitle="Governance, ordinances, compliance, and legal documentation"
+      coordinator="Jericho Recacho"
       icon={Scale}
       tabGroups={tabGroups}
       activeTab={tab}
@@ -72,14 +73,6 @@ function PresbyterySection() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-surface border border-surface-border rounded-xl p-5">
-        <h2 className="text-sm font-bold text-ink">Presbytery Department</h2>
-        <p className="text-xs text-muted mt-0.5">Coordinator</p>
-        <p className="text-xs text-muted mt-2 leading-relaxed">
-          Responsible for church governance records, investigating and resolving accusations, providing biblical solutions
-          to preserve the unity of the body of Christ, and administering sacramental ordinances.
-        </p>
-      </div>
 
       {/* Sub-tabs */}
       <div className="flex gap-1.5 rounded-lg bg-surface-hover p-1 overflow-x-auto">

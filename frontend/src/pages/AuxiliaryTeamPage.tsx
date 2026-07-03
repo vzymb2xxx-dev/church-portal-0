@@ -4,7 +4,6 @@ import {
   fetchMinistries,
   createMinistry,
   type Ministry,
-  type Member,
 } from '../lib/api'
 import {
   useToast,
@@ -12,7 +11,6 @@ import {
   EmptyState,
   ErrorBanner,
   Skeleton,
-  ComingSoon,
 } from '../lib/ui'
 import { Shield } from 'lucide-react'
 import {
@@ -27,8 +25,6 @@ import { MinistryRosterModal } from './AuxiliaryPage'
 type OutletContext = {
   token: string
   user: { role: string }
-  members: Member[]
-  refreshMembers: () => void
 }
 
 const TEAM_SLUG_MAP: Record<string, TeamMetadata> = {
@@ -47,6 +43,8 @@ const TEAM_SLUG_MAP: Record<string, TeamMetadata> = {
   youth:       ASSOCIATION_TEAMS[3],
   kids:        ASSOCIATION_TEAMS[4],
 }
+
+
 
 export function AuxiliaryTeamPage() {
   useAccent()
@@ -121,15 +119,20 @@ export function AuxiliaryTeamPage() {
       {toastElements}
 
       {/* Page Header */}
-      <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-light">
+      <div className="flex items-start gap-3">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-light shrink-0">
           <Shield size={22} strokeWidth={1.5} className="text-primary-text" />
         </div>
-        <div>
+        <div className="min-w-0 flex-1">
           <h1 className="text-xl font-bold text-ink">{teamMeta.name}</h1>
-          <p className="text-xs text-muted">
-            {deptLabel} · Coordinator: {teamMeta.coordinator}
-          </p>
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <p className="text-xs text-muted">{deptLabel} · {teamMeta.description}</p>
+            {teamMeta.coordinator && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-surface-border bg-surface px-2.5 py-0.5 text-[10px] font-medium text-muted">
+                Coor.: <span className="text-ink">{teamMeta.coordinator}</span>
+              </span>
+            )}
+          </div>
         </div>
       </div>
 
@@ -147,12 +150,6 @@ export function AuxiliaryTeamPage() {
           onRosterOpen={setSelectedMinistryId}
         />
       )}
-
-      <ComingSoon
-        title={teamMeta.name}
-        description="Department-specific tools for this team will be built here."
-        coordinator={teamMeta.coordinator}
-      />
 
       {selectedMinistryId && (
         <MinistryRosterModal

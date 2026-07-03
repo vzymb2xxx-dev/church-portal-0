@@ -33,11 +33,18 @@ function TreeNodeRow({
   const isCollapsed = collapsed.has(node.id)
   const childCount = hasChildren ? countDescendants(node) : 0
 
+  const borderCol =
+    node.growth_stage === 'new' ? 'border-l-growth-1' :
+    node.growth_stage === 'connected' ? 'border-l-growth-2' :
+    node.growth_stage === 'growing' ? 'border-l-growth-3' :
+    node.growth_stage === 'serving' ? 'border-l-growth-4' :
+    'border-l-growth-5'
+
   return (
     <li>
       <div
-        className="group flex items-center gap-1.5 rounded-lg px-2 py-1.5 hover:bg-surface-hover cursor-pointer transition"
-        style={{ paddingLeft: `${depth * 20 + 8}px` }}
+        className={`group flex items-center gap-1.5 rounded-lg border-l-4 ${borderCol} bg-surface/40 hover:bg-surface-hover/80 px-3 py-2 cursor-pointer transition-all my-1 border border-surface-border/40 shadow-sm [--tree-depth-step:10px] sm:[--tree-depth-step:20px]`}
+        style={{ marginLeft: `calc(${depth} * var(--tree-depth-step))` }}
         onClick={() => onOpen(node.id)}
         role="treeitem"
         aria-expanded={hasChildren ? !isCollapsed : undefined}
@@ -54,18 +61,20 @@ function TreeNodeRow({
         ) : (
           <span className="w-[21px] shrink-0" />
         )}
-        <span className="text-sm font-medium text-ink truncate">{node.name}</span>
-        <span className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-medium shrink-0 ${STATUSES[node.status].bg} ${STATUSES[node.status].text}`}>
+        <span className="text-sm font-medium text-ink truncate min-w-0 flex-1 sm:flex-initial">{node.name}</span>
+        <span className={`hidden sm:inline-block rounded-full px-2 py-0.5 text-[11px] font-medium shrink-0 ${STATUSES[node.status].bg} ${STATUSES[node.status].text}`}>
           {STATUSES[node.status].label}
         </span>
-        <span className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-medium shrink-0 ${GROWTH_STAGES[node.growth_stage].bg} ${GROWTH_STAGES[node.growth_stage].text}`}>
-          {GROWTH_STAGES[node.growth_stage].label}
+        <span className="rounded-full px-2 py-0.5 text-[11px] font-medium shrink-0 bg-surface-hover text-muted sm:bg-transparent sm:p-0">
+          <span className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-medium ${GROWTH_STAGES[node.growth_stage].bg} ${GROWTH_STAGES[node.growth_stage].text}`}>
+            {GROWTH_STAGES[node.growth_stage].label}
+          </span>
         </span>
         {node.group && (
-          <span className="text-[11px] text-muted shrink-0">{node.group.name}</span>
+          <span className="hidden md:inline-block text-[11px] text-muted shrink-0">{node.group.name}</span>
         )}
         {childCount > 0 && (
-          <span className="text-[11px] text-muted shrink-0 ml-auto">{childCount} mentored</span>
+          <span className="text-[11px] text-muted shrink-0 ml-auto font-semibold">{childCount} mentored</span>
         )}
       </div>
       {hasChildren && !isCollapsed && (

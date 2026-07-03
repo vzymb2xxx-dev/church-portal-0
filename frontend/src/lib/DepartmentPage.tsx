@@ -18,6 +18,7 @@ export interface DeptTabGroup {
 interface DepartmentPageProps {
   title: string
   subtitle?: string
+  coordinator?: string
   icon: LucideIcon
   tabGroups: DeptTabGroup[]
   activeTab: string
@@ -26,7 +27,7 @@ interface DepartmentPageProps {
 }
 
 export function DepartmentPage({
-  title, subtitle, icon: Icon, tabGroups, activeTab, onTabChange, children,
+  title, subtitle, coordinator, icon: Icon, tabGroups, activeTab, onTabChange, children,
 }: DepartmentPageProps) {
   const allTabs = tabGroups.flatMap(g => g.items)
   const hasGroups = tabGroups.length > 1 || (tabGroups.length === 1 && tabGroups[0].label != null)
@@ -34,13 +35,20 @@ export function DepartmentPage({
   return (
     <div className="space-y-6">
       {/* Department Header */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-start gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-light">
           <Icon size={22} strokeWidth={1.5} className="text-primary-text" />
         </div>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <h1 className="text-xl font-bold text-ink">{title}</h1>
-          {subtitle && <p className="text-xs text-muted">{subtitle}</p>}
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+            {subtitle && <p className="text-xs text-muted">{subtitle}</p>}
+            {coordinator && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-surface-border bg-surface px-2.5 py-0.5 text-[10px] font-medium text-muted">
+                Coor.: <span className="text-ink">{coordinator}</span>
+              </span>
+            )}
+          </div>
         </div>
       </div>
 
