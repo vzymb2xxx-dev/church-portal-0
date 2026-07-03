@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, lazy, Suspense } from 'react'
+import { useState, useEffect, useCallback, useMemo, memo, lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, NavLink, Outlet } from 'react-router-dom'
 import {
   TOKEN_KEY,
@@ -16,8 +16,9 @@ import {
 } from './lib/api'
 import { ErrorBoundary } from './lib/ErrorBoundary'
 import { Skeleton, useTheme, useAccent, ThemeToggle, CurrencyProvider } from './lib/ui'
-import { LayoutDashboard, Users, LayoutGrid, HandCoins, Settings, LogOut, LogIn, HelpCircle, Home, HeartHandshake, GitBranch, Shield, GraduationCap, Wallet, BarChart3, BookOpen, Mic, Image, Video, Scale, ChevronDown, ChevronRight, Music, Zap, UtensilsCrossed, ShieldCheck, Palette, Trees, Briefcase, Sparkles, Star, Hammer } from 'lucide-react'
+import { LayoutDashboard, Settings, LogOut, LogIn, HelpCircle, ChevronDown, ChevronRight, Menu, X, Search, ChevronsDownUp, ChevronsUpDown } from 'lucide-react'
 import { TourProvider, useTour, TOURS } from './lib/tour'
+import { getVisibleDepartments, filterFlatItems, statusLabel, statusBadgeClass } from './lib/nav'
 
 // Lazy-loaded page components for code splitting
 const SetupMode = lazy(() =>
@@ -188,6 +189,250 @@ function LoginPage({ onLogin }: { onLogin: (token: string, user: User) => void }
   )
 }
 
+const SidebarContent = memo(function SidebarContent({
+  user, settings, theme, cycleTheme, onLogout,
+  searchQuery, setSearchQuery, departments, openSections, toggleSection, allCollapsed, toggleAllCollapsed,
+  onNavigate,
+}: {
+  user: User
+  settings: AppSettings
+  theme: ReturnType<typeof useTheme>['theme']
+  cycleTheme: ReturnType<typeof useTheme>['cycleTheme']
+  onLogout: () => void
+  searchQuery: string
+  setSearchQuery: (v: string) => void
+  departments: ReturnType<typeof getVisibleDepartments>
+  openSections: Record<string, boolean>
+  toggleSection: (key: string) => void
+  allCollapsed: boolean
+  toggleAllCollapsed: () => void
+  onNavigate?: () => void
+}) {
+  const searchResults = useMemo(
+    () => searchQuery.trim() ? filterFlatItems(searchQuery, canViewGiving(user)) : [],
+    [searchQuery, user]
+  )
+  const isSearching = searchQuery.trim().length > 0
+
+  return (
+    <>
+      <div className="border-b border-surface-divider px-5 py-4">
+        <NavLink to="/dashboard" onClick={onNavigate} className="flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
+          <img src="/logo.svg" alt="" className="h-8 w-8 shrink-0" />
+          <span className="truncate text-base font-bold text-primary hover:text-primary-hover">{settings.church_name || 'Celebration Church'}</span>
+        </NavLink>
+        <p className="mt-1 truncate text-xs text-muted">{user.name} · {user.role.replace('_', ' ')}</p>
+      </div>
+
+      {/* Search + Collapse toggle */}
+      <div className="border-b border-surface-divider px-3 py-2.5 space-y-2">
+        <div className="relative">
+          <Search size={14} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={e => setSearchQuery(e.target.value)}
+            placeholder="Search navigation…"
+            className="w-full rounded-lg border border-input-border bg-bg py-1.5 pl-9 pr-3 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring"
+          />
+        </div>
+        {!isSearching && (
+          <button
+            type="button"
+            onClick={toggleAllCollapsed}
+            className="flex w-full items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-muted hover:bg-surface-hover hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
+          >
+            {allCollapsed ? <ChevronsUpDown size={12} strokeWidth={1.5} /> : <ChevronsDownUp size={12} strokeWidth={1.5} />}
+            {allCollapsed ? 'Expand all' : 'Collapse all'}
+          </button>
+        )}
+      </div>
+
+      <nav aria-label="Main navigation" className="flex-1 overflow-y-auto px-3 py-3 space-y-1">
+        {/* Dashboard (always visible at top) */}
+        <NavLink
+          to="/dashboard"
+          onClick={onNavigate}
+          data-tour-id="nav-dashboard"
+          className={({ isActive }) =>
+            `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${
+              isActive ? 'bg-primary-light text-primary-text' : 'text-muted hover:bg-surface-hover hover:text-ink'
+            }`
+          }
+        >
+          <LayoutDashboard size={18} strokeWidth={1.5} />
+          <span>Dashboard</span>
+        </NavLink>
+
+        {/* Search Results */}
+        {isSearching ? (
+          <div className="space-y-0.5 pt-2">
+            {searchResults.length === 0 ? (
+              <p className="px-3 py-4 text-center text-xs text-muted">No matches for "{searchQuery}"</p>
+            ) : (
+              <>
+                <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted/70">
+                  {searchResults.length} result{searchResults.length !== 1 ? 's' : ''}
+                </p>
+                {searchResults.map(item => {
+                  const ItemIcon = item.icon
+                  const badge = statusLabel(item.status)
+                  return (
+                    <NavLink
+                      key={item.path}
+                      to={item.path}
+                      onClick={onNavigate}
+                      className={({ isActive }) =>
+                        `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${
+                          isActive ? 'bg-primary-light text-primary-text font-semibold' : 'text-muted hover:bg-surface-hover hover:text-ink'
+                        }`
+                      }
+                    >
+                      <ItemIcon size={16} strokeWidth={1.5} />
+                      <span className="truncate flex-1">{item.label}</span>
+                      {badge && (
+                        <span className={`rounded-full px-1.5 py-0.5 text-[9px] leading-none ${statusBadgeClass(item.status)}`}>{badge}</span>
+                      )}
+                    </NavLink>
+                  )
+                })}
+                {searchResults.map(item => {
+                  const deptMatch = item.departmentTitle.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                    item.subDeptLabel?.toLowerCase().includes(searchQuery.toLowerCase())
+                  if (!deptMatch) return null
+                  return (
+                    <p key={`ctx-${item.path}`} className="px-3 pt-1 text-[10px] text-muted/60">
+                      {item.subDeptLabel ? `${item.subDeptLabel} · ${item.departmentTitle}` : item.departmentTitle}
+                    </p>
+                  )
+                })}
+              </>
+            )}
+          </div>
+        ) : (
+          /* Department Accordion */
+          departments.map(dept => {
+            const isOpen = openSections[dept.key] !== false
+            const DeptIcon = dept.icon
+            return (
+              <div key={dept.key} className="border-t border-surface-divider/40 pt-1.5 first:border-0 first:pt-0">
+                <button
+                  type="button"
+                  onClick={() => toggleSection(dept.key)}
+                  className="flex w-full items-center justify-between px-3 py-1.5 text-left rounded-lg hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring group"
+                >
+                  <div className="min-w-0 flex-1 flex items-center gap-2">
+                    <DeptIcon size={14} strokeWidth={1.5} className="text-muted shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-ink/80 group-hover:text-primary truncate">
+                        {dept.title}
+                      </p>
+                      {dept.subtitle && (
+                        <p className="text-[10px] text-muted truncate mt-0.5">{dept.subtitle}</p>
+                      )}
+                    </div>
+                  </div>
+                  {isOpen ? (
+                    <ChevronDown size={14} className="text-muted shrink-0 ml-1" />
+                  ) : (
+                    <ChevronRight size={14} className="text-muted shrink-0 ml-1" />
+                  )}
+                </button>
+
+                {isOpen && (
+                  <div className="mt-0.5 pl-1 space-y-0.5">
+                    {/* Sub-departments (2nd layer) */}
+                    {dept.subDepartments?.map(sub => (
+                      <div key={sub.label} className="mt-1.5 pt-1.5 border-t border-surface-divider/20 first:mt-0 first:pt-0 first:border-0">
+                        <p className="px-3 text-[10px] font-semibold text-muted/90 uppercase tracking-wide">{sub.label}</p>
+                        {sub.subtitle && <p className="px-3 text-[9px] text-muted/70 italic mb-0.5">{sub.subtitle}</p>}
+                        <div className="space-y-0.5">
+                          {sub.items.map(item => {
+                            const ItemIcon = item.icon
+                            const badge = statusLabel(item.status)
+                            return (
+                              <NavLink
+                                key={item.path}
+                                to={item.path}
+                                onClick={onNavigate}
+                                className={({ isActive }) =>
+                                  `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${
+                                    isActive ? 'bg-primary-light text-primary-text font-semibold' : 'text-muted hover:bg-surface-hover hover:text-ink'
+                                  }`
+                                }
+                              >
+                                <ItemIcon size={16} strokeWidth={1.5} />
+                                <span className="truncate flex-1">{item.label}</span>
+                                {badge && (
+                                  <span className={`rounded-full px-1.5 py-0.5 text-[9px] leading-none ${statusBadgeClass(item.status)}`}>{badge}</span>
+                                )}
+                              </NavLink>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    ))}
+
+                    {/* Flat items (no sub-departments) */}
+                    {dept.items?.map(item => {
+                      const ItemIcon = item.icon
+                      const badge = statusLabel(item.status)
+                      return (
+                        <NavLink
+                          key={item.path}
+                          to={item.path}
+                          onClick={onNavigate}
+                          className={({ isActive }) =>
+                            `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${
+                              isActive ? 'bg-primary-light text-primary-text font-semibold' : 'text-muted hover:bg-surface-hover hover:text-ink'
+                            }`
+                          }
+                        >
+                          <ItemIcon size={16} strokeWidth={1.5} />
+                          <span className="truncate flex-1">{item.label}</span>
+                          {badge && (
+                            <span className={`rounded-full px-1.5 py-0.5 text-[9px] leading-none ${statusBadgeClass(item.status)}`}>{badge}</span>
+                          )}
+                        </NavLink>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+            )
+          })
+        )}
+      </nav>
+
+      <div className="border-t border-surface-divider p-3">
+        <div className="mb-2 flex items-center gap-2">
+          <ThemeToggle theme={theme} cycleTheme={cycleTheme} />
+          <HelpMenu />
+          <NavLink
+            to="/settings"
+            onClick={onNavigate}
+            title="Settings"
+            aria-label="Settings"
+            className={({ isActive }) =>
+              `rounded-lg p-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${isActive ? 'text-primary' : 'text-muted hover:bg-surface-hover hover:text-ink'}`
+            }
+          >
+            <Settings size={16} strokeWidth={1.5} />
+          </NavLink>
+        </div>
+        <button
+          type="button"
+          onClick={onLogout}
+          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-muted transition hover:bg-surface-hover hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
+        >
+          <LogOut size={16} strokeWidth={1.5} />
+          Log out
+        </button>
+      </div>
+    </>
+  )
+})
+
 function Shell({ user, token, settings, setSettings, onLogout }: { user: User; token: string; settings: AppSettings; setSettings: (s: AppSettings) => void; onLogout: () => void }) {
   const [members, setMembers] = useState<Member[]>([])
   const [events, setEvents] = useState<ApiEvent[]>([])
@@ -200,301 +445,100 @@ function Shell({ user, token, settings, setSettings, onLogout }: { user: User; t
 
   useEffect(() => { refreshMembers(); refreshEvents() }, [refreshMembers, refreshEvents])
 
-  const [openSections, setOpenSections] = useState<Record<string, boolean>>({
-    about: true,
-    community: true,
-    admin: true,
-    auxiliary: true,
-    legal: true,
+  const [searchQuery, setSearchQuery] = useState('')
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const departments = useMemo(() => getVisibleDepartments(canViewGiving(user)), [user])
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>(() => {
+    const init: Record<string, boolean> = {}
+    getVisibleDepartments(true).forEach(d => { init[d.key] = true })
+    return init
   })
 
-  const toggleSection = (key: string) => {
-    setOpenSections(prev => ({ ...prev, [key]: !prev[key] }))
-  }
+  const allCollapsed = useMemo(
+    () => departments.every(d => openSections[d.key] === false),
+    [departments, openSections]
+  )
 
-  const sections = [
-    {
-      key: 'about',
-      title: 'About Celebration Church Family',
-      items: [
-        { path: '/about/constitution', label: 'Constitution', icon: <BookOpen size={18} strokeWidth={1.5} /> },
-        { path: '/about/podcast', label: 'Podcast', icon: <Mic size={18} strokeWidth={1.5} /> },
-        { path: '/about/photos', label: 'Photos', icon: <Image size={18} strokeWidth={1.5} /> },
-        { path: '/about/videos', label: 'Videos', icon: <Video size={18} strokeWidth={1.5} /> },
-      ]
-    },
-    {
-      key: 'community',
-      title: 'Family Tree & Life Groups',
-      items: [
-        { path: '/members', label: 'Members', icon: <Users size={18} strokeWidth={1.5} /> },
-        { path: '/households', label: 'Households', icon: <Home size={18} strokeWidth={1.5} /> },
-        { path: '/hierarchy', label: 'Family Tree', icon: <GitBranch size={18} strokeWidth={1.5} /> },
-        { path: '/groups', label: 'Life Groups', icon: <LayoutGrid size={18} strokeWidth={1.5} /> },
-      ]
-    },
-    {
-      key: 'admin',
-      title: 'Administrative Department',
-      subtitle: "Dep't Head",
-      isComplex: true,
-      groups: [
-        {
-          title: 'Economical Department',
-          subtitle: 'Coordinator & Assistant',
-          items: [
-            { path: '/admin/economical/nlj', label: 'New Life Journey Class', icon: <GraduationCap size={18} strokeWidth={1.5} /> },
-            { path: '/admin/economical/kenosis', label: 'Kenosis Leadership', icon: <GraduationCap size={18} strokeWidth={1.5} /> },
-            { path: '/admin/economical/monitoring', label: 'General Data Monitoring', icon: <BarChart3 size={18} strokeWidth={1.5} /> },
-          ]
-        },
-        {
-          title: 'Finance Department',
-          subtitle: 'Coordinator & Assistant',
-          items: canViewGiving(user) ? [
-            { path: '/giving', label: 'Giving / Tithes', icon: <HandCoins size={18} strokeWidth={1.5} /> },
-            { path: '/finance', label: 'Funds & Expenses', icon: <Wallet size={18} strokeWidth={1.5} /> },
-            { path: '/finance-reports', label: 'Finance Reports', icon: <BarChart3 size={18} strokeWidth={1.5} /> },
-          ] : []
-        }
-      ]
-    },
-    {
-      key: 'auxiliary',
-      title: 'Auxiliary Department',
-      subtitle: "Dep't Head",
-      isComplex: true,
-      groups: [
-        {
-          title: 'Technical Department',
-          subtitle: 'Coordinator',
-          items: [
-            { path: '/auxiliary/technical/worship',     label: 'Worship Team',           icon: <Music size={18} strokeWidth={1.5} /> },
-            { path: '/auxiliary/technical/media',        label: 'Media & Sound Team',     icon: <Video size={18} strokeWidth={1.5} /> },
-            { path: '/auxiliary/technical/electrical',   label: 'Electrical Maintenance', icon: <Zap size={18} strokeWidth={1.5} /> },
-          ]
-        },
-        {
-          title: 'Environmental Department',
-          items: [
-            { path: '/auxiliary/environmental/ushering',    label: 'Ushering Team',        icon: <HeartHandshake size={18} strokeWidth={1.5} /> },
-            { path: '/auxiliary/environmental/kitchen',     label: 'Kitchen Team',         icon: <UtensilsCrossed size={18} strokeWidth={1.5} /> },
-            { path: '/auxiliary/environmental/marshal',     label: 'Marshal Team',         icon: <ShieldCheck size={18} strokeWidth={1.5} /> },
-            { path: '/auxiliary/environmental/arts',        label: 'Arts & Design',        icon: <Palette size={18} strokeWidth={1.5} /> },
-            { path: '/auxiliary/environmental/landscaping', label: 'Landscaping',          icon: <Trees size={18} strokeWidth={1.5} /> },
-            { path: '/auxiliary/environmental/building',    label: 'Building Maintenance', icon: <Hammer size={18} strokeWidth={1.5} /> },
-          ]
-        },
-        {
-          title: 'Church Associations',
-          items: [
-            { path: '/auxiliary/associations/brotherhood', label: 'Brotherhood',          icon: <Users size={18} strokeWidth={1.5} /> },
-            { path: '/auxiliary/associations/womens',      label: "Women's",              icon: <Users size={18} strokeWidth={1.5} /> },
-            { path: '/auxiliary/associations/youngpro',    label: 'Young Professionals',  icon: <Briefcase size={18} strokeWidth={1.5} /> },
-            { path: '/auxiliary/associations/youth',       label: 'Youth Org.',           icon: <Sparkles size={18} strokeWidth={1.5} /> },
-            { path: '/auxiliary/associations/kids',        label: 'Celeb Kids',           icon: <Star size={18} strokeWidth={1.5} /> },
-          ]
-        }
-      ]
-    },
-    {
-      key: 'legal',
-      title: 'Church Legal Department',
-      items: [
-        { path: '/legal/presbytery', label: 'Presbytery Department', icon: <Shield size={18} strokeWidth={1.5} /> },
-        { path: '/legal/legalities', label: 'Church Legalities', icon: <Scale size={18} strokeWidth={1.5} /> },
-      ]
-    }
-  ]
+  const toggleSection = useCallback((key: string) => {
+    setOpenSections(prev => ({ ...prev, [key]: !(prev[key] ?? true) }))
+  }, [])
 
-  const navItems = [
-    { path: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard size={20} strokeWidth={1.5} /> },
-    { path: '/about/constitution', label: 'About', icon: <BookOpen size={20} strokeWidth={1.5} /> },
-    { path: '/members', label: 'Community', icon: <Users size={20} strokeWidth={1.5} /> },
-    { path: '/admin/economical/nlj', label: 'Admin', icon: <GraduationCap size={20} strokeWidth={1.5} /> },
-    { path: '/auxiliary/technical/worship', label: 'Auxiliary', icon: <Shield size={20} strokeWidth={1.5} /> },
-    { path: '/legal/presbytery', label: 'Legal', icon: <Scale size={20} strokeWidth={1.5} /> }
-  ]
+  const toggleAllCollapsed = useCallback(() => {
+    setOpenSections(prev => {
+      const target = departments.every(d => prev[d.key] === false)
+      const all: Record<string, boolean> = {}
+      departments.forEach(d => { all[d.key] = !target })
+      return all
+    })
+  }, [departments])
 
   const { theme, cycleTheme } = useTheme()
-  useAccent() // apply persisted accent on mount
+  useAccent()
+
+  const sidebarProps = useMemo(() => ({
+    user, settings, theme, cycleTheme, onLogout,
+    searchQuery, setSearchQuery, departments, openSections, toggleSection, allCollapsed, toggleAllCollapsed,
+  }), [user, settings, theme, cycleTheme, onLogout, searchQuery, departments, openSections, toggleSection, allCollapsed, toggleAllCollapsed])
 
   return (
-    <div className="min-h-screen bg-surface pb-16 md:pb-0">
+    <div className="min-h-screen bg-surface">
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-surface-border bg-bg md:flex md:flex-col">
-        <div className="border-b border-surface-divider px-5 py-5">
-          <NavLink to="/dashboard" className="flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
-            <img src="/logo.svg" alt="" className="h-8 w-8 shrink-0" />
-            <span className="truncate text-base font-bold text-primary hover:text-primary-hover">{settings.church_name || 'Celebration Church'}</span>
-          </NavLink>
-          <p className="mt-1 truncate text-xs text-muted">{user.name} · {user.role.replace('_', ' ')}</p>
-        </div>
-        <nav aria-label="Main navigation" className="flex-1 overflow-y-auto px-3 py-4 space-y-2">
-          {/* Dashboard (always visible at top) */}
-          <NavLink
-            to="/dashboard"
-            data-tour-id="nav-dashboard"
-            className={({ isActive }) =>
-              `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${
-                isActive ? 'bg-primary-light text-primary-text' : 'text-muted hover:bg-surface-hover hover:text-ink'
-              }`
-            }
-          >
-            <LayoutDashboard size={18} strokeWidth={1.5} />
-            <span>Dashboard</span>
-          </NavLink>
-
-          {sections.map(section => {
-            const isOpen = openSections[section.key]
-            return (
-              <div key={section.key} className="border-t border-surface-divider/40 pt-2 first:border-0 first:pt-0">
-                {/* Collapsible Header */}
-                <button
-                  type="button"
-                  onClick={() => toggleSection(section.key)}
-                  className="flex w-full items-center justify-between px-3 py-1.5 text-left rounded-lg hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring group"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-ink/80 group-hover:text-primary">
-                      {section.title}
-                    </p>
-                    {section.subtitle && (
-                      <p className="text-[10px] text-muted truncate mt-0.5">{section.subtitle}</p>
-                    )}
-                  </div>
-                  {isOpen ? (
-                    <ChevronDown size={14} className="text-muted shrink-0 ml-1" />
-                  ) : (
-                    <ChevronRight size={14} className="text-muted shrink-0 ml-1" />
-                  )}
-                </button>
-
-                {/* Section Items */}
-                {isOpen && (
-                  <div className="mt-1 pl-1 space-y-0.5">
-                    {section.isComplex ? (
-                      // Handle complex nesting like Admin Department
-                      section.groups?.map(group => {
-                        if (group.items.length === 0) return null
-                        return (
-                          <div key={group.title} className="mt-2 pt-2 border-t border-surface-divider/20 first:mt-0 first:pt-0 first:border-0">
-                            <p className="px-3 text-[10px] font-semibold text-muted/90 uppercase tracking-wide">
-                              {group.title}
-                            </p>
-                            {group.subtitle && (
-                              <p className="px-3 text-[9px] text-muted/70 italic mb-1">{group.subtitle}</p>
-                            )}
-                            <div className="space-y-0.5">
-                              {group.items.map(item => (
-                                <NavLink
-                                  key={item.path}
-                                  to={item.path}
-                                  className={({ isActive }) =>
-                                    `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${
-                                      isActive ? 'bg-primary-light text-primary-text font-semibold' : 'text-muted hover:bg-surface-hover hover:text-ink'
-                                    }`
-                                  }
-                                >
-                                  {item.icon}
-                                  <span className="truncate">{item.label}</span>
-                                </NavLink>
-                              ))}
-                            </div>
-                          </div>
-                        )
-                      })
-                    ) : (
-                      // Handle normal departments
-                      section.items?.map(item => (
-                        <NavLink
-                          key={item.path}
-                          to={item.path}
-                          className={({ isActive }) =>
-                            `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${
-                              isActive ? 'bg-primary-light text-primary-text font-semibold' : 'text-muted hover:bg-surface-hover hover:text-ink'
-                            }`
-                          }
-                        >
-                          {item.icon}
-                          <span className="truncate">{item.label}</span>
-                        </NavLink>
-                      ))
-                    )}
-                  </div>
-                )}
-              </div>
-            )
-          })}
-        </nav>
-        <div className="border-t border-surface-divider p-3">
-          <div className="mb-2 flex items-center gap-2">
-            <ThemeToggle theme={theme} cycleTheme={cycleTheme} />
-            <HelpMenu />
-            <NavLink
-              to="/settings"
-              title="Settings"
-              aria-label="Settings"
-              className={({ isActive }) =>
-                `rounded-lg p-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${isActive ? 'text-primary' : 'text-muted hover:bg-surface-hover hover:text-ink'}`
-              }
-            >
-              <Settings size={16} strokeWidth={1.5} />
-            </NavLink>
-          </div>
-          <button
-            type="button"
-            onClick={onLogout}
-            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-muted transition hover:bg-surface-hover hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
-          >
-            <LogOut size={16} strokeWidth={1.5} />
-            Log out
-          </button>
-        </div>
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-surface-border bg-bg md:flex">
+        <SidebarContent {...sidebarProps} />
       </aside>
 
       {/* Mobile top bar */}
-      <header className="md:hidden border-b border-surface-border bg-bg px-4 py-3 flex items-center justify-between">
+      <header className="md:hidden sticky top-0 z-30 border-b border-surface-border bg-bg px-4 py-3 flex items-center justify-between">
+        <button
+          type="button"
+          onClick={() => setDrawerOpen(true)}
+          aria-label="Open navigation menu"
+          className="rounded-lg p-2 text-muted hover:bg-surface-hover hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
+        >
+          <Menu size={20} strokeWidth={1.5} />
+        </button>
         <NavLink to="/dashboard" className="flex items-center gap-2">
           <img src="/logo.svg" alt="" className="h-7 w-7 shrink-0" />
           <span className="text-base font-bold text-primary">{settings.church_name || 'Celebration Church'}</span>
         </NavLink>
-        <div className="flex items-center gap-2">
-          <ThemeToggle theme={theme} cycleTheme={cycleTheme} />
-          <button type="button" onClick={onLogout} aria-label="Log out" className="rounded-lg p-2.5 text-muted hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><LogOut size={20} strokeWidth={1.5} /></button>
-        </div>
+        <ThemeToggle theme={theme} cycleTheme={cycleTheme} />
       </header>
+
+      {/* Mobile drawer */}
+      {drawerOpen && (
+        <div className="md:hidden">
+          <div
+            className="fixed inset-0 z-50 bg-ink/30"
+            style={{ animation: 'fadeIn 150ms ease-out' }}
+            onClick={() => setDrawerOpen(false)}
+          />
+          <aside
+            className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-surface-border bg-bg"
+            style={{ animation: 'drawerIn 200ms ease-out-quart' }}
+          >
+            <div className="flex items-center justify-between border-b border-surface-divider px-4 py-3">
+              <span className="text-sm font-semibold text-ink">Navigation</span>
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(false)}
+                aria-label="Close navigation menu"
+                className="rounded-lg p-1.5 text-muted hover:bg-surface-hover hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
+              >
+                <X size={18} strokeWidth={1.5} />
+              </button>
+            </div>
+            <div className="flex flex-1 flex-col overflow-hidden">
+              <SidebarContent {...sidebarProps} onNavigate={() => setDrawerOpen(false)} />
+            </div>
+          </aside>
+        </div>
+      )}
 
       <main className="px-4 py-6 md:ml-64">
         <div className="mx-auto max-w-6xl">
           <Outlet context={{ token, user, members, events, refreshMembers, refreshEvents, settings, setSettings }} />
         </div>
       </main>
-
-      {/* Mobile bottom tab bar */}
-      <nav aria-label="Mobile navigation" className="fixed inset-x-0 bottom-0 z-40 flex gap-1 overflow-x-auto border-t border-surface-border bg-bg px-2 py-1 safe-area-pb md:hidden">
-        {navItems.map((item) => (
-          <NavLink
-            key={item.path}
-            to={item.path}
-            className={({ isActive }) =>
-              `flex min-w-[4.5rem] flex-col items-center gap-0.5 rounded-lg px-3 py-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${isActive ? 'bg-primary-light text-primary-text' : 'text-muted'}`
-            }
-          >
-            {item.icon}
-            {item.label}
-          </NavLink>
-        ))}
-        <NavLink
-          to="/settings"
-          className={({ isActive }) =>
-            `flex min-w-[4.5rem] flex-col items-center gap-0.5 rounded-lg px-3 py-2 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${isActive ? 'bg-primary-light text-primary-text' : 'text-muted'}`
-          }
-        >
-          <Settings size={20} strokeWidth={1.5} />
-          Settings
-        </NavLink>
-      </nav>
     </div>
   )
 }

@@ -8,6 +8,7 @@ import {
   type KenosisMember,
 } from '../lib/api'
 import { Skeleton, FormModal, useConfirm, useToast, useAccent, Table, TableHead, SortHeader } from '../lib/ui'
+import { DepartmentPage, type DeptTabGroup } from '../lib/DepartmentPage'
 import { MonitoringSheet, LessonsManager } from './DiscipleshipPage'
 import {
   Search, Check, GraduationCap, Plus, Pencil, Trash2,
@@ -129,52 +130,25 @@ export function EconomicalDeptPage() {
   // Data Monitoring Sub-Tabs: 'prayer3' | 'followup' | 'threef'
   const [monitoringSubTab, setMonitoringSubTab] = useState<'prayer3' | 'followup' | 'threef'>('prayer3')
 
+  const tabGroups: DeptTabGroup[] = [
+    {
+      items: [
+        { key: 'nlj', label: 'New Life Journey', icon: GraduationCap },
+        { key: 'kenosis', label: 'Kenosis Training', icon: Calendar },
+        { key: 'monitoring', label: 'Data Monitoring', icon: CheckSquare },
+      ],
+    },
+  ]
+
   return (
-    <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-light">
-            <GraduationCap size={22} strokeWidth={1.5} className="text-primary-text" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold text-ink">Economical Department</h1>
-            <p className="text-xs text-muted">Coordinator & Assistant Coordinator</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Tabs */}
-      <div className="flex border-b border-surface-border overflow-x-auto gap-1">
-        <button
-          onClick={() => navigate('/admin/economical/nlj')}
-          className={`flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${
-            tab === 'nlj' ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-ink'
-          }`}
-        >
-          <GraduationCap size={18} strokeWidth={1.5} />
-          New Life Journey Class
-        </button>
-        <button
-          onClick={() => navigate('/admin/economical/kenosis')}
-          className={`flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${
-            tab === 'kenosis' ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-ink'
-          }`}
-        >
-          <Calendar size={18} strokeWidth={1.5} />
-          Kenosis Leadership Training
-        </button>
-        <button
-          onClick={() => navigate('/admin/economical/monitoring')}
-          className={`flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${
-            tab === 'monitoring' ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-ink'
-          }`}
-        >
-          <CheckSquare size={18} strokeWidth={1.5} />
-          General Data Monitoring
-        </button>
-      </div>
-
+    <DepartmentPage
+      title="Economical Department"
+      subtitle="Coordinator & Assistant Coordinator"
+      icon={GraduationCap}
+      tabGroups={tabGroups}
+      activeTab={tab}
+      onTabChange={(key) => navigate(`/admin/economical/${key}`)}
+    >
       {/* Tab content */}
       <div className="space-y-6">
         
@@ -304,7 +278,7 @@ export function EconomicalDeptPage() {
         )}
 
       </div>
-    </div>
+    </DepartmentPage>
   )
 }
 

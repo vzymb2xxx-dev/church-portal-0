@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useAccent, FormModal } from '../lib/ui'
+import { DepartmentPage, type DeptTabGroup } from '../lib/DepartmentPage'
 import {
   Shield, Scale, BookOpen, FileText, Baby, Droplets,
   Award, Plus, Trash2, UserCheck, Building2
@@ -38,45 +39,27 @@ export function LegalPage() {
   const { tab = 'presbytery' } = useParams<{ tab: string }>()
   const navigate = useNavigate()
 
+  const tabGroups: DeptTabGroup[] = [
+    {
+      items: [
+        { key: 'presbytery', label: 'Presbytery', icon: Shield, status: 'ongoing' },
+        { key: 'legalities', label: 'Church Legalities', icon: Scale, status: 'ongoing' },
+      ],
+    },
+  ]
+
   return (
-    <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-light">
-          <Scale size={22} strokeWidth={1.5} className="text-primary-text" />
-        </div>
-        <div>
-          <h1 className="text-xl font-bold text-ink">Church Legal Department</h1>
-          <p className="text-xs text-muted">Governance, ordinances, compliance, and legal documentation</p>
-        </div>
-      </div>
-
-      {/* Tab Bar */}
-      <div className="flex border-b border-surface-border overflow-x-auto gap-1">
-        <button
-          onClick={() => navigate('/legal/presbytery')}
-          className={`flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${
-            tab === 'presbytery' ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-ink'
-          }`}
-        >
-          <Shield size={18} strokeWidth={1.5} />
-          Presbytery Department
-        </button>
-        <button
-          onClick={() => navigate('/legal/legalities')}
-          className={`flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${
-            tab === 'legalities' ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-ink'
-          }`}
-        >
-          <Scale size={18} strokeWidth={1.5} />
-          Church Legalities
-        </button>
-      </div>
-
-      {/* Content */}
+    <DepartmentPage
+      title="Church Legal Department"
+      subtitle="Governance, ordinances, compliance, and legal documentation"
+      icon={Scale}
+      tabGroups={tabGroups}
+      activeTab={tab}
+      onTabChange={(key) => navigate(`/legal/${key}`)}
+    >
       {tab === 'presbytery' && <PresbyterySection />}
       {tab === 'legalities' && <LegalitiesSection />}
-    </div>
+    </DepartmentPage>
   )
 }
 

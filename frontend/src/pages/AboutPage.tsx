@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { BookOpen, ChevronDown, Mic, Image as ImageIcon, Video, Play, Pause, Volume2, X, ChevronLeft, ChevronRight, Eye } from 'lucide-react'
 import { useAccent } from '../lib/ui'
+import { DepartmentPage, type DeptTabGroup } from '../lib/DepartmentPage'
 
 // --- Constitution data ---
 const CONSTITUTION_SECTIONS = [
@@ -345,58 +346,26 @@ export function AboutPage() {
     ? PHOTO_ITEMS 
     : PHOTO_ITEMS.filter(p => p.category === photoFilter)
 
+  const tabGroups: DeptTabGroup[] = [
+    {
+      items: [
+        { key: 'constitution', label: 'Constitution', icon: BookOpen },
+        { key: 'podcast', label: 'Podcast', icon: Mic, status: 'coming_soon' },
+        { key: 'photos', label: 'Photos', icon: ImageIcon, status: 'coming_soon' },
+        { key: 'videos', label: 'Videos', icon: Video, status: 'coming_soon' },
+      ],
+    },
+  ]
+
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-light">
-          <BookOpen size={22} strokeWidth={1.5} className="text-primary-text" />
-        </div>
-        <div>
-          <h1 className="text-xl font-bold text-ink">About Our Church</h1>
-          <p className="text-sm text-muted">Celebration Church World Conquest Ministry Family</p>
-        </div>
-      </div>
-
-      {/* Tab bar */}
-      <div className="flex border-b border-surface-border overflow-x-auto gap-1">
-        <button
-          onClick={() => navigate('/about/constitution')}
-          className={`flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${
-            tab === 'constitution' ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-ink'
-          }`}
-        >
-          <BookOpen size={18} strokeWidth={1.5} />
-          Constitution & Bylaws
-        </button>
-        <button
-          onClick={() => navigate('/about/podcast')}
-          className={`flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${
-            tab === 'podcast' ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-ink'
-          }`}
-        >
-          <Mic size={18} strokeWidth={1.5} />
-          Podcast Episodes
-        </button>
-        <button
-          onClick={() => navigate('/about/photos')}
-          className={`flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${
-            tab === 'photos' ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-ink'
-          }`}
-        >
-          <ImageIcon size={18} strokeWidth={1.5} />
-          Photo Gallery
-        </button>
-        <button
-          onClick={() => navigate('/about/videos')}
-          className={`flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${
-            tab === 'videos' ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-ink'
-          }`}
-        >
-          <Video size={18} strokeWidth={1.5} />
-          Video Sermons
-        </button>
-      </div>
-
+    <DepartmentPage
+      title="About Our Church"
+      subtitle="Celebration Church World Conquest Ministry Family"
+      icon={BookOpen}
+      tabGroups={tabGroups}
+      activeTab={tab}
+      onTabChange={(key) => navigate(`/about/${key}`)}
+    >
       {/* Tab Content */}
       <div className="space-y-6">
         
@@ -762,7 +731,7 @@ export function AboutPage() {
         )}
 
       </div>
-    </div>
+    </DepartmentPage>
   )
 }
 

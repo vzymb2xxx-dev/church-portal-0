@@ -1,0 +1,208 @@
+import type { LucideIcon } from 'lucide-react'
+import {
+  BookOpen, Mic, Image as ImageIcon, Video,
+  Users, Home, GitBranch, LayoutGrid,
+  GraduationCap, BarChart3, HandCoins, Wallet,
+  Music, Zap, HeartHandshake, UtensilsCrossed, ShieldCheck,
+  Palette, Trees, Hammer, Briefcase, Sparkles, Star,
+  Shield, Scale,
+} from 'lucide-react'
+
+export type NavStatus = 'active' | 'ongoing' | 'coming_soon'
+
+export interface NavItem {
+  path: string
+  label: string
+  icon: LucideIcon
+  status?: NavStatus
+  requiresPermission?: 'view_giving'
+}
+
+export interface NavSubDept {
+  label: string
+  subtitle?: string
+  items: NavItem[]
+}
+
+export interface NavDepartment {
+  key: string
+  title: string
+  subtitle?: string
+  icon: LucideIcon
+  basePath: string
+  items?: NavItem[]
+  subDepartments?: NavSubDept[]
+}
+
+export const NAV_DEPARTMENTS: NavDepartment[] = [
+  {
+    key: 'about',
+    title: 'About Celebration Church',
+    icon: BookOpen,
+    basePath: '/about/constitution',
+    items: [
+      { path: '/about/constitution', label: 'Constitution', icon: BookOpen },
+      { path: '/about/podcast', label: 'Podcast', icon: Mic, status: 'coming_soon' },
+      { path: '/about/photos', label: 'Photos', icon: ImageIcon, status: 'coming_soon' },
+      { path: '/about/videos', label: 'Videos', icon: Video, status: 'coming_soon' },
+    ],
+  },
+  {
+    key: 'community',
+    title: 'Family Tree & Life Groups',
+    icon: Users,
+    basePath: '/members',
+    items: [
+      { path: '/members', label: 'Members', icon: Users },
+      { path: '/households', label: 'Households', icon: Home },
+      { path: '/hierarchy', label: 'Family Tree', icon: GitBranch },
+      { path: '/groups', label: 'Life Groups', icon: LayoutGrid },
+    ],
+  },
+  {
+    key: 'admin',
+    title: 'Administrative Department',
+    subtitle: "Dep't Head",
+    icon: GraduationCap,
+    basePath: '/admin/economical/nlj',
+    subDepartments: [
+      {
+        label: 'Economical Department',
+        subtitle: 'Coordinator & Assistant',
+        items: [
+          { path: '/admin/economical/nlj', label: 'New Life Journey', icon: GraduationCap },
+          { path: '/admin/economical/kenosis', label: 'Kenosis Leadership', icon: GraduationCap },
+          { path: '/admin/economical/monitoring', label: 'Data Monitoring', icon: BarChart3 },
+        ],
+      },
+      {
+        label: 'Finance Department',
+        subtitle: 'Coordinator & Assistant',
+        items: [
+          { path: '/giving', label: 'Giving / Tithes', icon: HandCoins, requiresPermission: 'view_giving' },
+          { path: '/finance', label: 'Funds & Expenses', icon: Wallet, requiresPermission: 'view_giving' },
+          { path: '/finance-reports', label: 'Finance Reports', icon: BarChart3, requiresPermission: 'view_giving' },
+        ],
+      },
+    ],
+  },
+  {
+    key: 'auxiliary',
+    title: 'Auxiliary Department',
+    subtitle: "Dep't Head",
+    icon: Shield,
+    basePath: '/auxiliary/technical/worship',
+    subDepartments: [
+      {
+        label: 'Technical Department',
+        subtitle: 'Coordinator',
+        items: [
+          { path: '/auxiliary/technical/worship', label: 'Worship Team', icon: Music },
+          { path: '/auxiliary/technical/media', label: 'Media & Sound', icon: Video },
+          { path: '/auxiliary/technical/electrical', label: 'Electrical Maint.', icon: Zap },
+        ],
+      },
+      {
+        label: 'Environmental Department',
+        items: [
+          { path: '/auxiliary/environmental/ushering', label: 'Ushering', icon: HeartHandshake },
+          { path: '/auxiliary/environmental/kitchen', label: 'Kitchen Team', icon: UtensilsCrossed },
+          { path: '/auxiliary/environmental/marshal', label: 'Marshal Team', icon: ShieldCheck },
+          { path: '/auxiliary/environmental/arts', label: 'Arts & Design', icon: Palette },
+          { path: '/auxiliary/environmental/landscaping', label: 'Landscaping', icon: Trees },
+          { path: '/auxiliary/environmental/building', label: 'Building Maint.', icon: Hammer },
+        ],
+      },
+      {
+        label: 'Church Associations',
+        items: [
+          { path: '/auxiliary/associations/brotherhood', label: 'Brotherhood', icon: Users },
+          { path: '/auxiliary/associations/womens', label: "Women's", icon: Users },
+          { path: '/auxiliary/associations/youngpro', label: 'Young Professionals', icon: Briefcase },
+          { path: '/auxiliary/associations/youth', label: 'Youth Org.', icon: Sparkles },
+          { path: '/auxiliary/associations/kids', label: 'Celeb Kids', icon: Star },
+        ],
+      },
+    ],
+  },
+  {
+    key: 'legal',
+    title: 'Church Legal Department',
+    icon: Scale,
+    basePath: '/legal/presbytery',
+    items: [
+      { path: '/legal/presbytery', label: 'Presbytery', icon: Shield, status: 'ongoing' },
+      { path: '/legal/legalities', label: 'Church Legalities', icon: Scale, status: 'ongoing' },
+    ],
+  },
+]
+
+export interface FlatNavItem extends NavItem {
+  departmentKey: string
+  departmentTitle: string
+  subDeptLabel?: string
+}
+
+export function getAllFlatItems(): FlatNavItem[] {
+  const result: FlatNavItem[] = []
+  for (const dept of NAV_DEPARTMENTS) {
+    if (dept.items) {
+      for (const item of dept.items) {
+        result.push({ ...item, departmentKey: dept.key, departmentTitle: dept.title })
+      }
+    }
+    if (dept.subDepartments) {
+      for (const sub of dept.subDepartments) {
+        for (const item of sub.items) {
+          result.push({ ...item, departmentKey: dept.key, departmentTitle: dept.title, subDeptLabel: sub.label })
+        }
+      }
+    }
+  }
+  return result
+}
+
+export function filterFlatItems(query: string, canViewGiving: boolean): FlatNavItem[] {
+  const q = query.toLowerCase().trim()
+  if (!q) return []
+  return getAllFlatItems()
+    .filter(item => !item.requiresPermission || (item.requiresPermission === 'view_giving' && canViewGiving))
+    .filter(item =>
+      item.label.toLowerCase().includes(q) ||
+      item.departmentTitle.toLowerCase().includes(q) ||
+      (item.subDeptLabel?.toLowerCase().includes(q) ?? false)
+    )
+}
+
+export function getVisibleDepartments(canViewGiving: boolean): NavDepartment[] {
+  return NAV_DEPARTMENTS.map(dept => {
+    if (dept.subDepartments) {
+      const subs = dept.subDepartments
+        .map(sub => ({
+          ...sub,
+          items: sub.items.filter(item => !item.requiresPermission || (item.requiresPermission === 'view_giving' && canViewGiving)),
+        }))
+        .filter(sub => sub.items.length > 0)
+      if (subs.length === 0) return null
+      return { ...dept, subDepartments: subs }
+    }
+    if (dept.items) {
+      const items = dept.items.filter(item => !item.requiresPermission || (item.requiresPermission === 'view_giving' && canViewGiving))
+      if (items.length === 0) return null
+      return { ...dept, items }
+    }
+    return dept
+  }).filter(Boolean) as NavDepartment[]
+}
+
+export function statusLabel(status?: NavStatus): string | null {
+  if (status === 'ongoing') return 'Ongoing'
+  if (status === 'coming_soon') return 'Soon'
+  return null
+}
+
+export function statusBadgeClass(status?: NavStatus): string {
+  if (status === 'ongoing') return 'bg-warning-light text-warning-text'
+  if (status === 'coming_soon') return 'bg-surface-hover text-muted'
+  return ''
+}
