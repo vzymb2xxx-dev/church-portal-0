@@ -16,7 +16,7 @@ import {
   type Event as ApiEvent,
   type User,
 } from '../lib/api'
-import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, FormModal, SearchableSelect, SortHeader, fmtDate, Table, TableHead, useCurrency, CURRENCY_OPTIONS, formatCurrency, type Currency } from '../lib/ui'
+import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, FormModal, SearchableSelect, SortHeader, fmtDate, Table, TableHead, TableRow, TableCell, useCurrency, CURRENCY_OPTIONS, formatCurrency, type Currency } from '../lib/ui'
 import { Plus, Pencil, Trash2, Search, HandCoins, X, CalendarDays, Check, XCircle } from 'lucide-react'
 
 const GIVING_TYPES = ['tithe', 'offering', 'pledge', 'donation', 'others'] as const
@@ -841,29 +841,29 @@ export function GivingPage() {
                 <SortHeader label="Type" sortBy="type" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
                 <SortHeader label="Member" sortBy="member" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
                 <SortHeader label="Amount" sortBy="amount" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
-                <th scope="col" className="px-4 py-3 text-left font-medium text-muted">Status</th>
-                <th scope="col" className="px-4 py-3 text-right font-medium text-muted">Actions</th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-muted">Status</th>
+                <th scope="col" className="px-4 py-3 text-right text-xs font-medium text-muted">Actions</th>
               </tr>
             </TableHead>
             <tbody className="divide-y divide-surface-divider">
               {visibleRecords.map((r) => (
-                <tr
+                <TableRow
                   key={r.id}
+                  clickable
                   onClick={() => setDetailRecord(r)}
-                  className="group cursor-pointer hover:bg-surface-hover transition-colors"
                 >
-                  <td className="px-4 py-3 text-ink">{fmtDate(r.given_at)}</td>
-                  <td className="px-4 py-3"><span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${TYPE_COLORS[r.type as GivingType].bg} ${TYPE_COLORS[r.type as GivingType].text}`}>{TYPE_LABELS[r.type as GivingType]}</span></td>
-                  <td className="px-4 py-3 min-w-0 max-w-[200px]">
-                    <span className="block truncate text-sm font-medium text-ink group-hover:text-primary transition-colors">
+                  <TableCell className="text-ink">{fmtDate(r.given_at)}</TableCell>
+                  <TableCell><span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${TYPE_COLORS[r.type as GivingType].bg} ${TYPE_COLORS[r.type as GivingType].text}`}>{TYPE_LABELS[r.type as GivingType]}</span></TableCell>
+                  <TableCell truncate>
+                    <span className="text-sm font-medium text-ink group-hover:text-primary transition-colors">
                       {r.member?.name ?? <span className="text-muted italic">Anonymous</span>}
                     </span>
-                  </td>
-                  <td className="px-4 py-3 text-right">
+                  </TableCell>
+                  <TableCell className="text-right">
                     <span className="font-medium text-ink">{r.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                     <span className="ml-1.5 rounded-full bg-surface px-1.5 py-0.5 text-[10px] font-semibold text-muted border border-surface-border align-middle">{r.currency_iso || 'USD'}</span>
-                  </td>
-                  <td className="px-4 py-3">
+                  </TableCell>
+                  <TableCell>
                     {r.status === 'approved' ? (
                       <span className="text-xs text-muted">—</span>
                     ) : (
@@ -874,7 +874,7 @@ export function GivingPage() {
                         )}
                       </div>
                     )}
-                  </td>
+                  </TableCell>
                   <td className="px-4 py-3 text-right space-x-2" onClick={(evt) => evt.stopPropagation()}>
                     {isApprover && r.status === 'pending' && (
                       <>
@@ -885,7 +885,7 @@ export function GivingPage() {
                     <button onClick={() => { setEditing(r); setShowForm(true) }} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Pencil size={14} strokeWidth={1.5} />Edit</button>
                     <button onClick={() => handleDelete(r.id)} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
                   </td>
-                </tr>
+                </TableRow>
               ))}
             </tbody>
           </Table>

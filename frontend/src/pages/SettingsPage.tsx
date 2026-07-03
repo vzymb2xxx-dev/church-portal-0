@@ -23,6 +23,8 @@ import {
   parseValidationErrors,
   Table,
   TableHead,
+  TableRow,
+  TableCell,
   ThemeModeSelector,
   useAccent,
   useConfirm,
@@ -331,29 +333,29 @@ function UserManagement({ token, currentUser }: { token: string; currentUser: Us
           <Table>
             <TableHead>
               <tr>
-                <th scope="col" className="px-4 py-3 text-left font-medium text-muted">Name</th>
-                <th scope="col" className="px-4 py-3 text-left font-medium text-muted">Email</th>
-                <th scope="col" className="px-4 py-3 text-left font-medium text-muted">Role</th>
-                <th scope="col" className="px-4 py-3 text-left font-medium text-muted">Status</th>
-                <th scope="col" className="px-4 py-3 text-right font-medium text-muted">Actions</th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-muted">Name</th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-muted">Email</th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-muted">Role</th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-muted">Status</th>
+                <th scope="col" className="px-4 py-3 text-right text-xs font-medium text-muted">Actions</th>
               </tr>
             </TableHead>
             <tbody className="divide-y divide-surface-divider">
               {filteredUsers.map(account => (
-                <tr key={account.id} onClick={() => setDetailUser(account)} className="group cursor-pointer transition-colors hover:bg-surface-hover">
-                  <td className="max-w-[220px] px-4 py-3">
-                    <span className="block truncate text-sm font-medium text-ink transition-colors group-hover:text-primary">{account.name}</span>
-                  </td>
-                  <td className="max-w-[260px] px-4 py-3 text-muted"><span className="block truncate">{account.email}</span></td>
-                  <td className="px-4 py-3 text-muted">{roleLabel(account.role)}</td>
-                  <td className="px-4 py-3">
+                <TableRow key={account.id} clickable onClick={() => setDetailUser(account)}>
+                  <TableCell truncate maxW="max-w-[220px]">
+                    <span className="text-sm font-medium text-ink transition-colors group-hover:text-primary">{account.name}</span>
+                  </TableCell>
+                  <TableCell truncate maxW="max-w-[260px]" className="text-muted">{account.email}</TableCell>
+                  <TableCell className="text-muted">{roleLabel(account.role)}</TableCell>
+                  <TableCell>
                     <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${account.is_active ? 'bg-success-light text-success-text' : 'bg-surface text-muted'}`}>{account.is_active ? 'Active' : 'Inactive'}</span>
-                  </td>
+                  </TableCell>
                   <td className="space-x-2 px-4 py-3 text-right" onClick={(evt) => evt.stopPropagation()}>
                     <button onClick={() => openEdit(account)} className="inline-flex min-h-[44px] items-center gap-1 rounded px-3 py-2 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Pencil size={14} strokeWidth={1.5} />Edit</button>
                     <button onClick={() => handleDelete(account.id)} disabled={account.id === currentUser.id} className="inline-flex min-h-[44px] items-center gap-1 rounded px-3 py-2 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-40"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
                   </td>
-                </tr>
+                </TableRow>
               ))}
             </tbody>
           </Table>

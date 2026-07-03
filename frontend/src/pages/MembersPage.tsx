@@ -15,7 +15,7 @@ import {
   STATUSES,
   GROWTH_STAGES,
 } from '../lib/api'
-import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, GrowthHistory, MemberDetailModal, FormModal, SearchableSelect, SortHeader, Table, TableHead } from '../lib/ui'
+import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, GrowthHistory, MemberDetailModal, FormModal, SearchableSelect, SortHeader, Table, TableHead, TableRow, TableCell } from '../lib/ui'
 import { Plus, Pencil, Trash2, Search, Loader2, X, ArrowUp } from 'lucide-react'
 
 type SortKey = 'name' | 'status' | 'growth_stage' | 'group'
@@ -443,42 +443,43 @@ export function MembersPage() {
             <TableHead>
               <tr>
                 <SortHeader label="Name" sortBy="name" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
-                <th scope="col" className="px-4 py-3 text-left font-medium text-muted">Phone</th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-muted">Phone</th>
                 <SortHeader label="Status" sortBy="status" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
                 <SortHeader label="Stage" sortBy="growth_stage" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
                 <SortHeader label="Group" sortBy="group" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
-                <th scope="col" className="px-4 py-3 text-left font-medium text-muted">Leader</th>
-                <th scope="col" className="px-4 py-3 text-right font-medium text-muted">Actions</th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-muted">Leader</th>
+                <th scope="col" className="px-4 py-3 text-right text-xs font-medium text-muted">Actions</th>
               </tr>
             </TableHead>
             <tbody className="divide-y divide-surface-divider">
               {sortedMembers.slice(0, showCount).map((m) => (
-                <tr 
+                <TableRow 
                   key={m.id} 
+                  clickable
                   onClick={() => startViewing(m)}
-                  className={`group cursor-pointer hover:bg-surface-hover transition-colors ${loadingId === m.id ? 'opacity-60' : ''}`}
+                  className={loadingId === m.id ? 'opacity-60' : ''}
                 >
-                  <td className="px-4 py-3 min-w-0 max-w-[200px]">
-                    <span className="text-sm font-medium text-ink group-hover:text-primary group-hover:underline transition-colors truncate">
+                  <TableCell truncate>
+                    <span className="text-sm font-medium text-ink group-hover:text-primary group-hover:underline transition-colors">
                       {m.name}
                     </span>
-                  </td>
-                  <td className="px-4 py-3 text-muted min-w-0 max-w-[150px] truncate">{m.phone}</td>
-                  <td className="px-4 py-3">
+                  </TableCell>
+                  <TableCell truncate maxW="max-w-[150px]" className="text-muted">{m.phone}</TableCell>
+                  <TableCell>
                     <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUSES[m.status].bg} ${STATUSES[m.status].text}`}>{STATUSES[m.status].label}</span>
-                  </td>
-                  <td className="px-4 py-3">
+                  </TableCell>
+                  <TableCell>
                     <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${GROWTH_STAGES[m.growth_stage].bg} ${GROWTH_STAGES[m.growth_stage].text}`}>{GROWTH_STAGES[m.growth_stage].label}</span>
-                  </td>
-                  <td className="px-4 py-3 text-muted min-w-0 max-w-[150px] truncate">{m.group?.name ?? '—'}</td>
-                  <td className="px-4 py-3 text-muted min-w-0 max-w-[150px] truncate">{m.leader?.name ?? '—'}</td>
+                  </TableCell>
+                  <TableCell truncate maxW="max-w-[150px]" className="text-muted">{m.group?.name ?? '—'}</TableCell>
+                  <TableCell truncate maxW="max-w-[150px]" className="text-muted">{m.leader?.name ?? '—'}</TableCell>
                   <td className="px-4 py-3 text-right space-x-2" onClick={(evt) => evt.stopPropagation()}>
                     <button onClick={() => startEditing(m)} disabled={loadingId === m.id} className="inline-flex items-center gap-1 rounded px-3 py-1.5 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px] disabled:opacity-60">
                       {loadingId === m.id ? <Loader2 size={14} strokeWidth={1.5} className="animate-spin" /> : <Pencil size={14} strokeWidth={1.5} />}Edit
                     </button>
                     <button onClick={() => handleDelete(m.id)} disabled={loadingId === m.id} className="inline-flex items-center gap-1 rounded px-3 py-1.5 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px] disabled:opacity-60"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
                   </td>
-                </tr>
+                </TableRow>
               ))}
             </tbody>
           </Table>

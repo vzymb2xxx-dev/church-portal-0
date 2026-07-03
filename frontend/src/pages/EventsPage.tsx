@@ -14,7 +14,7 @@ import {
   type EventPayload,
   type Member,
 } from '../lib/api'
-import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, FormModal, SortHeader, fmtDate, Table, TableHead, useCurrency } from '../lib/ui'
+import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, FormModal, SortHeader, fmtDate, Table, TableHead, TableRow, TableCell, useCurrency } from '../lib/ui'
 import { Plus, Pencil, Trash2, Search, CalendarDays, X, HandCoins, Users, UserCheck, Check } from 'lucide-react'
 
 const EVENT_TYPES = ['worship', 'cell_group', 'encounter', 'outreach', 'retreat', 'prayer', 'seminar', 'other'] as const
@@ -271,18 +271,18 @@ function EventDetailModal({ eventId, token, members, onClose, onError, onEdit }:
             {detail.giving_records.length > 0 && (
               <div>
                 <h3 className="text-sm font-semibold text-ink mb-2">Giving records</h3>
-                <div className="rounded-xl border border-surface-border overflow-hidden">
+                <div className="rounded-xl border border-surface-border">
                   <table className="w-full text-sm">
-                    <thead className="border-b border-surface-divider bg-surface">
+                    <thead className="border-b border-surface-divider bg-surface text-xs">
                       <tr>
-                        <th scope="col" className="px-3 py-2 text-left text-xs font-medium text-muted">Member</th>
-                        <th scope="col" className="px-3 py-2 text-left text-xs font-medium text-muted">Type</th>
-                        <th scope="col" className="px-3 py-2 text-right text-xs font-medium text-muted">Amount</th>
+                        <th scope="col" className="px-3 py-2 text-left font-medium text-muted">Member</th>
+                        <th scope="col" className="px-3 py-2 text-left font-medium text-muted">Type</th>
+                        <th scope="col" className="px-3 py-2 text-right font-medium text-muted">Amount</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-surface-divider">
                       {detail.giving_records.map(r => (
-                        <tr key={r.id}>
+                        <tr key={r.id} className="hover:bg-surface-hover transition-colors">
                           <td className="px-3 py-2 text-ink">{r.member?.name ?? <span className="text-muted italic">Anonymous</span>}</td>
                           <td className="px-3 py-2"><span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${GIVING_TYPE_COLORS[r.type as GivingType]?.bg ?? 'bg-surface'} ${GIVING_TYPE_COLORS[r.type as GivingType]?.text ?? 'text-muted'}`}>{r.type}</span></td>
                           <td className="px-3 py-2 text-right font-medium text-ink">{r.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span className="ml-1 rounded-full bg-surface px-1.5 py-0.5 text-[10px] font-medium text-muted">{r.currency_iso || 'USD'}</span></td>
@@ -591,30 +591,26 @@ export function EventsPage() {
                 <SortHeader label="Type" sortBy="type" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
                 <SortHeader label="Attendees" sortBy="attendees_count" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
                 <SortHeader label="Giving" sortBy="total_giving" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
-                <th scope="col" className="px-4 py-3 text-right font-medium text-muted">Actions</th>
+                <th scope="col" className="px-4 py-3 text-right text-xs font-medium text-muted">Actions</th>
               </tr>
             </TableHead>
             <tbody className="divide-y divide-surface-divider">
               {visibleEvents.map((e) => (
-                <tr 
-                  key={e.id}
-                  onClick={() => setDetailId(e.id)}
-                  className="group cursor-pointer hover:bg-surface-hover transition-colors"
-                >
-                  <td className="px-4 py-3 text-ink">{fmtDate(e.date)}</td>
-                  <td className="px-4 py-3 min-w-0 max-w-[200px]">
-                    <span className="block truncate text-sm font-medium text-ink group-hover:text-primary transition-colors">
+                <TableRow key={e.id} clickable onClick={() => setDetailId(e.id)}>
+                  <TableCell className="text-ink">{fmtDate(e.date)}</TableCell>
+                  <TableCell truncate>
+                    <span className="text-sm font-medium text-ink group-hover:text-primary transition-colors">
                       {e.name}
                     </span>
-                  </td>
-                  <td className="px-4 py-3"><span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${TYPE_COLORS[e.type].bg} ${TYPE_COLORS[e.type].text}`}>{TYPE_LABELS[e.type]}</span></td>
-                  <td className="px-4 py-3 text-muted">{e.attendees_count}</td>
-                  <td className="px-4 py-3 text-right font-medium text-ink">{e.total_giving === null ? '-' : format(e.total_giving)}</td>
+                  </TableCell>
+                  <TableCell><span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${TYPE_COLORS[e.type].bg} ${TYPE_COLORS[e.type].text}`}>{TYPE_LABELS[e.type]}</span></TableCell>
+                  <TableCell className="text-muted">{e.attendees_count}</TableCell>
+                  <TableCell className="text-right font-medium text-ink">{e.total_giving === null ? '-' : format(e.total_giving)}</TableCell>
                   <td className="px-4 py-3 text-right space-x-2" onClick={(evt) => evt.stopPropagation()}>
                     <button onClick={() => { setEditing(e); setShowForm(true) }} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Pencil size={14} strokeWidth={1.5} />Edit</button>
                     <button onClick={() => handleDelete(e.id)} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
                   </td>
-                </tr>
+                </TableRow>
               ))}
             </tbody>
           </Table>

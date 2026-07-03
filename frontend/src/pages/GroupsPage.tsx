@@ -11,7 +11,7 @@ import {
   type Member,
   STATUSES,
 } from '../lib/api'
-import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, FormModal, SortHeader, Table, TableHead } from '../lib/ui'
+import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, FormModal, SortHeader, Table, TableHead, TableRow, TableCell } from '../lib/ui'
 import { Plus, Pencil, Trash2, Search, X, Check } from 'lucide-react'
 
 function GroupForm({ group, members, onSave, onCancel, saving, onDirtyChange }: {
@@ -201,15 +201,15 @@ function GroupDetailModal({ group, onClose, onEdit }: { group: Group; onClose: (
                 <p className="px-3 py-4 text-sm text-muted text-center">No members in this group.</p>
               ) : (
                 <table className="w-full text-sm text-left">
-                  <thead className="bg-surface border-b border-surface-divider sticky top-0">
+                  <thead className="bg-surface border-b border-surface-divider sticky top-0 text-xs">
                     <tr>
-                      <th scope="col" className="px-4 py-2 font-medium text-muted text-xs uppercase tracking-wider">Name</th>
-                      <th scope="col" className="px-4 py-2 font-medium text-muted text-xs uppercase tracking-wider">Status</th>
+                      <th scope="col" className="px-4 py-2 font-medium text-muted">Name</th>
+                      <th scope="col" className="px-4 py-2 font-medium text-muted">Status</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-surface-divider text-ink">
                     {group.members.map((m) => (
-                      <tr key={m.id}>
+                      <tr key={m.id} className="hover:bg-surface-hover transition-colors">
                         <td className="px-4 py-2 font-medium">{m.name}</td>
                         <td className="px-4 py-2">
                           <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${STATUSES[m.status].bg} ${STATUSES[m.status].text}`}>{STATUSES[m.status].label}</span>
@@ -429,33 +429,31 @@ export function GroupsPage() {
               <tr>
                 <SortHeader label="Group Name" sortBy="name" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
                 <SortHeader label="Coordinator" sortBy="coordinator" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
-                <th scope="col" className="px-4 py-3 text-left font-medium text-muted">Description</th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-muted">Description</th>
                 <SortHeader label="Members" sortBy="members" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
-                <th scope="col" className="px-4 py-3 text-right font-medium text-muted">Actions</th>
+                <th scope="col" className="px-4 py-3 text-right text-xs font-medium text-muted">Actions</th>
               </tr>
             </TableHead>
             <tbody className="divide-y divide-surface-divider">
               {sortedGroups.map((g) => (
-                <tr
+                <TableRow
                   key={g.id}
+                  clickable
                   onClick={() => setDetailGroup(g)}
-                  className="group cursor-pointer hover:bg-surface-hover transition-colors"
                 >
-                  <td className="px-4 py-3 min-w-0 max-w-[200px]">
-                    <span className="text-sm font-medium text-ink group-hover:text-primary transition-colors truncate block">{g.name}</span>
-                  </td>
-                  <td className="px-4 py-3 text-muted min-w-0 max-w-[150px] truncate">{g.coordinator?.name ?? <span className="italic">—</span>}</td>
-                  <td className="px-4 py-3 text-muted min-w-0 max-w-[240px]">
-                    <span className="block truncate">{g.description ?? <span className="italic">—</span>}</span>
-                  </td>
-                  <td className="px-4 py-3 text-center">
+                  <TableCell truncate>
+                    <span className="text-sm font-medium text-ink group-hover:text-primary transition-colors">{g.name}</span>
+                  </TableCell>
+                  <TableCell truncate maxW="max-w-[150px]" className="text-muted">{g.coordinator?.name ?? <span className="italic">—</span>}</TableCell>
+                  <TableCell truncate maxW="max-w-[240px]" className="text-muted">{g.description ?? <span className="italic">—</span>}</TableCell>
+                  <TableCell className="text-center">
                     <span className="inline-block rounded-full bg-surface px-2.5 py-0.5 text-xs font-medium text-ink">{g.members.length}</span>
-                  </td>
+                  </TableCell>
                   <td className="px-4 py-3 text-right space-x-2" onClick={(evt) => evt.stopPropagation()}>
                     <button onClick={() => { setEditing(g); setShowForm(true) }} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Pencil size={14} strokeWidth={1.5} />Edit</button>
                     <button onClick={() => handleDelete(g.id)} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
                   </td>
-                </tr>
+                </TableRow>
               ))}
             </tbody>
           </Table>

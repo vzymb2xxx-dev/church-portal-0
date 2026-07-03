@@ -14,7 +14,7 @@ import {
   type PrayerStatus,
   type User,
 } from '../lib/api'
-import { EmptyState, ErrorBanner, FieldError, FormModal, MemberTableSkeleton, parseValidationErrors, SearchableSelect, Table, TableHead, useConfirm, useToast, useUndoToast, fmtDate } from '../lib/ui'
+import { EmptyState, ErrorBanner, FieldError, FormModal, MemberTableSkeleton, parseValidationErrors, SearchableSelect, Table, TableHead, TableRow, TableCell, useConfirm, useToast, useUndoToast, fmtDate } from '../lib/ui'
 import { CheckCircle2, EyeOff, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 
 const CATEGORIES: { value: PrayerCategory; label: string }[] = [
@@ -420,12 +420,12 @@ export function PrayerRequestsPage() {
           <Table>
             <TableHead>
               <tr>
-                <th scope="col" className="px-4 py-3 text-left font-medium text-muted">Request</th>
-                <th scope="col" className="px-4 py-3 text-left font-medium text-muted">Member</th>
-                <th scope="col" className="px-4 py-3 text-left font-medium text-muted">Assigned</th>
-                <th scope="col" className="px-4 py-3 text-left font-medium text-muted">Status</th>
-                <th scope="col" className="px-4 py-3 text-left font-medium text-muted">Priority</th>
-                <th scope="col" className="px-4 py-3 text-right font-medium text-muted">Actions</th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-muted">Request</th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-muted">Member</th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-muted">Assigned</th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-muted">Status</th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-muted">Priority</th>
+                <th scope="col" className="px-4 py-3 text-right text-xs font-medium text-muted">Actions</th>
               </tr>
             </TableHead>
             <tbody className="divide-y divide-surface-divider">
@@ -433,23 +433,23 @@ export function PrayerRequestsPage() {
                 const status = statusMeta(request.status)
                 const priority = priorityMeta(request.priority)
                 return (
-                  <tr key={request.id} onClick={() => setDetailRequest(request)} className="group cursor-pointer transition-colors hover:bg-surface-hover">
-                    <td className="min-w-0 max-w-[260px] px-4 py-3">
+                  <TableRow key={request.id} clickable onClick={() => setDetailRequest(request)}>
+                    <TableCell maxW="max-w-[260px]" truncate>
                       <span className="flex items-center gap-1.5">
-                        <span className="block truncate text-sm font-medium text-ink transition-colors group-hover:text-primary">{request.title}</span>
+                        <span className="text-sm font-medium text-ink transition-colors group-hover:text-primary">{request.title}</span>
                         {request.is_confidential && <EyeOff size={13} strokeWidth={1.5} className="shrink-0 text-error-text" aria-label="Confidential" />}
                       </span>
-                      <span className="mt-0.5 block truncate text-xs text-muted">{categoryLabel(request.category)}</span>
-                    </td>
-                    <td className="px-4 py-3 text-muted min-w-0 max-w-[150px] truncate">{request.member?.name ?? <span className="italic">-</span>}</td>
-                    <td className="px-4 py-3 text-muted min-w-0 max-w-[150px] truncate">{request.assignee?.name ?? <span className="italic">Unassigned</span>}</td>
-                    <td className="px-4 py-3"><span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${status.className}`}>{status.label}</span></td>
-                    <td className="px-4 py-3"><span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${priority.className}`}>{priority.label}</span></td>
+                      <span className="mt-0.5 block text-xs text-muted">{categoryLabel(request.category)}</span>
+                    </TableCell>
+                    <TableCell truncate maxW="max-w-[150px]" className="text-muted">{request.member?.name ?? <span className="italic">-</span>}</TableCell>
+                    <TableCell truncate maxW="max-w-[150px]" className="text-muted">{request.assignee?.name ?? <span className="italic">Unassigned</span>}</TableCell>
+                    <TableCell><span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${status.className}`}>{status.label}</span></TableCell>
+                    <TableCell><span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${priority.className}`}>{priority.label}</span></TableCell>
                     <td className="space-x-2 px-4 py-3 text-right" onClick={(evt) => evt.stopPropagation()}>
                       <button onClick={() => openEdit(request)} className="inline-flex min-h-[44px] items-center gap-1 rounded px-3 py-2 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Pencil size={14} strokeWidth={1.5} />Edit</button>
                       <button onClick={() => handleDelete(request.id)} className="inline-flex min-h-[44px] items-center gap-1 rounded px-3 py-2 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
                     </td>
-                  </tr>
+                  </TableRow>
                 )
               })}
             </tbody>

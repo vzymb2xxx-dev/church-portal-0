@@ -293,18 +293,18 @@ function CaseStudies() {
 
       <div className="overflow-hidden rounded-xl border border-surface-border bg-surface">
         <table className="w-full text-xs text-left">
-          <thead className="bg-surface-hover border-b border-surface-divider text-muted uppercase tracking-wider font-semibold text-[10px]">
+          <thead className="bg-surface-hover border-b border-surface-divider text-muted font-semibold">
             <tr>
-              <th className="px-4 py-2.5">Case Title</th>
-              <th className="px-4 py-2.5">Filed</th>
-              <th className="px-4 py-2.5">Assigned To</th>
-              <th className="px-4 py-2.5">Status</th>
-              <th className="px-4 py-2.5 text-right">Actions</th>
+              <th className="px-4 py-2.5 font-medium text-muted">Case Title</th>
+              <th className="px-4 py-2.5 font-medium text-muted">Filed</th>
+              <th className="px-4 py-2.5 font-medium text-muted">Assigned To</th>
+              <th className="px-4 py-2.5 font-medium text-muted">Status</th>
+              <th className="px-4 py-2.5 text-right font-medium text-muted">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-surface-divider text-ink">
             {cases.map(c => (
-              <tr key={c.id} className="hover:bg-surface-hover/30">
+              <tr key={c.id} className="hover:bg-surface-hover transition-colors">
                 <td className="px-4 py-3">
                   <p className="font-semibold">{c.title}</p>
                   <p className="text-[10px] text-muted mt-0.5 line-clamp-1">{c.notes}</p>
@@ -315,7 +315,7 @@ function CaseStudies() {
                   <select
                     value={c.status}
                     onChange={e => handleStatusChange(c.id, e.target.value as CaseLog['status'])}
-                    className={`rounded-full px-2.5 py-0.5 font-semibold text-[10px] border-0 cursor-pointer ${statusColors[c.status]}`}
+                    className={`rounded-full px-2.5 py-0.5 font-semibold text-[10px] border-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring ${statusColors[c.status]}`}
                   >
                     <option value="Open">Open</option>
                     <option value="Under Review">Under Review</option>
@@ -324,7 +324,7 @@ function CaseStudies() {
                   </select>
                 </td>
                 <td className="px-4 py-3 text-right">
-                  <button onClick={() => save(cases.filter(x => x.id !== c.id))} className="text-muted hover:text-error-text transition"><Trash2 size={14} /></button>
+                  <button onClick={() => save(cases.filter(x => x.id !== c.id))} className="text-muted hover:text-error-text transition inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Trash2 size={14} /></button>
                 </td>
               </tr>
             ))}
@@ -569,18 +569,18 @@ function OrdinationRegister() {
 
       <div className="overflow-hidden rounded-xl border border-surface-border bg-surface">
         <table className="w-full text-xs text-left">
-          <thead className="bg-surface-hover border-b border-surface-divider text-muted uppercase tracking-wider font-semibold text-[10px]">
+          <thead className="bg-surface-hover border-b border-surface-divider text-muted font-semibold">
             <tr>
-              <th className="px-4 py-2.5">Name</th>
-              <th className="px-4 py-2.5">Title</th>
-              <th className="px-4 py-2.5">Date Ordained</th>
-              <th className="px-4 py-2.5">Status</th>
-              <th className="px-4 py-2.5 text-right">Actions</th>
+              <th className="px-4 py-2.5 font-medium text-muted">Name</th>
+              <th className="px-4 py-2.5 font-medium text-muted">Title</th>
+              <th className="px-4 py-2.5 font-medium text-muted">Date Ordained</th>
+              <th className="px-4 py-2.5 font-medium text-muted">Status</th>
+              <th className="px-4 py-2.5 text-right font-medium text-muted">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-surface-divider text-ink">
             {persons.map(p => (
-              <tr key={p.id} className="hover:bg-surface-hover/30">
+              <tr key={p.id} className="hover:bg-surface-hover transition-colors">
                 <td className="px-4 py-3 font-semibold">{p.name}</td>
                 <td className="px-4 py-3">
                   <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary">
@@ -594,8 +594,8 @@ function OrdinationRegister() {
                 </td>
                 <td className="px-4 py-3 text-right">
                   <div className="flex justify-end gap-2">
-                    <button onClick={() => handleStatusToggle(p.id)} className="text-muted hover:text-ink transition" title="Toggle status"><UserCheck size={14} /></button>
-                    <button onClick={() => save(persons.filter(x => x.id !== p.id))} className="text-muted hover:text-error-text transition" title="Remove"><Trash2 size={14} /></button>
+                    <button onClick={() => handleStatusToggle(p.id)} className="text-muted hover:text-ink transition inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring" title="Toggle status"><UserCheck size={14} /></button>
+                    <button onClick={() => save(persons.filter(x => x.id !== p.id))} className="text-muted hover:text-error-text transition inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring" title="Remove"><Trash2 size={14} /></button>
                   </div>
                 </td>
               </tr>

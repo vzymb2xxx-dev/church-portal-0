@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useOutletContext, useParams, useNavigate } from 'react-router-dom'
 import {
   toggleLesson,
@@ -7,7 +7,7 @@ import {
   type KenosisEnrollment,
   type KenosisMember,
 } from '../lib/api'
-import { Skeleton, FormModal, useConfirm, useToast, useAccent, Table, TableHead, SortHeader } from '../lib/ui'
+import { Skeleton, FormModal, useConfirm, useToast, useAccent, Table, TableHead, TableRow, TableCell, TableEmpty, SortHeader } from '../lib/ui'
 import { DepartmentPage, type DeptTabGroup } from '../lib/DepartmentPage'
 import { MonitoringSheet, LessonsManager } from './DiscipleshipPage'
 import {
@@ -560,34 +560,36 @@ function KenosisStudentsManager() {
               <SortHeader label="Group"    sortBy="group"    sortKey={sortKey} sortDir={sortDir} onSort={k => toggleSort(k as typeof sortKey)} />
               <SortHeader label="Role"     sortBy="role"     sortKey={sortKey} sortDir={sortDir} onSort={k => toggleSort(k as typeof sortKey)} />
               <SortHeader label="Category" sortBy="category" sortKey={sortKey} sortDir={sortDir} onSort={k => toggleSort(k as typeof sortKey)} />
-              <th scope="col" className="px-4 py-3 text-right font-medium text-muted">Actions</th>
+              <th scope="col" className="px-4 py-3 text-right text-xs font-medium text-muted">Actions</th>
             </tr>
           </TableHead>
           <tbody className="divide-y divide-surface-divider">
             {filtered.map(student => (
-              <tr
+              <TableRow
                 key={student.id}
+                clickable
                 onClick={() => openView(student)}
-                className="group cursor-pointer hover:bg-surface-hover transition-colors"
               >
-                <td className="px-4 py-3 text-sm font-medium text-ink group-hover:text-primary group-hover:underline transition-colors">
-                  {student.name}
-                </td>
-                <td className="px-4 py-3 text-sm text-muted">{student.groupName || 'â€”'}</td>
-                <td className="px-4 py-3">
+                <TableCell truncate>
+                  <span className="text-sm font-medium text-ink group-hover:text-primary group-hover:underline transition-colors">
+                    {student.name}
+                  </span>
+                </TableCell>
+                <TableCell truncate className="text-muted">{student.groupName || '—'}</TableCell>
+                <TableCell>
                   {student.roleName ? (
                     <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${student.roleName === 'Leader' ? 'bg-growth-5 text-growth-5-text' : 'bg-accent-light text-accent-text'}`}>
                       {student.roleName}
                     </span>
-                  ) : <span className="text-sm text-muted">â€”</span>}
-                </td>
-                <td className="px-4 py-3">
+                  ) : <span className="text-sm text-muted">—</span>}
+                </TableCell>
+                <TableCell>
                   <div className="flex flex-wrap gap-1">
                     {student.categories.map(cat => (
                       <span key={cat} className={`inline-block rounded px-2 py-0.5 text-xs font-medium ${TRACK_COLORS[cat] ?? 'bg-surface-hover text-muted'}`}>{cat}</span>
                     ))}
                   </div>
-                </td>
+                </TableCell>
                 <td className="px-4 py-3 text-right space-x-1" onClick={e => e.stopPropagation()}>
                   <button
                     onClick={() => openEdit(student)}
@@ -602,7 +604,7 @@ function KenosisStudentsManager() {
                     <Trash2 size={14} strokeWidth={1.5} />Delete
                   </button>
                 </td>
-              </tr>
+              </TableRow>
             ))}
           </tbody>
         </Table>
@@ -1073,9 +1075,7 @@ function ThreeFCategorizer({ token: _token, members }: { token: string; members:
           </thead>
           <tbody className="divide-y divide-surface-divider text-ink">
             {filteredMembers.length === 0 ? (
-              <tr>
-                <td colSpan={3} className="py-8 text-center text-muted">No members found.</td>
-              </tr>
+              <TableEmpty colSpan={3} message="No members found." />
             ) : (
               filteredMembers.map(m => {
                 const cat = categoryMap[m.id] || ''
@@ -1084,15 +1084,15 @@ function ThreeFCategorizer({ token: _token, members }: { token: string; members:
                   cat === 'Feasible'     ? 'bg-accent-light text-accent-text' :
                   cat === 'Foundational' ? 'bg-primary-light text-primary-text' : ''
                 return (
-                  <tr key={m.id} className="hover:bg-surface-hover/20">
+                  <tr key={m.id} className="hover:bg-surface-hover transition-colors">
                     <td className="px-4 py-2.5 font-medium">{m.name}</td>
-                    <td className="px-4 py-2.5 text-muted capitalize">{m.growth_stage?.replace('_', ' ') ?? 'â€”'}</td>
+                    <td className="px-4 py-2.5 text-muted capitalize">{m.growth_stage?.replace('_', ' ') ?? '—'}</td>
                     <td className="px-4 py-2.5">
                       <div className="flex items-center gap-2">
                         <select
                           value={cat}
                           onChange={e => handleSetCategory(m.id, e.target.value as any)}
-                          className="rounded border border-input-border bg-bg px-2 py-0.5 text-xs text-ink outline-none focus:border-primary"
+                          className="rounded border border-input-border bg-bg px-2 py-0.5 text-xs text-ink outline-none focus:border-primary focus:ring-1 focus:ring-primary"
                         >
                           <option value="">Unclassified</option>
                           <option value="Functional">Functional</option>

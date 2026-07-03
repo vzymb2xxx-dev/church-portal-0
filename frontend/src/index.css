@@ -350,7 +350,29 @@ body {
 
 /* Zebra striping for data tables — improves scanability on wide tables */
 table tbody tr:nth-child(even) {
-  background-color: oklch(from var(--color-surface) l c h / 0.5);
+  background-color: oklch(from var(--color-surface) l c h / 0.35);
+}
+
+/* Smooth hover transition baseline for all table rows */
+table tbody tr {
+  transition: background-color 150ms ease;
+}
+
+/* Scroll shadow — horizontal scroll hint for wide tables */
+.scroll-shadow {
+  position: relative;
+}
+.scroll-shadow::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 2rem;
+  pointer-events: none;
+  background: linear-gradient(to right, transparent, var(--color-bg));
+  opacity: 0.6;
+  border-radius: 0 0.75rem 0.75rem 0;
 }
 
 /* ponytail: safe-area-inset-bottom for iOS home indicator */

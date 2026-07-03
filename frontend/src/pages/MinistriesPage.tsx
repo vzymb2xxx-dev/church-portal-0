@@ -215,17 +215,17 @@ function MinistryDetailModal({ ministryId, token, onClose, onEdit }: {
                 <p className="px-3 py-4 text-sm text-muted text-center">No members assigned yet.</p>
               ) : (
                 <table className="w-full text-sm text-left">
-                  <thead className="bg-surface border-b border-surface-divider sticky top-0">
+                  <thead className="bg-surface border-b border-surface-divider sticky top-0 text-xs">
                     <tr>
-                      <th scope="col" className="px-4 py-2 font-medium text-muted text-xs uppercase tracking-wider">Name</th>
-                      <th scope="col" className="px-4 py-2 font-medium text-muted text-xs uppercase tracking-wider">Stage</th>
-                      <th scope="col" className="px-4 py-2 font-medium text-muted text-xs uppercase tracking-wider">Role</th>
-                      <th scope="col" className="px-4 py-2 text-right font-medium text-muted text-xs uppercase tracking-wider">Remove</th>
+                      <th scope="col" className="px-4 py-2 font-medium text-muted">Name</th>
+                      <th scope="col" className="px-4 py-2 font-medium text-muted">Stage</th>
+                      <th scope="col" className="px-4 py-2 font-medium text-muted">Role</th>
+                      <th scope="col" className="px-4 py-2 text-right font-medium text-muted">Remove</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-surface-divider text-ink">
                     {detail.members.map(m => (
-                      <tr key={m.id}>
+                      <tr key={m.id} className="hover:bg-surface-hover transition-colors">
                         <td className="px-4 py-2 font-medium">{m.name}</td>
                         <td className="px-4 py-2">
                           <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${GROWTH_STAGES[m.growth_stage].bg} ${GROWTH_STAGES[m.growth_stage].text}`}>
@@ -245,7 +245,7 @@ function MinistryDetailModal({ ministryId, token, onClose, onEdit }: {
                           </select>
                         </td>
                         <td className="px-4 py-2 text-right">
-                          <button onClick={() => handleRemove(m.id)} disabled={busy} className="rounded p-1.5 text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60" aria-label={`Remove ${m.name}`}>
+                          <button onClick={() => handleRemove(m.id)} disabled={busy} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded p-1.5 text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60" aria-label={`Remove ${m.name}`}>
                             <X size={16} strokeWidth={1.5} />
                           </button>
                         </td>

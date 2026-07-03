@@ -163,7 +163,7 @@ export function MonitoringSheet({ token }: { token: string }) {
           No members found.
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-surface-border bg-surface">
+        <div className="overflow-x-auto rounded-xl border border-surface-border bg-surface scroll-shadow">
           <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-surface-border bg-surface-hover text-left">
@@ -191,7 +191,7 @@ export function MonitoringSheet({ token }: { token: string }) {
             </thead>
             <tbody>
               {filteredMembers.map(member => (
-                <tr key={member.id} className="border-b border-surface-divider hover:bg-surface-hover/50">
+                <tr key={member.id} className="border-b border-surface-divider hover:bg-surface-hover/50 transition-colors">
                   <td className="sticky left-0 z-10 bg-surface px-3 py-2 whitespace-nowrap">
                     <div className="font-medium text-ink">{member.name}</div>
                     {member.church_role && (
@@ -381,7 +381,7 @@ function KenosisEnrollmentSheet({ token }: { token: string }) {
           No Kenosis students found.
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-surface-border bg-surface">
+        <div className="overflow-x-auto rounded-xl border border-surface-border bg-surface scroll-shadow">
           <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-surface-border bg-surface-hover text-left">
@@ -401,7 +401,7 @@ function KenosisEnrollmentSheet({ token }: { token: string }) {
             </thead>
             <tbody>
               {filteredMembers.map(member => (
-                <tr key={member.id} className="border-b border-surface-divider hover:bg-surface-hover/50">
+                <tr key={member.id} className="border-b border-surface-divider hover:bg-surface-hover/50 transition-colors">
                   <td className="sticky left-0 z-10 bg-surface px-3 py-2 whitespace-nowrap">
                     <div className="font-medium text-ink">{member.name}</div>
                     <div className="flex items-center gap-1.5 mt-0.5">
@@ -796,22 +796,22 @@ export function LessonsManager({ token }: { token: string }) {
               ) : (
                 <div className="overflow-hidden rounded-xl border border-surface-border bg-surface">
                   <table className="w-full text-sm text-left">
-                    <thead className="bg-surface-hover border-b border-surface-divider">
+                    <thead className="bg-surface-hover border-b border-surface-divider text-xs">
                       <tr>
-                        <th scope="col" className="px-4 py-2 font-medium text-muted text-xs uppercase tracking-wider">Name</th>
-                        <th scope="col" className="px-4 py-2 font-medium text-muted text-xs uppercase tracking-wider">Order</th>
-                        <th scope="col" className="px-4 py-2 text-right font-medium text-muted text-xs uppercase tracking-wider">Actions</th>
+                        <th scope="col" className="px-4 py-2 font-medium text-muted">Name</th>
+                        <th scope="col" className="px-4 py-2 font-medium text-muted">Order</th>
+                        <th scope="col" className="px-4 py-2 text-right font-medium text-muted">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-surface-divider text-ink">
                       {grouped[track].sort((a, b) => a.sort_order - b.sort_order).map(l => (
-                        <tr key={l.id}>
+                        <tr key={l.id} className="hover:bg-surface-hover transition-colors">
                           <td className="px-4 py-2.5 font-medium">{l.name}</td>
                           <td className="px-4 py-2.5 text-muted">{l.sort_order}</td>
                           <td className="px-4 py-2.5 text-right">
                             <div className="flex justify-end gap-1">
-                              <button onClick={() => { setEditing(l); setShowForm(true) }} className="rounded p-1.5 text-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring" aria-label={`Edit ${l.name}`}><Pencil size={14} strokeWidth={1.5} /></button>
-                              <button onClick={() => handleDelete(l.id)} className="rounded p-1.5 text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring" aria-label={`Delete ${l.name}`}><Trash2 size={14} strokeWidth={1.5} /></button>
+                              <button onClick={() => { setEditing(l); setShowForm(true) }} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded p-1.5 text-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring" aria-label={`Edit ${l.name}`}><Pencil size={14} strokeWidth={1.5} /></button>
+                              <button onClick={() => handleDelete(l.id)} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded p-1.5 text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring" aria-label={`Delete ${l.name}`}><Trash2 size={14} strokeWidth={1.5} /></button>
                             </div>
                           </td>
                         </tr>

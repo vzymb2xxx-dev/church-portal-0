@@ -10,7 +10,7 @@ import {
   type Member,
   STATUSES,
 } from '../lib/api'
-import { EmptyState, ErrorBanner, FieldError, FormModal, MemberTableSkeleton, parseValidationErrors, SortHeader, Table, TableHead, useConfirm, useToast, useUndoToast } from '../lib/ui'
+import { EmptyState, ErrorBanner, FieldError, FormModal, MemberTableSkeleton, parseValidationErrors, SortHeader, Table, TableHead, TableRow, TableCell, useConfirm, useToast, useUndoToast } from '../lib/ui'
 import { Check, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 
 type SortKey = 'name' | 'members' | 'phone'
@@ -198,15 +198,15 @@ function HouseholdDetailModal({ household, onClose, onEdit }: { household: House
                 <p className="px-3 py-4 text-center text-sm text-muted">No members assigned to this household.</p>
               ) : (
                 <table className="w-full text-left text-sm">
-                  <thead className="sticky top-0 border-b border-surface-divider bg-surface">
+                  <thead className="sticky top-0 border-b border-surface-divider bg-surface text-xs">
                     <tr>
-                      <th scope="col" className="px-4 py-2 text-xs font-medium uppercase text-muted">Name</th>
-                      <th scope="col" className="px-4 py-2 text-xs font-medium uppercase text-muted">Status</th>
+                      <th scope="col" className="px-4 py-2 font-medium text-muted">Name</th>
+                      <th scope="col" className="px-4 py-2 font-medium text-muted">Status</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-surface-divider text-ink">
                     {members.map(member => (
-                      <tr key={member.id}>
+                      <tr key={member.id} className="hover:bg-surface-hover transition-colors">
                         <td className="px-4 py-2 font-medium">{member.name}</td>
                         <td className="px-4 py-2">
                           <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${STATUSES[member.status].bg} ${STATUSES[member.status].text}`}>{STATUSES[member.status].label}</span>
@@ -410,29 +410,29 @@ export function HouseholdsPage() {
               <tr>
                 <SortHeader label="Household" sortBy="name" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
                 <SortHeader label="Phone" sortBy="phone" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
-                <th scope="col" className="px-4 py-3 text-left font-medium text-muted">Address</th>
+                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-muted">Address</th>
                 <SortHeader label="Members" sortBy="members" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
-                <th scope="col" className="px-4 py-3 text-right font-medium text-muted">Actions</th>
+                <th scope="col" className="px-4 py-3 text-right text-xs font-medium text-muted">Actions</th>
               </tr>
             </TableHead>
             <tbody className="divide-y divide-surface-divider">
               {sortedHouseholds.map(household => {
                 const memberCount = household.members?.length ?? household.members_count ?? 0
                 return (
-                  <tr key={household.id} onClick={() => setDetailHousehold(household)} className="group cursor-pointer transition-colors hover:bg-surface-hover">
-                    <td className="max-w-[220px] px-4 py-3">
-                      <span className="block truncate text-sm font-medium text-ink transition-colors group-hover:text-primary">{household.name}</span>
-                    </td>
-                    <td className="px-4 py-3 text-muted min-w-0 max-w-[150px] truncate">{household.phone || <span className="italic">-</span>}</td>
-                    <td className="max-w-[260px] px-4 py-3 text-muted"><span className="block truncate">{household.address || <span className="italic">-</span>}</span></td>
-                    <td className="px-4 py-3 text-center">
+                  <TableRow key={household.id} clickable onClick={() => setDetailHousehold(household)}>
+                    <TableCell truncate>
+                      <span className="text-sm font-medium text-ink transition-colors group-hover:text-primary">{household.name}</span>
+                    </TableCell>
+                    <TableCell truncate maxW="max-w-[150px]" className="text-muted">{household.phone || <span className="italic">-</span>}</TableCell>
+                    <TableCell truncate maxW="max-w-[260px]" className="text-muted">{household.address || <span className="italic">-</span>}</TableCell>
+                    <TableCell className="text-center">
                       <span className="inline-block rounded-full bg-surface px-2.5 py-0.5 text-xs font-medium text-ink">{memberCount}</span>
-                    </td>
+                    </TableCell>
                     <td className="space-x-2 px-4 py-3 text-right" onClick={(evt) => evt.stopPropagation()}>
                       <button onClick={() => openEdit(household)} className="inline-flex min-h-[44px] items-center gap-1 rounded px-3 py-2 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Pencil size={14} strokeWidth={1.5} />Edit</button>
                       <button onClick={() => handleDelete(household.id)} className="inline-flex min-h-[44px] items-center gap-1 rounded px-3 py-2 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
                     </td>
-                  </tr>
+                  </TableRow>
                 )
               })}
             </tbody>

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback, forwardRef, createContext, useContext, useMemo, useId } from 'react'
-import { AlertCircle, X, Trash2, Sun, Moon, Monitor, ArrowUpRight, Pencil, CheckCircle, Undo2, ChevronDown, ArrowUpDown, Upload, Loader2, Download } from 'lucide-react'
+import { AlertCircle, X, Trash2, Sun, Moon, Monitor, ArrowUpRight, Pencil, CheckCircle, Undo2, ChevronDown, ArrowUpDown, ArrowUp, ArrowDown, Upload, Loader2, Download } from 'lucide-react'
 import { GROWTH_STAGES, STATUSES, type GrowthLog, type Member, fetchSettings, updateSettings, importData } from './api'
 
 /* ─── Disclosure (Progressive Disclosure) ─── */
@@ -805,10 +805,11 @@ export function SortHeader({ label, sortBy, sortKey, sortDir, onSort }: {
 }) {
   const active = sortKey === sortBy
   const ariaDir = !active ? 'none' : sortDir === 'asc' ? 'ascending' : 'descending'
+  const SortIcon = !active ? ArrowUpDown : sortDir === 'asc' ? ArrowUp : ArrowDown
   return (
-    <th scope="col" className="px-4 py-3 text-left font-medium text-muted" aria-sort={ariaDir}>
+    <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-muted" aria-sort={ariaDir}>
       <button onClick={() => onSort(sortBy)} className="inline-flex items-center gap-1 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring rounded">
-        {label} <ArrowUpDown size={12} strokeWidth={1.5} className={active ? 'text-primary' : 'text-muted'} />
+        {label} <SortIcon size={12} strokeWidth={1.5} className={active ? 'text-primary' : 'text-muted'} />
       </button>
     </th>
   )
@@ -847,9 +848,66 @@ Table.displayName = 'Table'
 
 export function TableHead({ children }: { children: React.ReactNode; sticky?: boolean }) {
   return (
-    <thead className="sticky top-0 z-10 border-b border-surface-divider bg-surface">
+    <thead className="sticky top-0 z-10 border-b border-surface-divider bg-surface text-xs">
       {children}
     </thead>
+  )
+}
+
+/* ─── TableRow — consistent row with hover, keyboard nav, active state ─── */
+interface TableRowProps extends React.HTMLAttributes<HTMLTableRowElement> {
+  clickable?: boolean
+  children: React.ReactNode
+}
+
+export function TableRow({ clickable = false, children, className, ...props }: TableRowProps) {
+  return (
+    <tr
+      {...(clickable ? { tabIndex: 0, role: 'button' } : {})}
+      className={`group transition-colors hover:bg-surface-hover ${
+        clickable ? 'cursor-pointer active:bg-surface-hover/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-input-focus-ring' : ''
+      } ${className ?? ''}`}
+      onKeyDown={clickable ? (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          ;(e.currentTarget as HTMLElement).click()
+        }
+      } : undefined}
+      {...props}
+    >
+      {children}
+    </tr>
+  )
+}
+
+/* ─── TableCell — consistent td with optional truncation ─── */
+interface TableCellProps extends React.TdHTMLAttributes<HTMLTableCellElement> {
+  truncate?: boolean
+  maxW?: string
+  children: React.ReactNode
+}
+
+export function TableCell({ truncate = false, maxW, children, className, ...props }: TableCellProps) {
+  return (
+    <td
+      className={`px-4 py-3 text-sm ${
+        truncate ? `min-w-0 ${maxW ?? 'max-w-[200px]'}` : ''
+      } ${className ?? ''}`}
+      {...props}
+    >
+      {truncate ? <span className="block truncate">{children}</span> : children}
+    </td>
+  )
+}
+
+/* ─── TableEmpty — standardized empty row ─── */
+export function TableEmpty({ colSpan, message }: { colSpan: number; message?: string }) {
+  return (
+    <tr>
+      <td colSpan={colSpan} className="py-10 text-center text-sm text-muted">
+        {message ?? 'No data found.'}
+      </td>
+    </tr>
   )
 }
 
