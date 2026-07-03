@@ -16,11 +16,13 @@ class UserRequest extends FormRequest
 
     public function rules(): array
     {
+        $sometimes = $this->isMethod('PATCH') || $this->isMethod('PUT');
+
         return [
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($this->route('user'))],
-            'password' => ['required', 'string', 'min:8'],
-            'role' => ['required', Rule::in(self::ROLES)],
+            'name' => [$sometimes ? 'sometimes' : 'required', 'required', 'string', 'max:255'],
+            'email' => [$sometimes ? 'sometimes' : 'required', 'required', 'email', 'max:255', Rule::unique('users')->ignore($this->route('user'))],
+            'password' => [$sometimes ? 'sometimes' : 'required', 'required', 'string', 'min:8'],
+            'role' => [$sometimes ? 'sometimes' : 'required', 'required', Rule::in(self::ROLES)],
             'is_active' => ['sometimes', 'boolean'],
             'member_id' => ['nullable', 'exists:members,id'],
         ];

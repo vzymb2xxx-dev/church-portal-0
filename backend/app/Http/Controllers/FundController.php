@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\FundRequest;
 use App\Models\Fund;
 use App\Models\FundTransaction;
 use Illuminate\Http\JsonResponse;
@@ -11,6 +12,8 @@ class FundController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
+        $this->authorize('viewAny', Fund::class);
+
         $query = Fund::query();
 
         if ($request->has('search') && $request->input('search') !== '') {
@@ -27,13 +30,13 @@ class FundController extends Controller
         // Batch compute contributions and withdrawals for all funds to avoid N+1
         $fundIds = $page->getCollection()->pluck('id');
         
-        $contributions = FundTransaction::whereIn('fund_id', $fundIds)
+        $contributions = FundTransaction::withTrashed()->whereIn('fund_id', $fundIds)
             ->where('type', 'contribution')
             ->selectRaw('fund_id, SUM(amount) as total')
             ->groupBy('fund_id')
             ->pluck('total', 'fund_id');
         
-        $withdrawals = FundTransaction::whereIn('fund_id', $fundIds)
+        $withdrawals = FundTransaction::withTrashed()->whereIn('fund_id', $fundIds)
             ->where('type', 'withdrawal')
             ->selectRaw('fund_id, SUM(amount) as total')
             ->groupBy('fund_id')
@@ -49,16 +52,11 @@ class FundController extends Controller
         ]);
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(FundRequest $request): JsonResponse
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'purpose' => ['required', 'string', 'max:255'],
-            'target_amount' => ['nullable', 'numeric', 'min:0'],
-            'currency_iso' => ['sometimes', 'string', 'size:3'],
-            'active' => ['sometimes', 'boolean'],
-            'notes' => ['nullable', 'string'],
-        ]);
+        $this->authorize('create', Fund::class);
+
+        $validated = $request->validated();
 
         $fund = Fund::create($validated);
 
@@ -84,16 +82,11 @@ class FundController extends Controller
         ]);
     }
 
-    public function update(Request $request, Fund $fund): JsonResponse
+    public function update(FundRequest $request, Fund $fund): JsonResponse
     {
-        $validated = $request->validate([
-            'name' => ['sometimes', 'required', 'string', 'max:255'],
-            'purpose' => ['sometimes', 'required', 'string', 'max:255'],
-            'target_amount' => ['nullable', 'numeric', 'min:0'],
-            'currency_iso' => ['sometimes', 'string', 'size:3'],
-            'active' => ['sometimes', 'boolean'],
-            'notes' => ['nullable', 'string'],
-        ]);
+        $this->authorize('update', $fund);
+
+        $validated = $request->validated();
 
         $fund->update($validated);
 
@@ -102,6 +95,8 @@ class FundController extends Controller
 
     public function destroy(Fund $fund): JsonResponse
     {
+        $this->authorize('delete', $fund);
+
         $fund->delete();
 
         return response()->json(['message' => 'Fund deleted']);
@@ -109,6 +104,8 @@ class FundController extends Controller
 
     public function storeTransaction(Request $request, Fund $fund): JsonResponse
     {
+        $this->authorize('create', Fund::class);
+
         $validated = $request->validate([
             'type' => ['required', 'string', 'in:contribution,withdrawal'],
             'amount' => ['required', 'numeric', 'min:0.01'],
@@ -136,6 +133,8 @@ class FundController extends Controller
 
     public function destroyTransaction(Fund $fund, FundTransaction $transaction): JsonResponse
     {
+        $this->authorize('delete', $fund);
+
         $transaction->delete();
 
         return response()->json(['message' => 'Transaction deleted']);
@@ -148,8 +147,8 @@ class FundController extends Controller
             $contributionsTotal = $contributions->get($fund->id, 0);
             $withdrawalsTotal = $withdrawals->get($fund->id, 0);
         } else {
-            $contributionsTotal = $fund->transactions()->where('type', 'contribution')->sum('amount');
-            $withdrawalsTotal = $fund->transactions()->where('type', 'withdrawal')->sum('amount');
+            $contributionsTotal = $fund->transactions()->withTrashed()->where('type', 'contribution')->sum('amount');
+            $withdrawalsTotal = $fund->transactions()->withTrashed()->where('type', 'withdrawal')->sum('amount');
         }
 
         return [

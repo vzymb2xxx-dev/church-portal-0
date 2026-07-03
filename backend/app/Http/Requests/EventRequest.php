@@ -13,9 +13,11 @@ class EventRequest extends FormRequest
 
     public function rules(): array
     {
+        $sometimes = $this->isMethod('PATCH') || $this->isMethod('PUT');
+
         return [
-            'name' => ['required', 'string', 'max:255'],
-            'date' => ['required', 'date'],
+            'name' => [$sometimes ? 'sometimes' : 'required', 'required', 'string', 'max:255'],
+            'date' => [$sometimes ? 'sometimes' : 'required', 'required', 'date'],
             'type' => ['sometimes', 'string', 'in:worship,cell_group,encounter,outreach,retreat,prayer,seminar,other'],
             'notes' => ['nullable', 'string'],
         ];

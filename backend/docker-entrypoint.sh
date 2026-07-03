@@ -18,9 +18,13 @@ php artisan view:cache
 # Run migrations (safe to run repeatedly — skips already-run ones)
 php artisan migrate --force
 
-# Seed only when explicitly enabled (initial deploy)
-if [ "${SEED_ON_DEPLOY:-false}" = "true" ]; then
-  php artisan db:seed --force 2>/dev/null || true
+# Seed on first boot (no users yet)
+USER_COUNT=$(php artisan tinker --execute='echo \App\Models\User::count();' 2>/dev/null || echo "0")
+if [ "$USER_COUNT" = "0" ]; then
+  echo "First boot: seeding database..."
+  php artisan db:seed --force 2>/dev/null || echo "Seeding failed. Run manually: docker compose exec backend php artisan db:seed --force"
+else
+  echo "Database already seeded, skipping."
 fi
 
 # Start Octane with Swoole

@@ -5,13 +5,15 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#7B4E2E" />
-    <title>Church Portal</title>
+    <meta name="theme-color" content="#15519f" />
+    <title>Celebration Church</title>
     <script>
-      // Prevent flash: apply stored theme before React renders
+      // Prevent flash: apply stored theme + accent before React renders
       var t = localStorage.getItem('church_portal_theme');
       if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
       else if (t === 'light') document.documentElement.setAttribute('data-theme', 'light');
+      var a = localStorage.getItem('church_portal_accent');
+      if (a) document.documentElement.setAttribute('data-accent', a);
       // 'system' or no stored preference: let CSS media query handle it (no attribute)
     </script>
   </head>

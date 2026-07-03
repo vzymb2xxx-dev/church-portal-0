@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\BudgetRequest;
 use App\Models\Budget;
 use App\Models\Expense;
 use Illuminate\Http\JsonResponse;
@@ -11,6 +12,8 @@ class BudgetController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
+        $this->authorize('viewAny', Budget::class);
+
         $query = Budget::latest();
 
         if ($request->has('search') && $request->input('search') !== '') {
@@ -27,7 +30,7 @@ class BudgetController extends Controller
 
         // Batch expense totals to avoid N+1
         $budgetIds = $page->getCollection()->pluck('id');
-        $expenseTotals = Expense::whereIn('budget_id', $budgetIds)
+        $expenseTotals = Expense::withTrashed()->whereIn('budget_id', $budgetIds)
             ->selectRaw('budget_id, SUM(amount) as total, COUNT(*) as count')
             ->groupBy('budget_id')
             ->get()
@@ -43,16 +46,11 @@ class BudgetController extends Controller
         ]);
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(BudgetRequest $request): JsonResponse
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'department' => ['nullable', 'string', 'max:255'],
-            'period' => ['required', 'string', 'max:255'],
-            'allocated_amount' => ['required', 'numeric', 'min:0'],
-            'currency_iso' => ['sometimes', 'string', 'size:3'],
-            'notes' => ['nullable', 'string'],
-        ]);
+        $this->authorize('create', Budget::class);
+
+        $validated = $request->validated();
 
         $validated['created_by'] = $request->user()->id;
 
@@ -80,16 +78,11 @@ class BudgetController extends Controller
         ]);
     }
 
-    public function update(Request $request, Budget $budget): JsonResponse
+    public function update(BudgetRequest $request, Budget $budget): JsonResponse
     {
-        $validated = $request->validate([
-            'name' => ['sometimes', 'required', 'string', 'max:255'],
-            'department' => ['nullable', 'string', 'max:255'],
-            'period' => ['sometimes', 'required', 'string', 'max:255'],
-            'allocated_amount' => ['sometimes', 'required', 'numeric', 'min:0'],
-            'currency_iso' => ['sometimes', 'string', 'size:3'],
-            'notes' => ['nullable', 'string'],
-        ]);
+        $this->authorize('update', $budget);
+
+        $validated = $request->validated();
 
         $budget->update($validated);
 
@@ -98,6 +91,8 @@ class BudgetController extends Controller
 
     public function destroy(Budget $budget): JsonResponse
     {
+        $this->authorize('delete', $budget);
+
         $budget->delete();
 
         return response()->json(['message' => 'Budget deleted']);
@@ -105,6 +100,8 @@ class BudgetController extends Controller
 
     public function storeExpense(Request $request, Budget $budget): JsonResponse
     {
+        $this->authorize('create', Budget::class);
+
         $validated = $request->validate([
             'description' => ['required', 'string', 'max:255'],
             'amount' => ['required', 'numeric', 'min:0.01'],
@@ -132,6 +129,8 @@ class BudgetController extends Controller
 
     public function destroyExpense(Budget $budget, Expense $expense): JsonResponse
     {
+        $this->authorize('delete', $budget);
+
         $expense->delete();
 
         return response()->json(['message' => 'Expense deleted']);
@@ -144,8 +143,8 @@ class BudgetController extends Controller
             $count = (int) $expenseTotals[$budget->id]->count;
         } else {
             // Fallback for non-list calls (e.g., show, store, update)
-            $spent = $budget->expenses()->sum('amount');
-            $count = $budget->expenses()->count();
+            $spent = $budget->expenses()->withTrashed()->sum('amount');
+            $count = $budget->expenses()->withTrashed()->count();
         }
 
         return [

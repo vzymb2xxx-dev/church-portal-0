@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\MinistryRequest;
 use App\Models\Ministry;
 use App\Models\Member;
 use Illuminate\Http\JsonResponse;
@@ -36,12 +37,9 @@ class MinistryController extends Controller
         ]);
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(MinistryRequest $request): JsonResponse
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string'],
-        ]);
+        $validated = $request->validated();
 
         $ministry = Ministry::create($validated);
 
@@ -70,7 +68,7 @@ class MinistryController extends Controller
                 'name' => $m->name,
                 'status' => $m->status,
                 'growth_stage' => $m->growth_stage,
-                'pivot' => ['role' => $m->pivot->role],
+                'pivot' => ['role' => $m->pivot->role], // @phpstan-ignore property.notFound
                 'lessons_completed' => $completedCounts[$m->id] ?? 0,
                 'lessons_total' => $totalLessons,
             ]),
@@ -78,12 +76,9 @@ class MinistryController extends Controller
         ]);
     }
 
-    public function update(Request $request, Ministry $ministry): JsonResponse
+    public function update(MinistryRequest $request, Ministry $ministry): JsonResponse
     {
-        $validated = $request->validate([
-            'name' => ['sometimes', 'required', 'string', 'max:255'],
-            'description' => ['nullable', 'string'],
-        ]);
+        $validated = $request->validated();
 
         $ministry->update($validated);
 
@@ -132,7 +127,7 @@ class MinistryController extends Controller
                 'name' => $m->name,
                 'status' => $m->status,
                 'growth_stage' => $m->growth_stage,
-                'pivot' => ['role' => $m->pivot->role],
+                'pivot' => ['role' => $m->pivot->role], // @phpstan-ignore property.notFound
             ]),
             'members_count' => $ministry->members->count(),
         ];

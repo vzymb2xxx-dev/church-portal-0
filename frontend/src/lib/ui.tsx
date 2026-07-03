@@ -349,7 +349,7 @@ const ACCENTS: { id: Accent; label: string; color: string }[] = [
   { id: 'rose', label: 'Rose', color: 'oklch(0.46 0.151 350)' },
   { id: 'plum', label: 'Plum', color: 'oklch(0.46 0.151 310)' },
   { id: 'indigo', label: 'Indigo', color: 'oklch(0.50 0.151 260)' },
-  { id: 'ocean', label: 'Ocean', color: 'oklch(0.50 0.151 230)' },
+  { id: 'ocean', label: 'Ocean', color: 'oklch(0.50 0.151 250)' },
   { id: 'teal', label: 'Teal', color: 'oklch(0.50 0.151 185)' },
   { id: 'forest', label: 'Forest', color: 'oklch(0.50 0.151 145)' },
   { id: 'amber', label: 'Amber', color: 'oklch(0.42 0.140 80)' },
@@ -362,15 +362,11 @@ export function useAccent() {
   const [accent, setAccent] = useState<Accent>(() => {
     const stored = localStorage.getItem(ACCENT_KEY)
     if (stored && VALID_ACCENTS.has(stored)) return stored as Accent
-    return 'coral'
+    return 'ocean'
   })
 
   useEffect(() => {
-    if (accent === 'coral') {
-      document.documentElement.removeAttribute('data-accent')
-    } else {
-      document.documentElement.setAttribute('data-accent', accent)
-    }
+    document.documentElement.setAttribute('data-accent', accent)
     localStorage.setItem(ACCENT_KEY, accent)
   }, [accent])
 

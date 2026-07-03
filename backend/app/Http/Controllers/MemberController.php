@@ -14,6 +14,8 @@ class MemberController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
+        $this->authorize('viewAny', Member::class);
+
         $query = Member::with([
             'group',
             'leader',
@@ -62,6 +64,8 @@ class MemberController extends Controller
 
     public function store(MemberRequest $request): JsonResponse
     {
+        $this->authorize('create', Member::class);
+
         $validated = $request->validated();
 
         if (! empty($validated['leader_id']) && (int) $validated['leader_id'] === 0) {
@@ -78,26 +82,19 @@ class MemberController extends Controller
         return response()->json($this->profilePayload($member, $request));
     }
 
-    public function update(Request $request, Member $member): JsonResponse
+    public function update(MemberRequest $request, Member $member): JsonResponse
     {
-        $validated = $request->validate([
-            'name' => ['sometimes', 'required', 'string', 'max:255'],
-            'phone' => ['sometimes', 'required', 'string', 'max:50'],
-            'email' => ['nullable', 'email', 'max:255'],
-            'status' => ['sometimes', 'required', 'in:visitor,attendee,member'],
-            'group_id' => ['nullable', 'exists:groups,id'],
-            'household_id' => ['nullable', 'exists:households,id'],
-            'leader_id' => ['nullable', 'exists:members,id', function ($attr, $val, $fail) use ($member) {
-                if ((int) $val === $member->id) {
-                    $fail('A member cannot be their own leader.');
-                }
-            }],
-            'growth_stage' => ['sometimes', 'required', 'in:new,connected,growing,serving,leader_ready'],
-            'growth_stage_note' => ['nullable', 'string'],
-            'church_role' => ['nullable', 'string', 'max:255'],
-            'evangelism_date' => ['nullable', 'date'],
-            'notes' => ['nullable', 'string'],
-        ]);
+        $this->authorize('update', $member);
+
+        $validated = $request->validated();
+
+        // ponytail: a member cannot be set as their own leader
+        if (! empty($validated['leader_id']) && (int) $validated['leader_id'] === $member->id) {
+            return response()->json([
+                'message' => 'A member cannot be their own leader.',
+                'errors' => ['leader_id' => ['A member cannot be their own leader.']],
+            ], 422);
+        }
 
         if (isset($validated['growth_stage']) && $validated['growth_stage'] !== $member->growth_stage) {
             GrowthLog::create([
@@ -118,6 +115,8 @@ class MemberController extends Controller
 
     public function destroy(Member $member): JsonResponse
     {
+        $this->authorize('delete', $member);
+
         $member->delete();
 
         return response()->json(['message' => 'Member deleted']);

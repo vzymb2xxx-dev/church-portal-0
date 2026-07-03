@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ServiceAssignmentRequest;
 use App\Models\ServiceAssignment;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -46,16 +47,9 @@ class ServiceAssignmentController extends Controller
         ]);
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(ServiceAssignmentRequest $request): JsonResponse
     {
-        $validated = $request->validate([
-            'event_id' => ['nullable', 'exists:events,id'],
-            'ministry_id' => ['nullable', 'exists:ministries,id'],
-            'member_id' => ['required', 'exists:members,id'],
-            'role' => ['sometimes', 'string', 'max:255'],
-            'status' => ['sometimes', 'string', 'in:assigned,confirmed,declined'],
-            'notes' => ['nullable', 'string'],
-        ]);
+        $validated = $request->validated();
 
         $validated['created_by'] = $request->user()->id;
 
@@ -65,16 +59,9 @@ class ServiceAssignmentController extends Controller
         return response()->json($this->format($assignment), 201);
     }
 
-    public function update(Request $request, ServiceAssignment $assignment): JsonResponse
+    public function update(ServiceAssignmentRequest $request, ServiceAssignment $assignment): JsonResponse
     {
-        $validated = $request->validate([
-            'event_id' => ['nullable', 'exists:events,id'],
-            'ministry_id' => ['nullable', 'exists:ministries,id'],
-            'member_id' => ['sometimes', 'exists:members,id'],
-            'role' => ['sometimes', 'string', 'max:255'],
-            'status' => ['sometimes', 'string', 'in:assigned,confirmed,declined'],
-            'notes' => ['nullable', 'string'],
-        ]);
+        $validated = $request->validated();
 
         $assignment->update($validated);
         $assignment->load(['member', 'event', 'ministry']);

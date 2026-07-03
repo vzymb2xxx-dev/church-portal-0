@@ -27,11 +27,11 @@ class DiscipleshipSeeder extends Seeder
             $completed = [];
 
             $stageProgress = match ($member->growth_stage) {
-                'new'           => ['fu' => 0, 'nlj' => 0, 'milestones' => 0],
-                'connected'     => ['fu' => rand(2, 3), 'nlj' => 0, 'milestones' => 0],
-                'growing'       => ['fu' => rand(5, 6), 'nlj' => rand(1, 2), 'milestones' => 1],
-                'serving'       => ['fu' => 8, 'nlj' => rand(3, 5), 'milestones' => 2],
-                'leader_ready'  => ['fu' => 8, 'nlj' => 8, 'milestones' => 4],
+                'new' => ['fu' => 0, 'nlj' => 0, 'milestones' => 0],
+                'connected' => ['fu' => rand(2, 3), 'nlj' => 0, 'milestones' => 0],
+                'growing' => ['fu' => rand(5, 6), 'nlj' => rand(1, 2), 'milestones' => 1],
+                'serving' => ['fu' => 8, 'nlj' => rand(3, 5), 'milestones' => 2],
+                'leader_ready' => ['fu' => 8, 'nlj' => 8, 'milestones' => 4],
             };
 
             if ($member->growth_stage !== 'new') {
@@ -63,28 +63,5 @@ class DiscipleshipSeeder extends Seeder
             }
         }
 
-        // ── Church roles for leaders (org structure) ──
-        $leaders = Member::where('growth_stage', 'leader_ready')->get();
-        $orgRoles = [
-            'District Coordinator',
-            'Administrative Chairman',
-            'Auxiliary Chairman',
-            'Presbytery Chairman',
-            'BOT Secretary',
-            'Discipleship Process Coordinator',
-            'Leadership Development Coordinator',
-            'Finance Department Head',
-            'Treasurer',
-            'Auditor',
-            'Men\'s Org Coordinator',
-            'Women\'s Org Coordinator',
-            'Youth Org Coordinator',
-            'Children\'s Org Coordinator',
-            'Small Groups Coordinator',
-        ];
-
-        foreach ($leaders->take(count($orgRoles)) as $index => $leader) {
-            $leader->update(['church_role' => $orgRoles[$index]]);
-        }
     }
 }

@@ -57,6 +57,8 @@ class SettingsController extends Controller
      */
     public function resetChurch(Request $request): JsonResponse
     {
+        $this->authorize('settings.reset');
+
         $connection = \Illuminate\Support\Facades\DB::connection();
         $dbDriver = $connection->getDriverName();
 
@@ -121,12 +123,14 @@ class SettingsController extends Controller
      */
     public function loadDemoData(Request $request): JsonResponse
     {
+        $this->authorize('settings.loadDemo');
+
         \Illuminate\Support\Facades\Artisan::call('db:seed', ['--class' => 'BaseDataSeeder']);
         \Illuminate\Support\Facades\Artisan::call('db:seed', ['--class' => 'DemoSeeder']);
 
         Setting::set('setup_completed', 'true');
         Setting::set('demo_data_loaded', 'true');
-        Setting::set('church_name', 'Grace Fellowship');
+        Setting::set('church_name', 'Celebration Church');
 
         return $this->index();
     }

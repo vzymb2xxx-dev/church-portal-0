@@ -14,7 +14,7 @@ class GroupFactory extends Factory
     {
         return [
             'name' => fake()->randomElement([
-                'Grace Fellowship',
+                'Celebration Church',
                 'Hope Circle',
                 'Faith Builders',
                 'Light Seekers',

@@ -190,25 +190,34 @@ export function HierarchyPage() {
       ) : filtered.length === 0 ? (
         <div className="rounded-xl border border-surface-border bg-bg p-8 text-center">
           <GitBranch size={32} strokeWidth={1.5} className="mx-auto text-muted" />
-          <h2 className="mt-3 text-sm font-semibold text-ink">No hierarchy yet</h2>
+          <h2 className="mt-3 text-sm font-semibold text-ink">
+            {search ? 'No members match your search.' : 'No hierarchy yet'}
+          </h2>
           <p className="mt-1 text-sm text-muted">
-            {search ? 'No members match your search.' : 'Assign leaders to members to build the discipleship tree.'}
+            {search ? 'Try a different name.' : 'Assign a Leader to members in their profile to build the discipleship tree.'}
           </p>
         </div>
       ) : (
-        <ul role="tree" className="space-y-0.5">
-          {filtered.map(node => (
-            <TreeNodeRow
-              key={node.id}
-              node={node}
-              depth={0}
-              collapsed={collapsed}
-              onToggle={toggle}
-              onOpen={openMember}
-              query={search}
-            />
-          ))}
-        </ul>
+        <>
+          {tree.length > 0 && tree.every(n => n.children.length === 0) && !search && (
+            <div className="rounded-lg border border-surface-border bg-surface px-4 py-3 text-sm text-muted">
+              Members are shown here as a flat list because no leader–disciple relationships have been set. Open a member's profile and assign them a <strong className="font-medium text-ink">Leader</strong> to build the tree.
+            </div>
+          )}
+            <ul role="tree" className="space-y-0.5">
+            {filtered.map(node => (
+              <TreeNodeRow
+                key={node.id}
+                node={node}
+                depth={0}
+                collapsed={collapsed}
+                onToggle={toggle}
+                onOpen={openMember}
+                query={search}
+              />
+            ))}
+          </ul>
+        </>
       )}
 
       {loadingId && (

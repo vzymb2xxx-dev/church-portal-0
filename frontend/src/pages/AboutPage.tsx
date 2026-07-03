@@ -130,15 +130,15 @@ The Leadership Team (Senior Pastor and Board of Leaders) of the church are the s
   {
     id: 'history',
     title: 'Article VI — Church History',
-    content: `On August 18, 2012, Celebration Church World Conquest Ministry was born through the leadership of Ptr. Neryn Phol G. Hinampas with about 20 people including children at Villa Palao, Banlic, Calamba City, Laguna.
+    content: `On August 18, 2012, Celebration Church World Conquest Ministry was born through the leadership of our founding Pastor with about 20 people including children at Villa Palao, Banlic, Calamba City, Laguna.
 
-CCWCM was born because of the believers' longing for true Pastoral Care and to obey the Great Commission. The Lord led the Church to embrace Intentional Discipleship through the G12 Vision with the mentorship of Pastor Renato Gutierrez.
+CCWCM was born because of the believers' longing for true Pastoral Care and to obey the Great Commission. The Lord led the Church to embrace Intentional Discipleship through the G12 Vision.
 
 The restoration of the church was really visible and those changes led the congregation to modify even the name of the church. When the leaders were caught by the vision, the realization of the word "conquerors" really impressed their hearts — "Every Believer is a Conqueror for Christ." Getting ready to win, disciple, consolidate and send souls, the new name "Celebration Church World Conquest Ministry" was established.
 
 It was the month of August 2013 when the church finally moved to a much better place located at Block 10 Lot 6 and 8 Villa Palao, Banlic, Calamba, Laguna.
 
-Under the divine leadership of God and our Pastor, Neryn Phol and his wife Vivian N. Hinampas, who has the heart of a shepherd, Celebration Church World Conquest Ministry continues to be conquerors of Christ and instruments in the hand of God fulfilling the Great Commission.
+Under the divine leadership of God and our Pastor, Celebration Church World Conquest Ministry continues to be conquerors of Christ and instruments in the hand of God fulfilling the Great Commission.
 
 *(Matthew 28:10-20)*`,
   },
@@ -168,7 +168,7 @@ const PODCAST_EPISODES: PodcastEpisode[] = [
   {
     id: 1,
     title: 'Living out the G12 Vision',
-    speaker: 'Ptr. Neryn Phol Hinampas',
+    speaker: 'Senior Pastor',
     date: 'June 28, 2026',
     duration: '45:12',
     description: 'A deep dive into intentional discipleship and the structural mapping of the G12 strategy to win, consolidate, disciple, and send leaders.',
@@ -177,7 +177,7 @@ const PODCAST_EPISODES: PodcastEpisode[] = [
   {
     id: 2,
     title: 'The Commands of Christ - Part 1',
-    speaker: 'Vivian N. Hinampas',
+    speaker: 'Guest Speaker',
     date: 'June 21, 2026',
     duration: '52:08',
     description: 'Exploring the first subset of the foundational commands of Jesus Christ and how to cultivate them in daily life group fellowships.',
@@ -186,7 +186,7 @@ const PODCAST_EPISODES: PodcastEpisode[] = [
   {
     id: 3,
     title: 'Harvest Stage Incubation & Incarnation',
-    speaker: 'Ralph Bucao',
+    speaker: 'Guest Speaker',
     date: 'June 14, 2026',
     duration: '38:40',
     description: 'Preparing the leadership teams for the mid-year NLJ retreats, focusing on prayer night organization and consolations.',
@@ -195,7 +195,7 @@ const PODCAST_EPISODES: PodcastEpisode[] = [
   {
     id: 4,
     title: 'The Covenant Partnership Framework',
-    speaker: 'Ptr. Neryn Phol Hinampas',
+    speaker: 'Senior Pastor',
     date: 'May 31, 2026',
     duration: '49:15',
     description: 'Explaining the roles, duties, and scriptural backing of local church covenant partners and core group coordinators.',
@@ -271,7 +271,7 @@ const VIDEO_ITEMS: VideoItem[] = [
   {
     id: 1,
     title: 'Fulfilling the Great Commission Daily',
-    speaker: 'Ptr. Neryn Phol Hinampas',
+    speaker: 'Senior Pastor',
     date: 'June 28, 2026',
     duration: '1:12:45',
     thumbnailUrl: 'bg-gradient-to-r from-red-600 to-orange-500',
@@ -279,7 +279,7 @@ const VIDEO_ITEMS: VideoItem[] = [
   {
     id: 2,
     title: 'Spiritual Authority and Leadership',
-    speaker: 'Ralph Bucao',
+    speaker: 'Guest Speaker',
     date: 'June 14, 2026',
     duration: '58:20',
     thumbnailUrl: 'bg-gradient-to-r from-blue-600 to-teal-500',
@@ -287,7 +287,7 @@ const VIDEO_ITEMS: VideoItem[] = [
   {
     id: 3,
     title: 'Walking in Holiness and Grace',
-    speaker: 'Vivian N. Hinampas',
+    speaker: 'Guest Speaker',
     date: 'May 31, 2026',
     duration: '1:04:10',
     thumbnailUrl: 'bg-gradient-to-r from-purple-600 to-indigo-500',
@@ -745,11 +745,11 @@ export function AboutPage() {
                       <p className="text-xs font-semibold text-ink">Comments (2)</p>
                       <div className="space-y-2 max-h-32 overflow-y-auto">
                         <div className="bg-surface-hover rounded-lg p-2.5">
-                          <p className="text-[11px] font-bold text-ink">Ailene Tumobo</p>
+                          <p className="text-[11px] font-bold text-ink">Member A</p>
                           <p className="text-xs text-muted mt-0.5">Such a timely sermon, Pastor! Ready to win and consolidate!</p>
                         </div>
                         <div className="bg-surface-hover rounded-lg p-2.5">
-                          <p className="text-[11px] font-bold text-ink">Jericho Recacho</p>
+                          <p className="text-[11px] font-bold text-ink">Member B</p>
                           <p className="text-xs text-muted mt-0.5">Hallelujah! Excellent word. Highly recommended to our Worship Team.</p>
                         </div>
                       </div>

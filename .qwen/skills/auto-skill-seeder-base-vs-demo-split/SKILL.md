@@ -42,7 +42,7 @@ class BaseDataSeeder extends Seeder
         // Settings keys
         Setting::set('setup_completed', 'true');
         Setting::set('demo_data_loaded', 'false');
-        Setting::set('church_name', 'Grace Fellowship');
+        Setting::set('church_name', 'Celebration Church');
         Setting::set('default_currency', 'PHP');
 
         // Reference data — firstOrCreate by natural key
@@ -204,7 +204,7 @@ public function loadDemoData(Request $request): JsonResponse
 
     Setting::set('setup_completed', 'true');
     Setting::set('demo_data_loaded', 'true');
-    Setting::set('church_name', 'Grace Fellowship');
+    Setting::set('church_name', 'Celebration Church');
 
     return $this->index();
 }

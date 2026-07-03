@@ -10,33 +10,26 @@ use Illuminate\Http\Request;
 
 class DiscipleshipController extends Controller
 {
+    /** Valid lesson tracks — string column, not enum, so we validate here */
+    private const TRACKS = 'follow_up,nlj,milestone,kenosis';
+
     public function index(Request $request): JsonResponse
     {
-        $query = Lesson::orderBy('track')->orderBy('sort_order');
+        // Return a flat array (not paginated) for the LessonsManager UI.
+        // Kenosis track is managed via the dedicated kenosis enrollment endpoint.
+        $lessons = Lesson::whereIn('track', ['follow_up', 'nlj', 'milestone'])
+            ->orderBy('track')
+            ->orderBy('sort_order')
+            ->get(['id', 'name', 'track', 'sort_order']);
 
-        $perPage = min($request->integer('per_page', 50), 200);
-        $page = $query->paginate($perPage);
-
-        return response()->json([
-            'data' => $page->getCollection()->map(fn (Lesson $l) => [
-                'id' => $l->id,
-                'name' => $l->name,
-                'track' => $l->track,
-                'sort_order' => $l->sort_order,
-            ]),
-            'meta' => [
-                'current_page' => $page->currentPage(),
-                'last_page' => $page->lastPage(),
-                'total' => $page->total(),
-            ],
-        ]);
+        return response()->json($lessons);
     }
 
     public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'track' => ['required', 'in:follow_up,nlj,milestone'],
+            'track' => ['required', 'in:' . self::TRACKS],
             'sort_order' => ['sometimes', 'integer'],
         ]);
 
@@ -53,7 +46,7 @@ class DiscipleshipController extends Controller
     {
         $validated = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:255'],
-            'track' => ['sometimes', 'required', 'in:follow_up,nlj,milestone'],
+            'track' => ['sometimes', 'required', 'in:' . self::TRACKS],
             'sort_order' => ['sometimes', 'integer'],
         ]);
 
@@ -71,12 +64,15 @@ class DiscipleshipController extends Controller
 
     /**
      * GET /api/discipleship/monitoring
-     * Returns lessons (grouped by track) + members with their completed lesson IDs.
+     * Returns NLJ lessons (follow_up, nlj, milestone) grouped by track,
+     * plus members with their completed lesson IDs.
+     * Kenosis track is intentionally excluded — use /kenosis-enrollment instead.
      * Optional ?group_id= filter.
      */
     public function monitoring(Request $request): JsonResponse
     {
-        $lessons = Lesson::orderBy('track')->orderBy('sort_order')->get()->groupBy('track');
+        $lessons = Lesson::whereIn('track', ['follow_up', 'nlj', 'milestone'])
+            ->orderBy('track')->orderBy('sort_order')->get()->groupBy('track');
 
         $query = Member::with(['group:id,name', 'leader:id,name', 'ministries:id,name'])
             ->select(['id', 'name', 'phone', 'status', 'growth_stage', 'church_role', 'evangelism_date', 'group_id', 'leader_id']);
@@ -112,7 +108,7 @@ class DiscipleshipController extends Controller
                 'group' => $member->group?->only(['id', 'name']),
                 'leader' => $member->leader?->only(['id', 'name']),
                 'completed_lessons' => $completedByMember[$member->id] ?? [],
-                'ministries' => $member->ministries->map(fn (Ministry $m) => ['id' => $m->id, 'name' => $m->name, 'role' => $m->pivot->role]),
+                'ministries' => $member->ministries->map(fn (Ministry $m) => ['id' => $m->id, 'name' => $m->name, 'role' => $m->pivot->role]), // @phpstan-ignore property.notFound
             ]),
         ]);
     }
@@ -162,7 +158,7 @@ class DiscipleshipController extends Controller
             $query->where('group_id', $request->input('group_id'));
         }
 
-        $members = $query->orderBy('name')->get(['id', 'name', 'phone', 'status', 'growth_stage', 'church_role', 'group_id', 'leader_id']);
+        $members = $query->orderBy('name')->get(['id', 'name', 'phone', 'status', 'growth_stage', 'church_role', 'notes', 'group_id', 'leader_id']);
 
         $categorize = function (Member $m): string {
             if ($m->status === 'visitor' || $m->growth_stage === 'new') {
@@ -186,6 +182,7 @@ class DiscipleshipController extends Controller
                 'status' => $member->status,
                 'growth_stage' => $member->growth_stage,
                 'church_role' => $member->church_role,
+                'notes' => $member->notes,
                 'group' => $member->group?->only(['id', 'name']),
                 'leader' => $member->leader?->only(['id', 'name']),
             ];
@@ -199,6 +196,69 @@ class DiscipleshipController extends Controller
                 'foundational' => count($grouped['foundational']),
                 'total' => $members->count(),
             ],
+        ]);
+    }
+
+    /**
+     * GET /api/discipleship/kenosis-enrollment
+     * Returns Kenosis leadership training tracks and the members enrolled in each.
+     * Optional ?group_id= and ?search= filters.
+     */
+    public function kenosisEnrollment(Request $request): JsonResponse
+    {
+        $tracks = Lesson::where('track', 'kenosis')
+            ->orderBy('sort_order')
+            ->get(['id', 'name', 'sort_order']);
+
+        $lessonIds = $tracks->pluck('id');
+
+        // Only members enrolled in at least one kenosis lesson
+        $enrolledMemberIds = \DB::table('lesson_member')
+            ->whereIn('lesson_id', $lessonIds)
+            ->pluck('member_id')
+            ->unique();
+
+        $query = Member::with(['group:id,name', 'leader:id,name'])
+            ->select(['id', 'name', 'phone', 'status', 'growth_stage', 'church_role', 'group_id', 'leader_id'])
+            ->whereIn('id', $enrolledMemberIds);
+
+        if ($request->has('group_id') && $request->input('group_id') !== '') {
+            $query->where('group_id', $request->input('group_id'));
+        }
+
+        if ($request->has('search') && $request->input('search') !== '') {
+            $query->where('name', 'like', '%' . $request->input('search') . '%');
+        }
+
+        $members = $query->orderBy('name')->get();
+
+        $enrollments = \DB::table('lesson_member')
+            ->whereIn('lesson_id', $lessonIds)
+            ->whereIn('member_id', $members->pluck('id'))
+            ->get()
+            ->groupBy('member_id');
+
+        return response()->json([
+            'tracks' => $tracks->map(fn (Lesson $l) => [
+                'id' => $l->id,
+                'name' => $l->name,
+                'sort_order' => $l->sort_order,
+                // Short label: "Kenosis ANT — C-STEP Training" → "ANT · C-STEP"
+                'label' => trim(str_replace(['Kenosis ', ' — '], ['', ' · '], $l->name)),
+            ]),
+            'members' => $members->map(fn (Member $member) => [
+                'id' => $member->id,
+                'name' => $member->name,
+                'status' => $member->status,
+                'growth_stage' => $member->growth_stage,
+                'church_role' => $member->church_role,
+                'group' => $member->group?->only(['id', 'name']),
+                'leader' => $member->leader?->only(['id', 'name']),
+                // enrolled_tracks: lesson_id → completed_at (null if not yet completed)
+                'enrolled_tracks' => collect($enrollments[$member->id] ?? [])
+                    ->mapWithKeys(fn ($row) => [$row->lesson_id => $row->completed_at])
+                    ->toArray(),
+            ]),
         ]);
     }
 }

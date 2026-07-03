@@ -19,6 +19,13 @@ class GivingRecordPolicy
         return $user->hasAnyRole(['super_admin', 'head_pastor', 'finance_staff', 'leader']);
     }
 
+    public function update(User $user, GivingRecord $record): bool
+    {
+        // finance roles can edit any record; leaders can only edit their own pending/rejected (enforced further in controller)
+        return $user->hasAnyRole(['super_admin', 'head_pastor', 'finance_staff'])
+            || ($user->hasAnyRole(['leader']) && $record->recorded_by === $user->id && in_array($record->status, ['pending', 'rejected']));
+    }
+
     public function approve(User $user, GivingRecord $record): bool
     {
         return $user->hasAnyRole(['super_admin', 'head_pastor', 'finance_staff']);

@@ -13,8 +13,10 @@ class MinistryRequest extends FormRequest
 
     public function rules(): array
     {
+        $sometimes = $this->isMethod('PATCH') || $this->isMethod('PUT');
+
         return [
-            'name' => ['required', 'string', 'max:255'],
+            'name' => [$sometimes ? 'sometimes' : 'required', 'required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
         ];
     }

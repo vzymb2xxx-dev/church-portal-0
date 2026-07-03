@@ -115,7 +115,7 @@ Remediate all 23 audit findings across the Church Portal project in tier order: 
     - Render a "Page not found" message with a `<NavLink to="/dashboard">` link
     - _Requirements: 15.1, 15.2, 15.3_
 
-  - [ ] 9.4 Write property test for catch-all route coverage
+  - [-] 9.4 Write property test for catch-all route coverage
     - **Property 5: Catch-All Route Coverage**
     - For any URL path not matching a defined route, React Router SHALL render the 404 element with "Page not found" and a dashboard link
     - **Validates: Requirements 15.1, 15.2, 15.3**
@@ -136,7 +136,7 @@ Remediate all 23 audit findings across the Church Portal project in tier order: 
     - Update all page components that consume list-fetch functions to read members/records from `response.data` instead of the bare array
     - _Requirements: 10.4_
 
-  - [ ] 10.4 Write property test for paginated response shape invariant
+  - [-] 10.4 Write property test for paginated response shape invariant
     - **Property 3: Paginated Response Shape Invariant**
     - For any index endpoint and any `per_page` value, response SHALL contain `data` array and `meta` object, and `data.length` SHALL never exceed `min(requested_per_page, 200)`
     - **Validates: Requirements 10.1, 10.2, 10.3**
@@ -170,13 +170,13 @@ Remediate all 23 audit findings across the Church Portal project in tier order: 
     - Add index on `growth_logs`: `member_id`
     - _Requirements: 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.7_
 
-- [ ] 13. Set Sanctum token expiration
+- [x] 13. Set Sanctum token expiration
   - [x] 13.1 Make Sanctum expiration env-driven
     - In `backend/config/sanctum.php`, change `'expiration' => null` to `'expiration' => env('SANCTUM_EXPIRATION', null)`
     - In `backend/.env.example`, add `SANCTUM_EXPIRATION=2592000` with a comment explaining the 30-day recommendation
     - _Requirements: 13.1, 13.2, 13.3_
 
-  - [ ] 13.2 Write property test for token expiration enforcement
+  - [x] 13.2 Write property test for token expiration enforcement
     - **Property 4: Token Expiration Enforcement**
     - A token at time T + E + ε SHALL be rejected with HTTP 401; the same token at T + E - ε SHALL be accepted
     - **Validates: Requirements 13.3**
@@ -197,14 +197,14 @@ Remediate all 23 audit findings across the Church Portal project in tier order: 
 ### Tier 3 — Depth Improvements
 
 - [ ] 16. Write backend feature tests
-  - [~] 16.1 Create `tests/Feature/AuthTest.php`
+  - [-] 16.1 Create `tests/Feature/AuthTest.php`
     - Use `RefreshDatabase` trait and SQLite in-memory connection from `phpunit.xml`
     - Test: successful login returns token + user payload
     - Test: inactive user login attempt returns HTTP 403
     - Test: wrong password login attempt returns HTTP 401
     - _Requirements: 17.1, 17.4_
 
-  - [~] 16.2 Create `tests/Feature/GivingRecordTest.php`
+  - [-] 16.2 Create `tests/Feature/GivingRecordTest.php`
     - Test: authorized role can create a giving record
     - Test: authorized role can approve a pending record
     - Test: authorized role can reject a pending record
@@ -212,7 +212,7 @@ Remediate all 23 audit findings across the Church Portal project in tier order: 
     - Test: unauthorized role attempting approval returns HTTP 403
     - _Requirements: 17.2, 17.4_
 
-  - [~] 16.3 Create `tests/Feature/SettingsTest.php`
+  - [-] 16.3 Create `tests/Feature/SettingsTest.php`
     - Test: non-admin calling `reset-church` returns HTTP 403
     - Test: non-admin calling `load-demo-data` returns HTTP 403
     - _Requirements: 17.3, 17.4_
@@ -224,13 +224,13 @@ Remediate all 23 audit findings across the Church Portal project in tier order: 
     - Each `authorize()` returns `true`; each `rules()` returns the canonical rule array for that resource
     - _Requirements: 18.1, 18.2_
 
-  - [ ] 17.2 Update controllers to use Form Requests
+  - [x] 17.2 Update controllers to use Form Requests
     - In each affected controller, replace `store(Request $request)` with `store(MemberRequest $request)` (and equivalent for each resource)
     - Replace `$request->validate([...])` calls with `$request->validated()`
     - Remove duplicated inline rule arrays from `update()` methods
     - _Requirements: 18.3, 18.4_
 
-  - [~] 17.3 Write property test for PATCH partial validation soundness
+  - [-] 17.3 Write property test for PATCH partial validation soundness
     - **Property 6: PATCH Partial Validation Soundness**
     - For any resource PATCH endpoint, a payload containing only a non-empty valid subset of optional fields SHALL pass FormRequest validation without errors for absent fields
     - **Validates: Requirements 18.4**
@@ -246,17 +246,17 @@ Remediate all 23 audit findings across the Church Portal project in tier order: 
     - Each method calls the user's role-check methods and returns a boolean
     - _Requirements: 19.1, 19.2_
 
-  - [-] 18.2 Wire Policies into controllers and clean up redundant middleware
+  - [x] 18.2 Wire Policies into controllers and clean up redundant middleware
     - In each affected controller action, call `$this->authorize('action', $model)` using the registered Policy
     - Remove redundant route-level `role:` middleware from `backend/routes/api.php` where the Policy now covers the same gate
     - _Requirements: 19.3, 19.4_
 
-  - [~] 18.3 Write property test for role-based authorization universality
+  - [-] 18.3 Write property test for role-based authorization universality
     - **Property 7: Role-Based Authorization Universality**
     - For any Policy-protected endpoint and any user whose role is not in the allowed set, response SHALL be HTTP 403 regardless of resource ID, payload, or HTTP method
     - **Validates: Requirements 19.4**
 
-- [ ] 19. Install Larastan for static analysis
+- [x] 19. Install Larastan for static analysis
   - [x] 19.1 Install Larastan as a dev dependency
     - Run `composer require --dev larastan/larastan` in `backend/`
     - _Requirements: 20.1_
@@ -266,7 +266,7 @@ Remediate all 23 audit findings across the Church Portal project in tier order: 
     - Set `level: 5`, `paths: [app/]`, `checkMissingIterableValueType: false`, `reportUnmatchedIgnoredErrors: true`
     - _Requirements: 20.2_
 
-  - [-] 19.3 Fix all Larastan errors and wire into CI
+  - [x] 19.3 Fix all Larastan errors and wire into CI
     - Run `./vendor/bin/phpstan analyse` and resolve all errors at level 5
     - In `.github/workflows/ci.yml`, add `run: ./vendor/bin/phpstan analyse` step to the `backend` job (after Pint, before tests)
     - _Requirements: 20.3, 20.4_
@@ -278,7 +278,7 @@ Remediate all 23 audit findings across the Church Portal project in tier order: 
     - Update return types where pagination was added in task 10.2
     - _Requirements: 21.1, 21.2_
 
-  - [-] 20.2 Update page components to cancel in-flight requests
+  - [x] 20.2 Update page components to cancel in-flight requests
     - In each list-fetching page component, add `const abortRef = useRef<AbortController | null>(null)`
     - In the `load`/`useEffect` callback, call `abortRef.current?.abort()`, create a new `AbortController`, assign it, and pass its `signal` to the fetch function
     - Catch `AbortError` (`err instanceof DOMException && err.name === 'AbortError'`) and return silently without setting error state
@@ -296,23 +296,23 @@ Remediate all 23 audit findings across the Church Portal project in tier order: 
     - In `backend/app/Models/Expense.php`, add `use SoftDeletes`
     - _Requirements: 22.2, 22.3_
 
-  - [-] 21.3 Update summary queries to include soft-deleted records in totals
+  - [x] 21.3 Update summary queries to include soft-deleted records in totals
     - In `backend/app/Http/Controllers/FundController.php` `summary()`, add `->withTrashed()` to contribution and withdrawal aggregate queries
     - In `backend/app/Http/Controllers/BudgetController.php` `summary()`, add `->withTrashed()` to expense aggregate query
     - _Requirements: 22.4_
 
-  - [~] 21.4 Write property test for soft-delete exclusion from standard queries
+  - [-] 21.4 Write property test for soft-delete exclusion from standard queries
     - **Property 8: Soft-Delete Exclusion from Standard Queries**
     - Any deleted financial record SHALL have a non-null `deleted_at` and SHALL NOT appear in standard (non-`withTrashed`) query results
     - **Validates: Requirements 22.2, 22.3**
 
-  - [~] 21.5 Write property test for soft-delete inclusion in financial summaries
+  - [ ] 21.5 Write property test for soft-delete inclusion in financial summaries
     - **Property 9: Soft-Delete Inclusion in Financial Summaries**
     - Summary totals from `FundController::summary()` and `BudgetController::summary()` SHALL equal the sum of all records including soft-deleted ones
     - **Validates: Requirements 22.4**
 
 - [ ] 22. Narrow CORS allowed origins
-  - [ ] 22.1 Update `backend/config/cors.php` to use env-driven origins
+  - [x] 22.1 Update `backend/config/cors.php` to use env-driven origins
     - Replace the wildcard `https://.*\.vercel\.app` pattern in `allowed_origins_patterns`
     - Set `'allowed_origins' => [env('FRONTEND_URL', 'http://localhost:5173')]`
     - Set `'allowed_origins_patterns' => array_filter([env('VERCEL_PREVIEW_PATTERN')])` so null entries are filtered out when unset

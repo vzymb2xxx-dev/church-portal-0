@@ -651,7 +651,7 @@ export async function removeMinistryMember(token: string, ministryId: number, me
 export interface Lesson {
   id: number
   name: string
-  track: 'follow_up' | 'nlj' | 'milestone'
+  track: 'follow_up' | 'nlj' | 'milestone' | 'kenosis'
   sort_order: number
 }
 
@@ -681,6 +681,7 @@ export interface LifeGroupTierMember {
   status: Member['status']
   growth_stage: Member['growth_stage']
   church_role: string | null
+  notes: string | null
   group: Pick<Group, 'id' | 'name'> | null
   leader: Pick<Member, 'id' | 'name'> | null
 }
@@ -721,6 +722,36 @@ export interface LessonPayload {
   name: string
   track: Lesson['track']
   sort_order?: number
+}
+
+// Kenosis Leadership Training
+export interface KenosisTrack {
+  id: number
+  name: string
+  label: string
+  sort_order: number
+}
+
+export interface KenosisMember {
+  id: number
+  name: string
+  status: Member['status']
+  growth_stage: Member['growth_stage']
+  church_role: string | null
+  group: Pick<Group, 'id' | 'name'> | null
+  leader: Pick<Member, 'id' | 'name'> | null
+  /** Maps lesson_id (as string key) → completed_at date string or null */
+  enrolled_tracks: Record<string, string | null>
+}
+
+export interface KenosisEnrollment {
+  tracks: KenosisTrack[]
+  members: KenosisMember[]
+}
+
+export async function fetchKenosisEnrollment(token: string, params?: Record<string, string>): Promise<KenosisEnrollment> {
+  const qs = params ? '?' + new URLSearchParams(params).toString() : ''
+  return request<KenosisEnrollment>(`/api/discipleship/kenosis-enrollment${qs}`, { headers: headers(token) })
 }
 
 export async function fetchLessons(token: string): Promise<Lesson[]> {

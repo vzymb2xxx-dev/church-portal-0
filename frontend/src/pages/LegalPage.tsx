@@ -91,7 +91,7 @@ function PresbyterySection() {
     <div className="space-y-6">
       <div className="bg-surface border border-surface-border rounded-xl p-5">
         <h2 className="text-sm font-bold text-ink">Presbytery Department</h2>
-        <p className="text-xs text-muted mt-0.5">Coordinator: Jericho Recacho</p>
+        <p className="text-xs text-muted mt-0.5">Coordinator</p>
         <p className="text-xs text-muted mt-2 leading-relaxed">
           Responsible for church governance records, investigating and resolving accusations, providing biblical solutions
           to preserve the unity of the body of Christ, and administering sacramental ordinances.
@@ -257,8 +257,8 @@ function CaseStudies() {
       setCases(JSON.parse(raw))
     } else {
       const defaults: CaseLog[] = [
-        { id: '1', title: 'Conduct Review — Member A', filed: '2026-05-01', status: 'Under Review', assignedTo: 'Jericho Recacho', notes: 'Report received regarding conduct inconsistent with bylaws Article III.' },
-        { id: '2', title: 'Restoration Process — Former Leader B', filed: '2026-03-15', status: 'Resolved', assignedTo: 'Ptr. Neryn Phol Hinampas', notes: 'Counseling sessions completed. Restoration granted, probation period recommended.' },
+        { id: '1', title: 'Conduct Review — Member A', filed: '2026-05-01', status: 'Under Review', assignedTo: 'Presbyter A', notes: 'Report received regarding conduct inconsistent with bylaws Article III.' },
+        { id: '2', title: 'Restoration Process — Former Leader B', filed: '2026-03-15', status: 'Resolved', assignedTo: 'Presbyter B', notes: 'Counseling sessions completed. Restoration granted, probation period recommended.' },
       ]
       localStorage.setItem('cc_case_studies', JSON.stringify(defaults))
       setCases(defaults)
@@ -361,7 +361,7 @@ function CaseStudies() {
             </div>
             <div>
               <label className="block text-xs font-semibold text-ink mb-1">Assigned Presbyter</label>
-              <input type="text" value={assignedTo} onChange={e => setAssignedTo(e.target.value)} placeholder="e.g. Jericho Recacho" className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
+              <input type="text" value={assignedTo} onChange={e => setAssignedTo(e.target.value)} placeholder="Enter presbyter name" className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
             </div>
             <div>
               <label className="block text-xs font-semibold text-ink mb-1">Case Notes</label>
@@ -394,9 +394,9 @@ function OrdinancesRegister() {
       setRecords(JSON.parse(raw))
     } else {
       const defaults: BaptismRecord[] = [
-        { id: '1', name: 'Baby Grace Santos', type: 'Baby Dedication', date: '2026-06-01', officiant: 'Ptr. Neryn Phol Hinampas', notes: 'Daughter of Bro. Santos and Sis. Maria.' },
-        { id: '2', name: 'Eduardo Gomez', type: 'Water Baptism', date: '2026-05-15', officiant: 'Ptr. Neryn Phol Hinampas', notes: 'Completed NLJ course and retreat.' },
-        { id: '3', name: 'Cecilia Cruz', type: 'Water Baptism', date: '2026-05-15', officiant: 'Jericho Recacho', notes: 'NLJ graduate, Batch June 2026.' },
+        { id: '1', name: 'Baby Grace', type: 'Baby Dedication', date: '2026-06-01', officiant: 'Senior Pastor', notes: 'Dedication service during Sunday worship.' },
+        { id: '2', name: 'John Doe', type: 'Water Baptism', date: '2026-05-15', officiant: 'Senior Pastor', notes: 'Completed NLJ course and retreat.' },
+        { id: '3', name: 'Jane Smith', type: 'Water Baptism', date: '2026-05-15', officiant: 'Associate Pastor', notes: 'NLJ graduate, Batch June 2026.' },
       ]
       localStorage.setItem('cc_ordinance_records', JSON.stringify(defaults))
       setRecords(defaults)
@@ -509,7 +509,7 @@ function OrdinancesRegister() {
             </div>
             <div>
               <label className="block text-xs font-semibold text-ink mb-1">Officiant</label>
-              <input type="text" value={officiant} onChange={e => setOfficiant(e.target.value)} placeholder="e.g. Ptr. Neryn Phol Hinampas" className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
+              <input type="text" value={officiant} onChange={e => setOfficiant(e.target.value)} placeholder="Enter officiant name" className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
             </div>
             <div>
               <label className="block text-xs font-semibold text-ink mb-1">Notes</label>
@@ -540,10 +540,10 @@ function OrdinationRegister() {
       setPersons(JSON.parse(raw))
     } else {
       const defaults: OrdainedPerson[] = [
-        { id: '1', name: 'Ptr. Neryn Phol G. Hinampas', title: 'Pastor', dateOrdained: '2012-08-18', status: 'Active' },
-        { id: '2', name: 'Vivian N. Hinampas', title: 'Pastor', dateOrdained: '2015-03-01', status: 'Active' },
-        { id: '3', name: 'Jericho Recacho', title: 'Elder', dateOrdained: '2020-01-15', status: 'Active' },
-        { id: '4', name: 'Ralph Bucao', title: 'Deacon', dateOrdained: '2019-06-20', status: 'Active' },
+        { id: '1', name: 'Senior Pastor', title: 'Pastor', dateOrdained: '2012-08-18', status: 'Active' },
+        { id: '2', name: 'Associate Pastor', title: 'Pastor', dateOrdained: '2015-03-01', status: 'Active' },
+        { id: '3', name: 'Elder A', title: 'Elder', dateOrdained: '2020-01-15', status: 'Active' },
+        { id: '4', name: 'Deacon A', title: 'Deacon', dateOrdained: '2019-06-20', status: 'Active' },
       ]
       localStorage.setItem('cc_ordained_persons', JSON.stringify(defaults))
       setPersons(defaults)

@@ -17,7 +17,7 @@ without changing the dev workflow. Drop-in replacement for the current file.
 - Entrypoint runs instead of being overridden by `command`
 - Backend gets a healthcheck
 - MySQL no longer exposes port to host (connect via container network only)
-- `SEED_ON_DEPLOY` env var gates seeding (no auto-seed on every restart)
+- Seeds automatically on first boot (detects empty `users` table — no env var needed)
 - Octane config default fixed to `swoole` via env
 
 ```yaml
@@ -57,7 +57,6 @@ services:
       DB_USERNAME: root
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
       OCTANE_SERVER: swoole
-      SEED_ON_DEPLOY: ${SEED_ON_DEPLOY:-false}
     depends_on:
       mysql:
         condition: service_healthy
@@ -80,7 +79,7 @@ volumes:
 APP_KEY=                    # auto-generated on first boot
 APP_DEBUG=true              # dev only
 DB_PASSWORD=secret          # local dev — override in .env for staging/prod
-SEED_ON_DEPLOY=true         # set to false after initial seed
+# Seeding is automatic on first boot (no env var needed)
 ```
 
 ---
@@ -162,7 +161,6 @@ services:
       REDIS_HOST: redis
       OCTANE_SERVER: swoole
       OCTANE_HTTPS: "true"
-      SEED_ON_DEPLOY: ${SEED_ON_DEPLOY:-false}
     depends_on:
       mysql:
         condition: service_healthy
@@ -372,7 +370,6 @@ services:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
       OCTANE_SERVER: swoole
       OCTANE_HTTPS: "true"
-      SEED_ON_DEPLOY: "false"
     depends_on:
       mysql:
         condition: service_healthy
@@ -534,5 +531,5 @@ PWA no-cache for sw.js/manifest.
 Already created. Excludes .env, tests, vendor, logs from build context.
 
 ### `backend/docker-entrypoint.sh` (modified)
-Already updated — seeding now gated by `SEED_ON_DEPLOY` env var instead of
-auto-running on every container start.
+Already updated — seeding now auto-detects first boot (empty `users` table)
+instead of requiring a `SEED_ON_DEPLOY` env var.

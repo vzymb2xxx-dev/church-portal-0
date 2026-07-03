@@ -25,7 +25,7 @@ Error: page.waitForResponse: Test timeout of 180000ms exceeded.
 - generic [ref=e3]:
   - complementary [ref=e4]:
     - generic [ref=e5]:
-      - link "Grace Fellowship" [ref=e6] [cursor=pointer]:
+      - link "Celebration Church" [ref=e6] [cursor=pointer]:
         - /url: /dashboard
       - paragraph [ref=e7]: Admin · super admin
     - navigation "Main navigation" [ref=e8]:
@@ -170,9 +170,9 @@ Error: page.waitForResponse: Test timeout of 180000ms exceeded.
               - button "Delete" [ref=e190]:
                 - img [ref=e191]
                 - text: Delete
-          - row "Grace Fellowship Rosario De Guzman Tuesday evening Bible study and prayer group 9 Edit Delete" [ref=e194] [cursor=pointer]:
-            - cell "Grace Fellowship" [ref=e195]:
-              - generic [ref=e196]: Grace Fellowship
+          - row "Celebration Church Rosario De Guzman Tuesday evening Bible study and prayer group 9 Edit Delete" [ref=e194] [cursor=pointer]:
+            - cell "Celebration Church" [ref=e195]:
+              - generic [ref=e196]: Celebration Church
             - cell "Rosario De Guzman" [ref=e197]
             - cell "Tuesday evening Bible study and prayer group" [ref=e198]:
               - generic [ref=e199]: Tuesday evening Bible study and prayer group

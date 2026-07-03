@@ -7,20 +7,19 @@ return [
     'allowed_methods' => ['*'],
 
     /*
-     * Local dev origins are always allowed.
-     * In production, set FRONTEND_URL on Railway to your exact Vercel URL,
+     * Exact allowed origin. In production, set FRONTEND_URL to your deployed URL,
      * e.g. FRONTEND_URL=https://church-portal.vercel.app
      */
-    'allowed_origins' => array_filter([
-        'http://localhost:5173',
-        'http://127.0.0.1:5173',
-        env('FRONTEND_URL'),
-    ]),
+    'allowed_origins' => [env('FRONTEND_URL', 'http://localhost:5173')],
 
-    // Allow all Vercel preview deployment URLs automatically
-    'allowed_origins_patterns' => [
-        'https://.*\.vercel\.app',
-    ],
+    /*
+     * Optional: restrict preview deployments to this project only.
+     * Set VERCEL_PREVIEW_PATTERN=https://church-portal-[a-z0-9-]+\.vercel\.app
+     * Unset → array_filter removes the null → no wildcard pattern active.
+     */
+    'allowed_origins_patterns' => array_filter([
+        env('VERCEL_PREVIEW_PATTERN'),
+    ]),
 
     'allowed_headers' => ['*'],
 

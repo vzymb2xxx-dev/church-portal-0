@@ -9,10 +9,11 @@ class Ministry extends Model
 {
     protected $fillable = ['name', 'description'];
 
-    /** @return BelongsToMany<Member, $this> */
+    /** @return BelongsToMany<Member, $this, MinistryMemberPivot> */
     public function members(): BelongsToMany
     {
         return $this->belongsToMany(Member::class, 'ministry_member')
+            ->using(MinistryMemberPivot::class)
             ->withPivot('role')
             ->withTimestamps();
     }

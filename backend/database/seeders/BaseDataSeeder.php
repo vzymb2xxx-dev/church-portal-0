@@ -52,7 +52,7 @@ class BaseDataSeeder extends Seeder
         // ── Settings ──
         Setting::set('setup_completed', 'true');
         Setting::set('demo_data_loaded', 'false');
-        Setting::set('church_name', 'Grace Fellowship');
+        Setting::set('church_name', 'Celebration Church');
         Setting::set('default_currency', 'PHP');
 
         // ── Discipleship Lessons (8 follow-up + 8 NLJ + 4 milestones) ──
@@ -77,6 +77,25 @@ class BaseDataSeeder extends Seeder
         ];
 
         foreach ($lessons as $data) {
+            Lesson::firstOrCreate(
+                ['name' => $data['name'], 'track' => $data['track']],
+                $data
+            );
+        }
+
+        // ── Kenosis Leadership Training tracks (6 tracks + 2 sub-tracks) ──
+        $kenosisLessons = [
+            ['name' => 'Kenosis ANT',                         'track' => 'kenosis', 'sort_order' => 1],
+            ['name' => 'Kenosis ANT — C-STEP Training',       'track' => 'kenosis', 'sort_order' => 2],
+            ['name' => 'Kenosis ELEPHANT',                    'track' => 'kenosis', 'sort_order' => 3],
+            ['name' => 'Kenosis DOVE',                        'track' => 'kenosis', 'sort_order' => 4],
+            ['name' => 'Kenosis DOVE — For Requirements',    'track' => 'kenosis', 'sort_order' => 5],
+            ['name' => 'Kenosis OX',                          'track' => 'kenosis', 'sort_order' => 6],
+            ['name' => 'Kenosis LION',                        'track' => 'kenosis', 'sort_order' => 7],
+            ['name' => 'Kenosis MTC',                         'track' => 'kenosis', 'sort_order' => 8],
+        ];
+
+        foreach ($kenosisLessons as $data) {
             Lesson::firstOrCreate(
                 ['name' => $data['name'], 'track' => $data['track']],
                 $data

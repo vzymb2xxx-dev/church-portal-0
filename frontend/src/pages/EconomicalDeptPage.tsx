@@ -8,17 +8,20 @@ import {
   updateLesson,
   deleteLesson,
   fetchGroups,
+  fetchKenosisEnrollment,
   type Member,
   type Group,
   type MonitoringData,
   type MonitoringMember,
   type Lesson,
   type LessonPayload,
+  type KenosisEnrollment,
+  type KenosisMember,
 } from '../lib/api'
-import { ErrorBanner, Skeleton, FormModal, FieldError, useConfirm, useToast, useAccent } from '../lib/ui'
+import { ErrorBanner, Skeleton, FormModal, FieldError, useConfirm, useToast, useAccent, Table, TableHead, SortHeader } from '../lib/ui'
 import {
   Search, Check, GraduationCap, Plus, Pencil, Trash2,
-  Calendar, CheckSquare, PlusCircle, UserPlus, Heart,
+  Calendar, CheckSquare, PlusCircle, Heart,
   ArrowRight, UserCheck
 } from 'lucide-react'
 
@@ -103,13 +106,6 @@ const KENOSIS_STAGES: KenosisStage[] = [
 ]
 
 // --- Local Storage Mock Data Setup ---
-interface KenosisStudent {
-  id: string
-  name: string
-  mentor: string
-  stage: 'Orientation' | 'Course 1' | 'Course 2' | 'Practicum' | 'Graduated'
-  status: 'Active' | 'On Hold' | 'Graduated'
-}
 
 interface PrayerTarget {
   id: string
@@ -153,7 +149,7 @@ export function EconomicalDeptPage() {
           </div>
           <div>
             <h1 className="text-xl font-bold text-ink">Economical Department</h1>
-            <p className="text-xs text-muted">Coordinator: Ralph Bucao · Ass. Coordinator: Jenilyn Magadia</p>
+            <p className="text-xs text-muted">Coordinator & Assistant Coordinator</p>
           </div>
         </div>
       </div>
@@ -198,7 +194,7 @@ export function EconomicalDeptPage() {
             <div className="flex justify-between items-center bg-surface border border-surface-border rounded-xl p-4">
               <div>
                 <h2 className="text-sm font-bold text-ink">New Life Journey Class Operations</h2>
-                <p className="text-xs text-muted">Coordinators: Claire Jose & Mhell Serdeña</p>
+                <p className="text-xs text-muted">Coordinators</p>
               </div>
               <div className="flex gap-1.5 rounded-lg bg-surface-hover p-1">
                 <button
@@ -234,7 +230,7 @@ export function EconomicalDeptPage() {
             <div className="bg-surface border border-surface-border rounded-xl p-5 md:p-6 space-y-4">
               <div>
                 <h2 className="text-sm font-bold text-ink">Kenosis Leadership Training Management</h2>
-                <p className="text-xs text-muted">Coordinators: Ailene Tumobo & Jenilyn Magadia</p>
+                <p className="text-xs text-muted">Coordinators</p>
               </div>
               <p className="text-xs text-muted leading-relaxed">
                 Kenosis is our annual intensive discipleship and leadership training program, preparing mature members to lead Life Groups and serve as coordinators.
@@ -540,12 +536,14 @@ const TRACK_LABELS: Record<Lesson['track'], string> = {
   follow_up: 'Follow-Up',
   nlj: 'New Life Journey',
   milestone: 'Milestone',
+  kenosis: 'Kenosis',
 }
 
 const TRACK_BADGE: Record<Lesson['track'], string> = {
   follow_up: 'bg-primary-light text-primary-text',
   nlj: 'bg-accent-light text-accent-text',
   milestone: 'bg-growth-4 text-growth-4-text',
+  kenosis: 'bg-growth-5 text-growth-5-text',
 }
 
 function LessonForm({ lesson, onSave, onCancel, saving }: {
@@ -663,6 +661,7 @@ function LessonsManager({ token }: { token: string }) {
     follow_up: lessons.filter(l => l.track === 'follow_up'),
     nlj: lessons.filter(l => l.track === 'nlj'),
     milestone: lessons.filter(l => l.track === 'milestone'),
+    kenosis: lessons.filter(l => l.track === 'kenosis'),
   }
 
   return (
@@ -689,7 +688,7 @@ function LessonsManager({ token }: { token: string }) {
         <Skeleton className="h-64" />
       ) : (
         <div className="space-y-6">
-          {(['follow_up', 'nlj', 'milestone'] as const).map(track => (
+          {(['follow_up', 'nlj', 'milestone', 'kenosis'] as const).map(track => (
             <div key={track}>
               <div className="mb-2 flex items-center gap-2">
                 <span className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-medium ${TRACK_BADGE[track]}`}>{TRACK_LABELS[track]}</span>
@@ -736,213 +735,337 @@ function LessonsManager({ token }: { token: string }) {
 // --- KENOSIS STUDENTS CRUD MANAGER -------
 // ==========================================
 
-function KenosisStudentsManager() {
-  const [students, setStudents] = useState<KenosisStudent[]>([])
-  const [showModal, setShowModal] = useState(false)
-  const [name, setName] = useState('')
-  const [mentor, setMentor] = useState('')
-  const [stage, setStage] = useState<KenosisStudent['stage']>('Orientation')
-  const [status, setStatus] = useState<KenosisStudent['status']>('Active')
-  const [editingId, setEditingId] = useState<string | null>(null)
+// ── Row type used across KenosisStudentsManager ──
+type KRow = KenosisMember & { categories: string[]; groupName: string; roleName: string }
 
-  // Load from localStorage
-  useEffect(() => {
-    const raw = localStorage.getItem('cc_kenosis_students')
-    if (raw) {
-      setStudents(JSON.parse(raw))
-    } else {
-      // Default mock students
-      const defaults: KenosisStudent[] = [
-        { id: '1', name: 'Alon Bantatua', mentor: 'Ralph Bucao', stage: 'Course 2', status: 'Active' },
-        { id: '2', name: 'Jenilyn Magadia', mentor: 'Vivian Hinampas', stage: 'Course 2', status: 'Active' },
-        { id: '3', name: 'Mhell Serdeña', mentor: 'Ailene Tumobo', stage: 'Practicum', status: 'Active' },
-        { id: '4', name: 'Adrianne Rogador', mentor: 'Ralph Bucao', stage: 'Graduated', status: 'Graduated' }
-      ]
-      localStorage.setItem('cc_kenosis_students', JSON.stringify(defaults))
-      setStudents(defaults)
-    }
-  }, [])
+// ── Detail modal ──
+function KenosisDetailModal({ student, tracks, trackColors, onClose, onEdit }: {
+  student: KRow; tracks: KenosisEnrollment['tracks']
+  trackColors: Record<string, string>; onClose: () => void; onEdit: () => void
+}) {
+  return (
+    <FormModal title={student.name} onClose={onClose}>
+      <div className="space-y-4">
+        <div className="flex flex-wrap gap-2">
+          {student.roleName && (
+            <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${student.roleName === 'Leader' ? 'bg-growth-5 text-growth-5-text' : 'bg-accent-light text-accent-text'}`}>
+              {student.roleName}
+            </span>
+          )}
+          {student.groupName && (
+            <span className="rounded-full bg-surface-hover px-2.5 py-0.5 text-xs text-muted">{student.groupName}</span>
+          )}
+        </div>
+        <div>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">Kenosis Category</p>
+          <div className="flex flex-wrap gap-2">
+            {student.categories.length > 0 ? student.categories.map(cat => (
+              <span key={cat} className={`rounded px-2.5 py-1 text-xs font-medium ${trackColors[cat] ?? 'bg-surface-hover text-muted'}`}>{cat}</span>
+            )) : <span className="text-sm text-muted">No category assigned</span>}
+          </div>
+        </div>
+        <div>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">All Tracks</p>
+          <div className="space-y-1.5">
+            {tracks.map(t => {
+              const enrolled = t.id.toString() in student.enrolled_tracks
+              return (
+                <div key={t.id} className="flex items-center justify-between rounded-lg bg-surface-hover px-3 py-2">
+                  <span className="text-sm text-ink">{t.label}</span>
+                  {enrolled
+                    ? <span className={`rounded px-2 py-0.5 text-[11px] font-medium ${trackColors[t.label] ?? 'bg-surface-hover text-muted'}`}>Enrolled</span>
+                    : <span className="text-xs text-muted">—</span>}
+                </div>
+              )
+            })}
+          </div>
+        </div>
+        <div className="flex justify-end gap-2 pt-1">
+          <button onClick={onClose} className="rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">Close</button>
+          <button onClick={onEdit} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
+            <Pencil size={14} strokeWidth={1.5} />Edit
+          </button>
+        </div>
+      </div>
+    </FormModal>
+  )
+}
 
-  const save = (newStudents: KenosisStudent[]) => {
-    localStorage.setItem('cc_kenosis_students', JSON.stringify(newStudents))
-    setStudents(newStudents)
-  }
+// ── Edit form modal ──
+function KenosisEditModal({ student, tracks, trackColors, token, onClose, onSaved }: {
+  student: KRow; tracks: KenosisEnrollment['tracks']
+  trackColors: Record<string, string>; token: string
+  onClose: () => void; onSaved: () => void
+}) {
+  const [checked, setChecked] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(tracks.map(t => [t.id.toString(), t.id.toString() in student.enrolled_tracks]))
+  )
+  const [saving, setSaving] = useState(false)
+  const [err, setErr] = useState('')
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!name.trim() || !mentor.trim()) return
-
-    if (editingId) {
-      const updated = students.map(s => s.id === editingId ? { ...s, name, mentor, stage, status } : s)
-      save(updated)
-    } else {
-      const newStudent: KenosisStudent = {
-        id: Date.now().toString(),
-        name: name.trim(),
-        mentor: mentor.trim(),
-        stage,
-        status
+  async function handleSave() {
+    setSaving(true); setErr('')
+    try {
+      for (const t of tracks) {
+        const key = t.id.toString()
+        if ((key in student.enrolled_tracks) !== (checked[key] ?? false)) {
+          await toggleLesson(token, t.id, student.id)
+        }
       }
-      save([...students, newStudent])
-    }
-
-    setName('')
-    setMentor('')
-    setStage('Orientation')
-    setStatus('Active')
-    setEditingId(null)
-    setShowModal(false)
-  }
-
-  const handleEdit = (s: KenosisStudent) => {
-    setEditingId(s.id)
-    setName(s.name)
-    setMentor(s.mentor)
-    setStage(s.stage)
-    setStatus(s.status)
-    setShowModal(true)
-  }
-
-  const handleDelete = (id: string) => {
-    if (confirm('Are you sure you want to remove this student?')) {
-      save(students.filter(s => s.id !== id))
-    }
+      onSaved()
+    } catch { setErr('Failed to save changes.') }
+    finally { setSaving(false) }
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between px-1">
-        <div>
-          <h3 className="text-sm font-bold text-ink">Kenosis Leadership Admission Status</h3>
-          <p className="text-xs text-muted">Tracking pipeline of future small group leaders</p>
+    <FormModal title={`Edit — ${student.name}`} onClose={onClose}>
+      <div className="space-y-4">
+        {err && <div className="rounded-lg bg-error-light px-3 py-2 text-sm text-error-text">{err}</div>}
+        <p className="text-xs font-semibold uppercase tracking-wider text-muted">Kenosis Category Enrollment</p>
+        <div className="space-y-2">
+          {tracks.map(t => (
+            <label key={t.id} className="flex cursor-pointer items-center gap-3 rounded-lg border border-surface-border bg-bg px-3 py-2.5 hover:bg-surface-hover">
+              <input type="checkbox" checked={checked[t.id.toString()] ?? false}
+                onChange={e => setChecked(prev => ({ ...prev, [t.id.toString()]: e.target.checked }))}
+                className="h-4 w-4 rounded border-input-border accent-primary" />
+              <span className={`rounded px-2 py-0.5 text-xs font-medium ${trackColors[t.label] ?? 'bg-surface-hover text-muted'}`}>{t.label}</span>
+              <span className="flex-1 text-xs text-muted">{t.name}</span>
+            </label>
+          ))}
         </div>
-        <button
-          onClick={() => {
-            setEditingId(null)
-            setName('')
-            setMentor('')
-            setStage('Orientation')
-            setStatus('Active')
-            setShowModal(true)
-          }}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-bg hover:bg-primary-hover transition"
+        <div className="flex justify-end gap-2 pt-1">
+          <button onClick={onClose} disabled={saving} className="rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60">Cancel</button>
+          <button onClick={handleSave} disabled={saving} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60">{saving ? 'Saving…' : 'Save'}</button>
+        </div>
+      </div>
+    </FormModal>
+  )
+}
+
+function KenosisStudentsManager() {
+  const { token } = useOutletContext<OutletContext>()
+  const [data, setData] = useState<KenosisEnrollment | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [search, setSearch] = useState('')
+  const [filterTrack, setFilterTrack] = useState('')
+  const [sortKey, setSortKey] = useState<'name' | 'group' | 'role' | 'category'>('name')
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
+  const [viewing, setViewing] = useState<KRow | null>(null)
+  const [editing, setEditing] = useState<KRow | null>(null)
+  const { confirm, dialog } = useConfirm()
+  const { toast, toastElements } = useToast()
+
+  const load = useCallback(() => {
+    setLoading(true)
+    fetchKenosisEnrollment(token)
+      .then(setData)
+      .catch(() => setError('Failed to load Kenosis enrollment data.'))
+      .finally(() => setLoading(false))
+  }, [token])
+
+  useEffect(() => { load() }, [load])
+
+  const TRACK_COLORS: Record<string, string> = {
+    'ANT': 'bg-growth-2 text-growth-2-text',
+    'ANT · C-STEP Training': 'bg-growth-2 text-growth-2-text',
+    'ELEPHANT': 'bg-growth-3 text-growth-3-text',
+    'DOVE': 'bg-primary-light text-primary-text',
+    'DOVE · For Requirements': 'bg-primary-light text-primary-text',
+    'OX': 'bg-accent-light text-accent-text',
+    'LION': 'bg-accent-light text-accent-text',
+    'MTC': 'bg-growth-5 text-growth-5-text',
+  }
+
+  function toggleSort(key: typeof sortKey) {
+    if (sortKey === key) setSortDir(d => d === 'asc' ? 'desc' : 'asc')
+    else { setSortKey(key); setSortDir('asc') }
+  }
+
+  const rows: KRow[] = (data?.members ?? []).map(m => ({
+    ...m,
+    categories: (data?.tracks ?? [])
+      .filter(t => t.id.toString() in m.enrolled_tracks)
+      .map(t => t.label),
+    groupName: m.group?.name ?? '',
+    roleName: m.church_role === 'Life Group Leader' ? 'Leader'
+      : m.church_role ? 'Potential Leader'
+      : '',
+  }))
+
+  const filtered = rows
+    .filter(r =>
+      (!search || r.name.toLowerCase().includes(search.toLowerCase())) &&
+      (!filterTrack || r.categories.includes(filterTrack))
+    )
+    .sort((a, b) => {
+      const dir = sortDir === 'asc' ? 1 : -1
+      if (sortKey === 'name')     return dir * a.name.localeCompare(b.name)
+      if (sortKey === 'group')    return dir * a.groupName.localeCompare(b.groupName)
+      if (sortKey === 'role')     return dir * a.roleName.localeCompare(b.roleName)
+      if (sortKey === 'category') return dir * (a.categories[0] ?? '').localeCompare(b.categories[0] ?? '')
+      return 0
+    })
+
+  const allTrackLabels = (data?.tracks ?? []).map(t => t.label)
+
+  async function handleDelete(student: KRow) {
+    const ok = await confirm(`Remove ${student.name} from all Kenosis tracks?`)
+    if (!ok) return
+    try {
+      for (const t of (data?.tracks ?? [])) {
+        if (t.id.toString() in student.enrolled_tracks) {
+          await toggleLesson(token, t.id, student.id)
+        }
+      }
+      toast(`${student.name} removed`)
+      load()
+    } catch { setError('Failed to remove student.') }
+  }
+
+  function openView(s: KRow) { setViewing(s); setEditing(null) }
+  function openEdit(s: KRow) { setEditing(s); setViewing(null) }
+
+  return (
+    <div className="space-y-4">
+      {dialog}
+      {toastElements}
+
+      {viewing && data && (
+        <KenosisDetailModal student={viewing} tracks={data.tracks} trackColors={TRACK_COLORS}
+          onClose={() => setViewing(null)} onEdit={() => { openEdit(viewing); setViewing(null) }} />
+      )}
+      {editing && data && (
+        <KenosisEditModal student={editing} tracks={data.tracks} trackColors={TRACK_COLORS}
+          token={token} onClose={() => setEditing(null)}
+          onSaved={() => { setEditing(null); toast('Enrollment updated'); load() }} />
+      )}
+      {/* Header + filters */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative flex-1 min-w-[160px]">
+          <Search size={16} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+          <input
+            type="text"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder="Search students…"
+            className="w-full rounded-lg border border-input-border bg-bg pl-9 pr-3 py-2.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring"
+          />
+        </div>
+        <select
+          value={filterTrack}
+          onChange={e => setFilterTrack(e.target.value)}
+          className={`rounded-lg border bg-bg px-3 py-2.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring ${filterTrack ? 'border-primary' : 'border-input-border'}`}
         >
-          <UserPlus size={16} />
-          Register Student
-        </button>
+          <option value="">All categories</option>
+          {allTrackLabels.map(label => (
+            <option key={label} value={label}>{label}</option>
+          ))}
+        </select>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-surface-border bg-surface shadow-sm">
-        <table className="w-full text-xs text-left">
-          <thead className="bg-surface-hover border-b border-surface-divider text-muted uppercase tracking-wider font-semibold text-[10px]">
+      {error && <div className="rounded-lg bg-error-light px-3 py-2 text-sm text-error-text">{error}</div>}
+
+      {/* Mobile cards */}
+      {!loading && filtered.length > 0 && (
+        <div className="space-y-3 sm:hidden">
+          {filtered.map(student => (
+            <div
+              key={student.id}
+              onClick={() => openView(student)}
+              className="cursor-pointer rounded-xl border border-surface-border bg-bg p-4 shadow-card hover:bg-surface-hover transition-colors"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-sm font-medium text-ink">{student.name}</p>
+                {student.roleName && (
+                  <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${student.roleName === 'Leader' ? 'bg-growth-5 text-growth-5-text' : 'bg-accent-light text-accent-text'}`}>
+                    {student.roleName}
+                  </span>
+                )}
+              </div>
+              <p className="mt-1 text-xs text-muted">{student.groupName || '—'}</p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {student.categories.map(cat => (
+                  <span key={cat} className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${TRACK_COLORS[cat] ?? 'bg-surface-hover text-muted'}`}>{cat}</span>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Desktop table */}
+      {loading ? (
+        <Skeleton className="h-64" />
+      ) : filtered.length === 0 ? (
+        <div className="hidden sm:flex rounded-xl border border-surface-border bg-bg p-8 text-center text-sm text-muted justify-center">
+          No students match your filters.
+        </div>
+      ) : (
+        <Table>
+          <TableHead>
             <tr>
-              <th className="px-4 py-2.5">Student Name</th>
-              <th className="px-4 py-2.5">Mentor / Leader</th>
-              <th className="px-4 py-2.5">Current Stage</th>
-              <th className="px-4 py-2.5">Status</th>
-              <th className="px-4 py-2.5 text-right">Actions</th>
+              <SortHeader label="Name"     sortBy="name"     sortKey={sortKey} sortDir={sortDir} onSort={k => toggleSort(k as typeof sortKey)} />
+              <SortHeader label="Group"    sortBy="group"    sortKey={sortKey} sortDir={sortDir} onSort={k => toggleSort(k as typeof sortKey)} />
+              <SortHeader label="Role"     sortBy="role"     sortKey={sortKey} sortDir={sortDir} onSort={k => toggleSort(k as typeof sortKey)} />
+              <SortHeader label="Category" sortBy="category" sortKey={sortKey} sortDir={sortDir} onSort={k => toggleSort(k as typeof sortKey)} />
+              <th scope="col" className="px-4 py-3 text-right font-medium text-muted">Actions</th>
             </tr>
-          </thead>
-          <tbody className="divide-y divide-surface-divider text-ink">
-            {students.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="text-center py-6 text-muted">No students currently registered.</td>
+          </TableHead>
+          <tbody className="divide-y divide-surface-divider">
+            {filtered.map(student => (
+              <tr
+                key={student.id}
+                onClick={() => openView(student)}
+                className="group cursor-pointer hover:bg-surface-hover transition-colors"
+              >
+                <td className="px-4 py-3 text-sm font-medium text-ink group-hover:text-primary group-hover:underline transition-colors">
+                  {student.name}
+                </td>
+                <td className="px-4 py-3 text-sm text-muted">{student.groupName || '—'}</td>
+                <td className="px-4 py-3">
+                  {student.roleName ? (
+                    <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${student.roleName === 'Leader' ? 'bg-growth-5 text-growth-5-text' : 'bg-accent-light text-accent-text'}`}>
+                      {student.roleName}
+                    </span>
+                  ) : <span className="text-sm text-muted">—</span>}
+                </td>
+                <td className="px-4 py-3">
+                  <div className="flex flex-wrap gap-1">
+                    {student.categories.map(cat => (
+                      <span key={cat} className={`inline-block rounded px-2 py-0.5 text-xs font-medium ${TRACK_COLORS[cat] ?? 'bg-surface-hover text-muted'}`}>{cat}</span>
+                    ))}
+                  </div>
+                </td>
+                <td className="px-4 py-3 text-right space-x-1" onClick={e => e.stopPropagation()}>
+                  <button
+                    onClick={() => openEdit(student)}
+                    className="inline-flex items-center gap-1 rounded px-3 py-1.5 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"
+                  >
+                    <Pencil size={14} strokeWidth={1.5} />Edit
+                  </button>
+                  <button
+                    onClick={() => handleDelete(student)}
+                    className="inline-flex items-center gap-1 rounded px-3 py-1.5 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"
+                  >
+                    <Trash2 size={14} strokeWidth={1.5} />Delete
+                  </button>
+                </td>
               </tr>
-            ) : (
-              students.map(student => (
-                <tr key={student.id} className="hover:bg-surface-hover/30">
-                  <td className="px-4 py-3 font-semibold">{student.name}</td>
-                  <td className="px-4 py-3 text-muted">{student.mentor}</td>
-                  <td className="px-4 py-3">
-                    <span className={`inline-flex items-center gap-1 rounded px-2 py-0.5 font-medium text-[11px] ${
-                      student.stage === 'Graduated' ? 'bg-growth-5 text-growth-5-text' :
-                      student.stage === 'Practicum' ? 'bg-accent-light text-accent-text' :
-                      'bg-primary-light text-primary-text'
-                    }`}>
-                      {student.stage}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className={`inline-flex rounded-full px-2 py-0.5 font-semibold text-[10px] ${
-                      student.status === 'Graduated' ? 'bg-success-light text-success-text' :
-                      student.status === 'Active' ? 'bg-primary-light text-primary-text' :
-                      'bg-warning-light text-warning-text'
-                    }`}>
-                      {student.status}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <div className="flex justify-end gap-2">
-                      <button onClick={() => handleEdit(student)} className="text-muted hover:text-ink transition"><Pencil size={14} /></button>
-                      <button onClick={() => handleDelete(student.id)} className="text-error-text hover:text-error transition"><Trash2 size={14} /></button>
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
+            ))}
           </tbody>
-        </table>
-      </div>
+        </Table>
+      )}
 
-      {showModal && (
-        <FormModal title={editingId ? 'Edit Student Status' : 'Register Leadership Student'} onClose={() => setShowModal(false)}>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-ink mb-1">Student Name</label>
-              <input 
-                type="text" 
-                value={name} 
-                onChange={e => setName(e.target.value)} 
-                placeholder="e.g. John Doe"
-                className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" 
-                required 
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-ink mb-1">Mentor / Leader Name</label>
-              <input 
-                type="text" 
-                value={mentor} 
-                onChange={e => setMentor(e.target.value)} 
-                placeholder="e.g. Ralph Bucao"
-                className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" 
-                required 
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-ink mb-1">Kenosis Stage</label>
-                <select 
-                  value={stage} 
-                  onChange={e => setStage(e.target.value as KenosisStudent['stage'])}
-                  className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring"
-                >
-                  <option value="Orientation">Orientation</option>
-                  <option value="Course 1">Course 1 (Basic)</option>
-                  <option value="Course 2">Course 2 (Leader)</option>
-                  <option value="Practicum">Practicum</option>
-                  <option value="Graduated">Graduated</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-ink mb-1">Roster Status</label>
-                <select 
-                  value={status} 
-                  onChange={e => setStatus(e.target.value as KenosisStudent['status'])}
-                  className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring"
-                >
-                  <option value="Active">Active</option>
-                  <option value="On Hold">On Hold</option>
-                  <option value="Graduated">Graduated</option>
-                </select>
-              </div>
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setShowModal(false)} className="rounded-lg border border-surface-border px-4 py-2 text-xs text-ink hover:bg-surface-hover">Cancel</button>
-              <button type="submit" className="rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-bg hover:bg-primary-hover">Save Student</button>
-            </div>
-          </form>
-        </FormModal>
+      {!loading && (
+        <div className="flex items-center justify-between rounded-lg bg-surface px-4 py-2.5 text-sm text-muted">
+          <span>{filtered.length} student{filtered.length !== 1 ? 's' : ''}</span>
+          {filterTrack && (
+            <button onClick={() => setFilterTrack('')} className="text-xs text-primary hover:underline focus-visible:outline-none">
+              Clear filter
+            </button>
+          )}
+        </div>
       )}
     </div>
   )
@@ -966,9 +1089,9 @@ function PrayerThreeList({ token: _token, members }: { token: string; members: M
     } else {
       // Seed default prayer targets
       const defaults: PrayerTarget[] = [
-        { id: '1', name: 'Juan Dela Cruz', relationship: 'Friend', leader: 'Alon Bantatua', praying: true, invited: true, attended: false, converted: false },
-        { id: '2', name: 'Maria Santos', relationship: 'Family', leader: 'Jenilyn Magadia', praying: true, invited: true, attended: true, converted: false },
-        { id: '3', name: 'Pedro Penduko', relationship: 'Co-worker', leader: 'Mhell Serdeña', praying: true, invited: false, attended: false, converted: false }
+        { id: '1', name: 'John Doe', relationship: 'Friend', leader: 'Leader A', praying: true, invited: true, attended: false, converted: false },
+        { id: '2', name: 'Maria Santos', relationship: 'Family', leader: 'Leader B', praying: true, invited: true, attended: true, converted: false },
+        { id: '3', name: 'Pedro Penduko', relationship: 'Co-worker', leader: 'Leader C', praying: true, invited: false, attended: false, converted: false }
       ]
       localStorage.setItem('cc_prayer_three_lists', JSON.stringify(defaults))
       setList(defaults)
@@ -1123,10 +1246,10 @@ function FollowUpManager({ token: _token, members }: { token: string; members: M
       setCards(JSON.parse(raw))
     } else {
       const defaults: FollowUpCard[] = [
-        { id: '1', name: 'Robert Reyes', phone: '0917-888-1234', consolidator: 'Jenilyn Magadia', visitDate: '2026-06-25', stage: 'New Visitor' },
-        { id: '2', name: 'Cecilia Cruz', phone: '0918-999-5678', consolidator: 'Alon Bantatua', visitDate: '2026-06-20', stage: 'First Call' },
-        { id: '3', name: 'Grace Santos', phone: '0922-333-4444', consolidator: 'Mhell Serdeña', visitDate: '2026-06-18', stage: 'Home Visit' },
-        { id: '4', name: 'Eduardo Gomez', phone: '0905-111-2222', consolidator: 'Ralph Bucao', visitDate: '2026-06-10', stage: 'In Life Group' }
+        { id: '1', name: 'Robert Reyes', phone: '0917-888-1234', consolidator: 'Leader A', visitDate: '2026-06-25', stage: 'New Visitor' },
+        { id: '2', name: 'Cecilia Cruz', phone: '0918-999-5678', consolidator: 'Leader B', visitDate: '2026-06-20', stage: 'First Call' },
+        { id: '3', name: 'Grace Santos', phone: '0922-333-4444', consolidator: 'Leader C', visitDate: '2026-06-18', stage: 'Home Visit' },
+        { id: '4', name: 'Eduardo Gomez', phone: '0905-111-2222', consolidator: 'Leader A', visitDate: '2026-06-10', stage: 'In Life Group' }
       ]
       localStorage.setItem('cc_follow_up_cards', JSON.stringify(defaults))
       setCards(defaults)

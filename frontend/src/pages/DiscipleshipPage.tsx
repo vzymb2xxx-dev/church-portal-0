@@ -5,6 +5,7 @@ import {
   toggleLesson,
   fetchLifeGroupReport,
   fetchLessons,
+  fetchKenosisEnrollment,
   createLesson,
   updateLesson,
   deleteLesson,
@@ -17,9 +18,10 @@ import {
   type LifeGroupReport as LifeGroupReportData,
   type Lesson,
   type LessonPayload,
+  type KenosisEnrollment,
 } from '../lib/api'
 import { ErrorBanner, Skeleton, FormModal, FieldError, useConfirm, useToast } from '../lib/ui'
-import { Search, Check, GraduationCap, Users, Filter, Plus, Pencil, Trash2, BookOpen } from 'lucide-react'
+import { Search, Check, GraduationCap, Users, Filter, Plus, Pencil, Trash2, BookOpen, Award } from 'lucide-react'
 
 type OutletContext = {
   token: string
@@ -28,7 +30,7 @@ type OutletContext = {
   refreshMembers: () => void
 }
 
-type Tab = 'monitoring' | 'life-group' | 'lessons'
+type Tab = 'monitoring' | 'life-group' | 'kenosis' | 'lessons'
 
 export function DiscipleshipPage() {
   const { token } = useOutletContext<OutletContext>()
@@ -53,12 +55,18 @@ export function DiscipleshipPage() {
         <TabButton active={tab === 'life-group'} onClick={() => setTab('life-group')} icon={<Users size={16} strokeWidth={1.5} />}>
           Life Group Report
         </TabButton>
+        <TabButton active={tab === 'kenosis'} onClick={() => setTab('kenosis')} icon={<Award size={16} strokeWidth={1.5} />}>
+          Kenosis Training
+        </TabButton>
         <TabButton active={tab === 'lessons'} onClick={() => setTab('lessons')} icon={<BookOpen size={16} strokeWidth={1.5} />}>
           Lessons
         </TabButton>
       </div>
 
-      {tab === 'monitoring' ? <MonitoringSheet token={token} /> : tab === 'life-group' ? <LifeGroupReport token={token} /> : <LessonsManager token={token} />}
+      {tab === 'monitoring' ? <MonitoringSheet token={token} /> :
+       tab === 'life-group' ? <LifeGroupReport token={token} /> :
+       tab === 'kenosis' ? <KenosisEnrollmentSheet token={token} /> :
+       <LessonsManager token={token} />}
     </div>
   )
 }
@@ -289,6 +297,189 @@ function LessonCell({
   )
 }
 
+// ── Kenosis Leadership Training Enrollment Sheet ──
+
+const KENOSIS_TRACK_COLORS: Record<string, string> = {
+  'ANT': 'bg-growth-2 text-growth-2-text',
+  'ANT · C-STEP': 'bg-growth-2 text-growth-2-text',
+  'ELEPHANT': 'bg-growth-3 text-growth-3-text',
+  'DOVE': 'bg-primary-light text-primary-text',
+  'DOVE · For Requirements': 'bg-primary-light text-primary-text',
+  'OX': 'bg-accent-light text-accent-text',
+  'LION': 'bg-accent-light text-accent-text',
+  'MTC': 'bg-growth-5 text-growth-5-text',
+}
+
+function trackColor(label: string): string {
+  // Strip "Kenosis " prefix if it slipped through, then look up
+  const key = label.replace(/^Kenosis\s+/, '')
+  return KENOSIS_TRACK_COLORS[key] ?? 'bg-surface-hover text-muted'
+}
+
+function KenosisEnrollmentSheet({ token }: { token: string }) {
+  const [data, setData] = useState<KenosisEnrollment | null>(null)
+  const [groups, setGroups] = useState<Group[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [search, setSearch] = useState('')
+  const [groupId, setGroupId] = useState('')
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError('')
+    try {
+      const [enrollment, groupList] = await Promise.all([
+        fetchKenosisEnrollment(token, groupId ? { group_id: groupId } : undefined),
+        fetchGroups(token),
+      ])
+      setData(enrollment)
+      setGroups(groupList.data)
+    } catch {
+      setError('Failed to load Kenosis enrollment data.')
+    } finally {
+      setLoading(false)
+    }
+  }, [token, groupId])
+
+  useEffect(() => { load() }, [load])
+
+  const filteredMembers = (data?.members ?? []).filter(m =>
+    !search || m.name.toLowerCase().includes(search.toLowerCase())
+  )
+
+  // Summary: count members per track
+  const trackCounts = (data?.tracks ?? []).map(t => ({
+    ...t,
+    count: (data?.members ?? []).filter(m => t.id.toString() in m.enrolled_tracks).length,
+  }))
+
+  return (
+    <div>
+      {error && <div className="mb-4"><ErrorBanner message={error} onDismiss={() => setError('')} /></div>}
+
+      {/* Legend */}
+      <div className="mb-4 rounded-xl border border-surface-border bg-surface p-4">
+        <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">Training Tracks</p>
+        <div className="flex flex-wrap gap-2">
+          {(data?.tracks ?? []).map(t => (
+            <div key={t.id} className="flex items-center gap-1.5">
+              <span className={`rounded px-2 py-0.5 text-xs font-medium ${trackColor(t.label)}`}>{t.label}</span>
+              <span className="text-xs text-muted">
+                {trackCounts.find(tc => tc.id === t.id)?.count ?? 0}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Filters */}
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <div className="relative flex-1 min-w-[160px]">
+          <Search size={16} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search students…"
+            className="w-full rounded-lg border border-input-border bg-bg pl-9 pr-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring"
+          />
+        </div>
+        <select
+          value={groupId}
+          onChange={(e) => setGroupId(e.target.value)}
+          className="rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring"
+        >
+          <option value="">All Groups</option>
+          {groups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+        </select>
+      </div>
+
+      {loading ? (
+        <Skeleton className="h-96" />
+      ) : !data || filteredMembers.length === 0 ? (
+        <div className="rounded-xl border border-surface-border bg-surface p-8 text-center text-sm text-muted">
+          No Kenosis students found.
+        </div>
+      ) : (
+        <div className="overflow-x-auto rounded-xl border border-surface-border bg-surface">
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="border-b border-surface-border bg-surface-hover text-left">
+                <th className="sticky left-0 z-10 bg-surface-hover px-3 py-2.5 font-semibold text-ink whitespace-nowrap">
+                  Student
+                </th>
+                {data.tracks.map(t => (
+                  <th
+                    key={t.id}
+                    className={`px-2 py-2 text-center font-semibold whitespace-nowrap ${trackColor(t.label)}`}
+                    title={t.name}
+                  >
+                    {t.label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {filteredMembers.map(member => (
+                <tr key={member.id} className="border-b border-surface-divider hover:bg-surface-hover/50">
+                  <td className="sticky left-0 z-10 bg-surface px-3 py-2 whitespace-nowrap">
+                    <div className="font-medium text-ink">{member.name}</div>
+                    <div className="flex items-center gap-1.5 mt-0.5">
+                      <span className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-medium ${STATUSES[member.status].bg} ${STATUSES[member.status].text}`}>
+                        {STATUSES[member.status].label}
+                      </span>
+                      {member.church_role && (
+                        <span className="text-[10px] text-muted truncate max-w-[100px]">{member.church_role}</span>
+                      )}
+                    </div>
+                    {member.group && (
+                      <div className="text-[10px] text-muted mt-0.5">{member.group.name}</div>
+                    )}
+                  </td>
+                  {data.tracks.map(t => {
+                    const enrolled = t.id.toString() in member.enrolled_tracks
+                    const completedAt = member.enrolled_tracks[t.id.toString()]
+                    return (
+                      <td key={t.id} className="px-1 py-1 text-center">
+                        {enrolled ? (
+                          <span
+                            title={completedAt ? `Completed ${completedAt}` : 'Enrolled — in progress'}
+                            className={`inline-flex h-6 w-6 items-center justify-center rounded text-xs ${
+                              completedAt
+                                ? 'bg-growth-5 text-growth-5-text'
+                                : trackColor(t.label)
+                            }`}
+                          >
+                            {completedAt ? <Check size={14} strokeWidth={2} /> : '·'}
+                          </span>
+                        ) : (
+                          <span className="inline-block h-6 w-6" aria-hidden="true" />
+                        )}
+                      </td>
+                    )
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <p className="mt-2 text-xs text-muted">
+        <span className="inline-flex items-center gap-1 mr-3">
+          <span className="inline-flex h-4 w-4 items-center justify-center rounded bg-surface-hover text-[9px]">·</span>
+          Enrolled / in progress
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <span className="inline-flex h-4 w-4 items-center justify-center rounded bg-growth-5 text-growth-5-text"><Check size={10} strokeWidth={2} /></span>
+          Completed
+        </span>
+        <span className="ml-3 text-muted">{filteredMembers.length} student{filteredMembers.length !== 1 ? 's' : ''}</span>
+      </p>
+    </div>
+  )
+}
+
 // ── Life Group Report ──
 
 function LifeGroupReport({ token }: { token: string }) {
@@ -390,29 +581,53 @@ function LifeGroupReport({ token }: { token: string }) {
                     <p className="px-4 py-6 text-center text-xs text-muted">No members</p>
                   ) : (
                     <ul className="divide-y divide-surface-divider">
-                      {tier.members.map(m => (
-                        <li key={m.id} className="flex items-center justify-between px-4 py-2.5 hover:bg-surface-hover/50">
-                          <div>
-                            <div className="text-sm font-medium text-ink">{m.name}</div>
-                            <div className="flex items-center gap-1.5 text-xs text-muted">
-                              <span className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-medium ${STATUSES[m.status].bg} ${STATUSES[m.status].text}`}>
-                                {STATUSES[m.status].label}
-                              </span>
-                              {m.group && <span>{m.group.name}</span>}
+                      {tier.members.map(m => {
+                        // Extract the legend code from notes: "Functional | Leader" → "Leader"
+                        const legendCode = m.notes?.includes('|') ? m.notes.split('|')[1]?.trim() : null
+                        return (
+                          <li key={m.id} className="flex items-center justify-between px-4 py-2.5 hover:bg-surface-hover/50">
+                            <div>
+                              <div className="text-sm font-medium text-ink">{m.name}</div>
+                              <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted mt-0.5">
+                                <span className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-medium ${STATUSES[m.status].bg} ${STATUSES[m.status].text}`}>
+                                  {STATUSES[m.status].label}
+                                </span>
+                                {legendCode && (
+                                  <span className="inline-block rounded bg-surface-hover px-1.5 py-0.5 text-[10px] font-medium text-muted border border-surface-border">
+                                    {legendCode}
+                                  </span>
+                                )}
+                                {m.group && <span className="text-muted">{m.group.name}</span>}
+                              </div>
                             </div>
-                          </div>
-                          {m.church_role && (
-                            <span className="rounded bg-accent-light px-1.5 py-0.5 text-[10px] font-medium text-accent-text truncate max-w-[100px]">
-                              {m.church_role}
-                            </span>
-                          )}
-                        </li>
-                      ))}
+                            {m.church_role && (
+                              <span className="rounded bg-accent-light px-1.5 py-0.5 text-[10px] font-medium text-accent-text truncate max-w-[100px] ml-2 shrink-0">
+                                {m.church_role}
+                              </span>
+                            )}
+                          </li>
+                        )
+                      })}
                     </ul>
                   )}
                 </div>
               </div>
             ))}
+          </div>
+
+          {/* Legend key */}
+          <div className="mt-4 rounded-xl border border-surface-border bg-surface p-4">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">Legend</p>
+            <div className="grid gap-x-8 gap-y-1 text-xs sm:grid-cols-2 lg:grid-cols-3">
+              <span><span className="font-medium text-ink">L</span> = Life Group Leader</span>
+              <span><span className="font-medium text-ink">PL</span> = Potential Leader</span>
+              <span><span className="font-medium text-ink">A</span> = Active</span>
+              <span><span className="font-medium text-ink">IA</span> = Inactive</span>
+              <span><span className="font-medium text-ink">DC</span> = Did Not Continue</span>
+              <span><span className="font-medium text-ink">LGM</span> = LG Member</span>
+              <span><span className="font-medium text-ink">OG</span> = On-going Follow Up</span>
+              <span><span className="font-medium text-ink">D</span> = Done Follow Up</span>
+            </div>
           </div>
         </>
       )}
@@ -435,12 +650,14 @@ const TRACK_LABELS: Record<Lesson['track'], string> = {
   follow_up: 'Follow-Up',
   nlj: 'New Life Journey',
   milestone: 'Milestone',
+  kenosis: 'Kenosis',
 }
 
 const TRACK_BADGE: Record<Lesson['track'], string> = {
   follow_up: 'bg-primary-light text-primary-text',
   nlj: 'bg-accent-light text-accent-text',
   milestone: 'bg-growth-4 text-growth-4-text',
+  kenosis: 'bg-growth-5 text-growth-5-text',
 }
 
 function LessonForm({ lesson, onSave, onCancel, saving, onDirtyChange }: {
@@ -487,6 +704,7 @@ function LessonForm({ lesson, onSave, onCancel, saving, onDirtyChange }: {
             <option value="follow_up">Follow-Up</option>
             <option value="nlj">New Life Journey</option>
             <option value="milestone">Milestone</option>
+            <option value="kenosis">Kenosis</option>
           </select>
         </div>
         <div>
@@ -559,6 +777,7 @@ function LessonsManager({ token }: { token: string }) {
     follow_up: lessons.filter(l => l.track === 'follow_up'),
     nlj: lessons.filter(l => l.track === 'nlj'),
     milestone: lessons.filter(l => l.track === 'milestone'),
+    kenosis: lessons.filter(l => l.track === 'kenosis'),
   }
 
   return (
@@ -586,7 +805,7 @@ function LessonsManager({ token }: { token: string }) {
         <Skeleton className="h-64" />
       ) : (
         <div className="space-y-6">
-          {(['follow_up', 'nlj', 'milestone'] as const).map(track => (
+          {(['follow_up', 'nlj', 'milestone', 'kenosis'] as const).map(track => (
             <div key={track}>
               <div className="mb-2 flex items-center gap-2">
                 <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${TRACK_BADGE[track]}`}>{TRACK_LABELS[track]}</span>

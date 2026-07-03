@@ -13,10 +13,12 @@ class ServiceAssignmentRequest extends FormRequest
 
     public function rules(): array
     {
+        $sometimes = $this->isMethod('PATCH') || $this->isMethod('PUT');
+
         return [
             'event_id' => ['nullable', 'exists:events,id'],
             'ministry_id' => ['nullable', 'exists:ministries,id'],
-            'member_id' => ['required', 'exists:members,id'],
+            'member_id' => [$sometimes ? 'sometimes' : 'required', 'required', 'exists:members,id'],
             'role' => ['sometimes', 'string', 'max:255'],
             'status' => ['sometimes', 'string', 'in:assigned,confirmed,declined'],
             'notes' => ['nullable', 'string'],

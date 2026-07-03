@@ -13,9 +13,11 @@ class FundRequest extends FormRequest
 
     public function rules(): array
     {
+        $sometimes = $this->isMethod('PATCH') || $this->isMethod('PUT');
+
         return [
-            'name' => ['required', 'string', 'max:255'],
-            'purpose' => ['required', 'string', 'max:255'],
+            'name' => [$sometimes ? 'sometimes' : 'required', 'required', 'string', 'max:255'],
+            'purpose' => [$sometimes ? 'sometimes' : 'required', 'required', 'string', 'max:255'],
             'target_amount' => ['nullable', 'numeric', 'min:0'],
             'currency_iso' => ['sometimes', 'string', 'size:3'],
             'active' => ['sometimes', 'boolean'],

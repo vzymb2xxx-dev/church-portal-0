@@ -37,14 +37,14 @@ export const TECHNICAL_TEAMS: TeamMetadata[] = [
   {
     name: 'Worship Team',
     dbName: 'Worship Team',
-    coordinator: 'Jericho Recacho',
+    coordinator: '',
     description: 'Leads the congregation in praise, worship, and musical celebration during services.',
     icon: 'music'
   },
   {
     name: 'Media and Sound Team',
     dbName: 'Media and Sound Team',
-    coordinator: 'Kevin Strong',
+    coordinator: '',
     description: 'Manages audiovisual production, live streaming, camera operations, and audio engineering.',
     icon: 'video'
   },
@@ -61,42 +61,42 @@ export const ENVIRONMENTAL_TEAMS: TeamMetadata[] = [
   {
     name: 'Ushering Team',
     dbName: 'Ushering Team',
-    coordinator: 'Helen Castañeda',
+    coordinator: '',
     description: 'Welcomes attendees, manages seating, assists with collection of tithes, and maintains order.',
     icon: 'heart'
   },
   {
     name: 'Kitchen Team',
     dbName: 'Kitchen Team',
-    coordinator: 'Elizabeth Prado',
+    coordinator: '',
     description: 'Organizes food service, catering for special events, and maintains clean culinary operations.',
     icon: 'coffee'
   },
   {
     name: 'Marshal Team',
     dbName: 'Marshal Team',
-    coordinator: 'Joel Valdez',
+    coordinator: '',
     description: 'Ensures safety, manages parking, handles emergency response, and coordinates logistics.',
     icon: 'shield'
   },
   {
     name: 'Arts and Design',
     dbName: 'Arts and Design',
-    coordinator: 'Francine Valdez',
+    coordinator: '',
     description: 'Creates service stage layouts, themes, banner illustrations, and graphic assets for events.',
     icon: 'paint'
   },
   {
     name: 'Landscaping and Exterior',
     dbName: 'Landscaping and Exterior Development',
-    coordinator: 'Jocelyn Legaspi',
+    coordinator: '',
     description: 'Beautifies outdoor areas, plant arrangements, grounds landscaping, and aesthetic design.',
     icon: 'tree'
   },
   {
     name: 'Building Maintenance',
     dbName: 'Church Building Maintenance',
-    coordinator: 'Arnold Bantatua',
+    coordinator: '',
     description: 'Repairs building components, cleaning rosters, structural enhancements, and utilities.',
     icon: 'hammer'
   }
@@ -106,35 +106,35 @@ export const ASSOCIATION_TEAMS: TeamMetadata[] = [
   {
     name: "Brotherhood Dep't",
     dbName: 'Brotherhood Ministry',
-    coordinator: 'Joel Valdez',
+    coordinator: '',
     description: 'Men coming together for discipleship, moral encouragement, and community service projects.',
     icon: 'users'
   },
   {
     name: "Women's Dep't",
     dbName: 'Womens Ministry',
-    coordinator: 'Rose Sora',
+    coordinator: '',
     description: 'Women interceding, growing, and mentoring the female community within the G12 structure.',
     icon: 'users'
   },
   {
     name: "Young Professionals Dep't",
     dbName: 'Young Professionals Ministry',
-    coordinator: 'Adrianne Rogador',
+    coordinator: '',
     description: 'Engaging working professionals in career growth, integrity teachings, and marketplace discipleship.',
     icon: 'award'
   },
   {
     name: "Youth Org. Dep't",
     dbName: 'Youth Organization',
-    coordinator: 'Jed Devina',
+    coordinator: '',
     description: 'Inspiring secondary and university students in faith development, creative arts, and missions.',
     icon: 'sparkles'
   },
   {
     name: "Celeb Kids Dep't",
     dbName: 'Celeb Kids Ministry',
-    coordinator: 'Jocelyn Caparas',
+    coordinator: '',
     description: 'Caring for infants and children, providing values teaching and Sunday School activities.',
     icon: 'star'
   }
@@ -202,7 +202,7 @@ export function AuxiliaryPage() {
           </div>
           <div>
             <h1 className="text-xl font-bold text-ink">Auxiliary Department</h1>
-            <p className="text-xs text-muted">Department Head: Ezekiel Manguerra</p>
+            <p className="text-xs text-muted">Department Head</p>
           </div>
         </div>
       </div>

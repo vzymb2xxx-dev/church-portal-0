@@ -56,7 +56,9 @@
       "Bash(do)",
       "Bash(where *)",
       "Bash(move *)",
-      "Skill(stop-slop)"
+      "Skill(stop-slop)",
+      "Bash(copy *)",
+      "Bash(convert.exe *)"
     ]
   },
   "$version": 4

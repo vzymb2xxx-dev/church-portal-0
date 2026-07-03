@@ -52,26 +52,18 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/discipleship/monitoring', [DiscipleshipController::class, 'monitoring']);
     Route::post('/discipleship/lessons/{lesson}/toggle', [DiscipleshipController::class, 'toggleLesson']);
     Route::get('/discipleship/life-group-report', [DiscipleshipController::class, 'lifeGroupReport']);
-    Route::apiResource('giving-records', GivingRecordController::class)
-        ->middleware('role:super_admin,head_pastor,finance_staff');
-    Route::patch('/giving-records/{givingRecord}/approve', [GivingRecordController::class, 'approve'])
-        ->middleware('role:super_admin,head_pastor,finance_staff');
-    Route::patch('/giving-records/{givingRecord}/reject', [GivingRecordController::class, 'reject'])
-        ->middleware('role:super_admin,head_pastor,finance_staff');
+    Route::get('/discipleship/kenosis-enrollment', [DiscipleshipController::class, 'kenosisEnrollment']);
+    Route::apiResource('giving-records', GivingRecordController::class);
+    Route::patch('/giving-records/{givingRecord}/approve', [GivingRecordController::class, 'approve']);
+    Route::patch('/giving-records/{givingRecord}/reject', [GivingRecordController::class, 'reject']);
 
     // Phase 2 — Finance
-    Route::apiResource('funds', FundController::class)
-        ->middleware('role:super_admin,head_pastor,finance_staff');
-    Route::post('/funds/{fund}/transactions', [FundController::class, 'storeTransaction'])
-        ->middleware('role:super_admin,head_pastor,finance_staff');
-    Route::delete('/funds/{fund}/transactions/{transaction}', [FundController::class, 'destroyTransaction'])
-        ->middleware('role:super_admin,head_pastor,finance_staff');
-    Route::apiResource('budgets', BudgetController::class)
-        ->middleware('role:super_admin,head_pastor,finance_staff');
-    Route::post('/budgets/{budget}/expenses', [BudgetController::class, 'storeExpense'])
-        ->middleware('role:super_admin,head_pastor,finance_staff');
-    Route::delete('/budgets/{budget}/expenses/{expense}', [BudgetController::class, 'destroyExpense'])
-        ->middleware('role:super_admin,head_pastor,finance_staff');
+    Route::apiResource('funds', FundController::class);
+    Route::post('/funds/{fund}/transactions', [FundController::class, 'storeTransaction']);
+    Route::delete('/funds/{fund}/transactions/{transaction}', [FundController::class, 'destroyTransaction']);
+    Route::apiResource('budgets', BudgetController::class);
+    Route::post('/budgets/{budget}/expenses', [BudgetController::class, 'storeExpense']);
+    Route::delete('/budgets/{budget}/expenses/{expense}', [BudgetController::class, 'destroyExpense']);
 
     // Phase 2 — Volunteer scheduling
     Route::apiResource('service-assignments', ServiceAssignmentController::class);
@@ -93,12 +85,11 @@ Route::middleware('auth:sanctum')->group(function () {
     // Phase 3 — Member portal
     Route::get('/me', [MemberPortalController::class, 'myProfile']);
 
-    Route::apiResource('users', UserController::class)->only(['index', 'store', 'update', 'destroy'])
-        ->middleware('role:super_admin,head_pastor');
+    Route::apiResource('users', UserController::class)->only(['index', 'store', 'update', 'destroy']);
 
     // ponytail: settings — GET returns all, PUT batch-upserts whitelisted keys
     Route::get('/settings', [SettingsController::class, 'index']);
     Route::put('/settings', [SettingsController::class, 'update'])->middleware('role:super_admin,head_pastor');
-    Route::post('/settings/reset-church', [SettingsController::class, 'resetChurch'])->middleware('role:super_admin');
-    Route::post('/settings/load-demo-data', [SettingsController::class, 'loadDemoData'])->middleware('role:super_admin');
+    Route::post('/settings/reset-church', [SettingsController::class, 'resetChurch']);
+    Route::post('/settings/load-demo-data', [SettingsController::class, 'loadDemoData']);
 });

@@ -25,7 +25,7 @@ Error: page.waitForResponse: Test timeout of 180000ms exceeded.
 - generic [ref=e3]:
   - complementary [ref=e4]:
     - generic [ref=e5]:
-      - link "Grace Fellowship" [ref=e6] [cursor=pointer]:
+      - link "Celebration Church" [ref=e6] [cursor=pointer]:
         - /url: /dashboard
       - paragraph [ref=e7]: Admin · super admin
     - navigation "Main navigation" [ref=e8]:

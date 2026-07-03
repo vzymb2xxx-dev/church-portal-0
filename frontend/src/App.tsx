@@ -164,8 +164,8 @@ function LoginPage({ onLogin }: { onLogin: (token: string, user: User) => void }
     <main className="flex min-h-screen items-center justify-center px-4">
       <div className="w-full max-w-md rounded-2xl border border-surface-border bg-surface p-8 shadow-card">
         <div className="mb-8 text-center">
-          <p className="text-base font-semibold text-primary">Church Portal</p>
-          <h1 className="mt-2 text-2xl font-semibold text-ink">Sign in</h1>
+          <img src="/logo.svg" alt="Celebration Church" className="mx-auto h-20 w-20" />
+          <h1 className="mt-4 text-2xl font-semibold text-ink">Sign in</h1>
           <p className="mt-1 text-sm text-muted">Welcome back — manage your church community here</p>
         </div>
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -192,10 +192,10 @@ function Shell({ user, token, settings, setSettings, onLogout }: { user: User; t
   const [members, setMembers] = useState<Member[]>([])
   const [events, setEvents] = useState<ApiEvent[]>([])
   const refreshMembers = useCallback(() => {
-    fetchMembers(token).then(setMembers).catch(() => setMembers([]))
+    fetchMembers(token).then(res => setMembers(res.data)).catch(() => setMembers([]))
   }, [token])
   const refreshEvents = useCallback(() => {
-    fetchEvents(token).then(setEvents).catch(() => setEvents([]))
+    fetchEvents(token).then(res => setEvents(res.data)).catch(() => setEvents([]))
   }, [token])
 
   useEffect(() => { refreshMembers(); refreshEvents() }, [refreshMembers, refreshEvents])
@@ -236,12 +236,12 @@ function Shell({ user, token, settings, setSettings, onLogout }: { user: User; t
     {
       key: 'admin',
       title: 'Administrative Department',
-      subtitle: "Dep't Head: Ralph Bucao",
+      subtitle: "Dep't Head",
       isComplex: true,
       groups: [
         {
           title: 'Economical Department',
-          subtitle: 'Coor: Ralph Bucao · Ass: Jenilyn Magadia',
+          subtitle: 'Coordinator & Assistant',
           items: [
             { path: '/admin/economical/nlj', label: 'New Life Journey Class', icon: <GraduationCap size={18} strokeWidth={1.5} /> },
             { path: '/admin/economical/kenosis', label: 'Kenosis Leadership', icon: <GraduationCap size={18} strokeWidth={1.5} /> },
@@ -250,7 +250,7 @@ function Shell({ user, token, settings, setSettings, onLogout }: { user: User; t
         },
         {
           title: 'Finance Department',
-          subtitle: 'Coor: Mhell Serdeña · Ass: Ailene Tumobo',
+          subtitle: 'Coordinator & Assistant',
           items: canViewGiving(user) ? [
             { path: '/giving', label: 'Giving / Tithes', icon: <HandCoins size={18} strokeWidth={1.5} /> },
             { path: '/finance', label: 'Funds & Expenses', icon: <Wallet size={18} strokeWidth={1.5} /> },
@@ -262,12 +262,12 @@ function Shell({ user, token, settings, setSettings, onLogout }: { user: User; t
     {
       key: 'auxiliary',
       title: 'Auxiliary Department',
-      subtitle: "Dep't Head: Ezekiel Manguerra",
+      subtitle: "Dep't Head",
       isComplex: true,
       groups: [
         {
           title: 'Technical Department',
-          subtitle: 'Coor: Jericho Recacho',
+          subtitle: 'Coordinator',
           items: [
             { path: '/auxiliary/technical/worship',     label: 'Worship Team',           icon: <Music size={18} strokeWidth={1.5} /> },
             { path: '/auxiliary/technical/media',        label: 'Media & Sound Team',     icon: <Video size={18} strokeWidth={1.5} /> },
@@ -324,8 +324,9 @@ function Shell({ user, token, settings, setSettings, onLogout }: { user: User; t
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-surface-border bg-bg md:flex md:flex-col">
         <div className="border-b border-surface-divider px-5 py-5">
-          <NavLink to="/dashboard" className="block rounded-lg text-base font-bold text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
-            {settings.church_name || 'Church Portal'}
+          <NavLink to="/dashboard" className="flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
+            <img src="/logo.svg" alt="" className="h-8 w-8 shrink-0" />
+            <span className="truncate text-base font-bold text-primary hover:text-primary-hover">{settings.church_name || 'Celebration Church'}</span>
           </NavLink>
           <p className="mt-1 truncate text-xs text-muted">{user.name} · {user.role.replace('_', ' ')}</p>
         </div>
@@ -454,7 +455,10 @@ function Shell({ user, token, settings, setSettings, onLogout }: { user: User; t
 
       {/* Mobile top bar */}
       <header className="md:hidden border-b border-surface-border bg-bg px-4 py-3 flex items-center justify-between">
-        <NavLink to="/dashboard" className="text-base font-bold text-primary">{settings.church_name || 'Church Portal'}</NavLink>
+        <NavLink to="/dashboard" className="flex items-center gap-2">
+          <img src="/logo.svg" alt="" className="h-7 w-7 shrink-0" />
+          <span className="text-base font-bold text-primary">{settings.church_name || 'Celebration Church'}</span>
+        </NavLink>
         <div className="flex items-center gap-2">
           <ThemeToggle theme={theme} cycleTheme={cycleTheme} />
           <button type="button" onClick={onLogout} aria-label="Log out" className="rounded-lg p-2.5 text-muted hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><LogOut size={20} strokeWidth={1.5} /></button>

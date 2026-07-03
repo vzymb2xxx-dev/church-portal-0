@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\HouseholdRequest;
 use App\Models\Household;
 use App\Models\Member;
 use Illuminate\Http\JsonResponse;
@@ -33,16 +34,9 @@ class HouseholdController extends Controller
         ]);
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(HouseholdRequest $request): JsonResponse
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'address' => ['nullable', 'string', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:50'],
-            'notes' => ['nullable', 'string'],
-            'member_ids' => ['sometimes', 'array'],
-            'member_ids.*' => ['integer', 'exists:members,id'],
-        ]);
+        $validated = $request->validated();
 
         $memberIds = $validated['member_ids'] ?? [];
         unset($validated['member_ids']);
@@ -61,16 +55,9 @@ class HouseholdController extends Controller
         return response()->json($household->load('members')->loadCount('members'));
     }
 
-    public function update(Request $request, Household $household): JsonResponse
+    public function update(HouseholdRequest $request, Household $household): JsonResponse
     {
-        $validated = $request->validate([
-            'name' => ['sometimes', 'required', 'string', 'max:255'],
-            'address' => ['nullable', 'string', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:50'],
-            'notes' => ['nullable', 'string'],
-            'member_ids' => ['sometimes', 'array'],
-            'member_ids.*' => ['integer', 'exists:members,id'],
-        ]);
+        $validated = $request->validated();
 
         $memberIds = $validated['member_ids'] ?? null;
         unset($validated['member_ids']);

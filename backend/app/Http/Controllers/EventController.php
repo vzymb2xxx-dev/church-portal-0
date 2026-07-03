@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\EventRequest;
 use App\Models\Event;
 use App\Models\GivingRecord;
 use App\Models\Member;
@@ -60,14 +61,9 @@ class EventController extends Controller
         ]);
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(EventRequest $request): JsonResponse
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'date' => ['required', 'date'],
-            'type' => ['sometimes', 'string', 'in:worship,cell_group,encounter,outreach,retreat,prayer,seminar,other'],
-            'notes' => ['nullable', 'string'],
-        ]);
+        $validated = $request->validated();
 
         $validated['created_by'] = $request->user()->id;
 
@@ -107,14 +103,9 @@ class EventController extends Controller
         ]);
     }
 
-    public function update(Request $request, Event $event): JsonResponse
+    public function update(EventRequest $request, Event $event): JsonResponse
     {
-        $validated = $request->validate([
-            'name' => ['sometimes', 'required', 'string', 'max:255'],
-            'date' => ['sometimes', 'required', 'date'],
-            'type' => ['sometimes', 'string', 'in:worship,cell_group,encounter,outreach,retreat,prayer,seminar,other'],
-            'notes' => ['nullable', 'string'],
-        ]);
+        $validated = $request->validated();
 
         $event->update($validated);
 

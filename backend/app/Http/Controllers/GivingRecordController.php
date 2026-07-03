@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\GivingRecordRequest;
 use App\Models\Event;
 use App\Models\GivingRecord;
 use App\Models\Notification;
@@ -90,7 +91,7 @@ class GivingRecordController extends Controller
         $page = $query->paginate($perPage);
 
         return response()->json([
-            'data' => $page->getCollection()->map(fn ($r) => [
+            'data' => $page->getCollection()->map(fn (GivingRecord $r) => [
                 'id' => $r->id,
                 'member_id' => $r->member_id,
                 'event_id' => $r->event_id,
@@ -117,23 +118,11 @@ class GivingRecordController extends Controller
         ]);
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(GivingRecordRequest $request): JsonResponse
     {
         $this->authorize('create', GivingRecord::class);
 
-        $validated = $request->validate([
-            'member_id' => ['nullable', 'exists:members,id'],
-            'group_id' => ['nullable', 'exists:groups,id'],
-            'event_id' => ['nullable', 'exists:events,id'],
-            'fund_id' => ['nullable', 'exists:funds,id'],
-            'type' => ['required', 'in:tithe,offering,pledge,donation,others'],
-            'amount' => ['required', 'decimal:0,2', 'min:0.01'],
-            // ponytail: currency_iso is stored as-entered — no server-side conversion.
-            // The frontend sends the ISO of whichever currency the user typed in.
-            'currency_iso' => ['required', 'string', 'size:3', 'in:USD,EUR,GBP,SGD,PHP'],
-            'given_at' => ['required', 'date'],
-            'notes' => ['nullable', 'string'],
-        ]);
+        $validated = $request->validated();
 
         // ponytail: if event_id is set, given_at must match event date — prevents drift
         if (! empty($validated['event_id'])) {
@@ -181,9 +170,11 @@ class GivingRecordController extends Controller
         return response()->json($record->load(['member', 'event', 'fund', 'group']), 201);
     }
 
-    public function update(Request $request, GivingRecord $givingRecord): JsonResponse
+    public function update(GivingRecordRequest $request, GivingRecord $givingRecord): JsonResponse
     {
         $user = $request->user();
+
+        $this->authorize('update', $givingRecord);
 
         // ponytail: leaders can only edit own pending/rejected; approvers can edit any
         if (! $user->hasAnyRole(['super_admin', 'head_pastor', 'finance_staff'])) {
@@ -197,17 +188,7 @@ class GivingRecordController extends Controller
             $givingRecord->rejection_reason = null;
         }
 
-        $validated = $request->validate([
-            'member_id' => ['nullable', 'exists:members,id'],
-            'group_id' => ['nullable', 'exists:groups,id'],
-            'event_id' => ['nullable', 'exists:events,id'],
-            'fund_id' => ['nullable', 'exists:funds,id'],
-            'type' => ['sometimes', 'required', 'in:tithe,offering,pledge,donation,others'],
-            'amount' => ['sometimes', 'required', 'decimal:0,2', 'min:0.01'],
-            'currency_iso' => ['sometimes', 'required', 'string', 'size:3', 'in:USD,EUR,GBP,SGD,PHP'],
-            'given_at' => ['sometimes', 'required', 'date'],
-            'notes' => ['nullable', 'string'],
-        ]);
+        $validated = $request->validated();
 
         if (! empty($validated['event_id'])) {
             $givenAt = $validated['given_at'] ?? $givingRecord->given_at->toDateString();

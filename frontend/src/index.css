@@ -87,7 +87,7 @@
 
 /* ─── Dynamic accent overrides ─── */
 /* Unlayered CSS wins over @layer theme, so these override @theme tokens at runtime. */
-:root { --hue-primary: 40; }
+:root { --hue-primary: 250; }
 
 :root {
   --color-surface: oklch(0.960 0.010 var(--hue-primary));
@@ -114,6 +114,7 @@
 /* Accent presets — each swaps the primary hue.
    Coral is default (hue 40), so [data-accent='coral'] is a no-op.
    Amber needs lower L on primary tokens for WCAG contrast with white text. */
+[data-accent='coral'] { --hue-primary: 40; }
 [data-accent='brick'] { --hue-primary: 15; }
 [data-accent='indigo'] { --hue-primary: 260; }
 [data-accent='amber'] {
@@ -141,7 +142,7 @@
   --color-primary-text: oklch(0.33 0.130 310);
   --color-input-focus-ring: oklch(0.52 0.151 310);
 }
-[data-accent='ocean'] { --hue-primary: 230; }
+[data-accent='ocean'] { --hue-primary: 250; }
 [data-accent='teal'] { --hue-primary: 185; }
 [data-accent='slate'] {
   --hue-primary: 250;

@@ -2,17 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\PrayerRequestRequest;
 use App\Models\PrayerRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class PrayerRequestController extends Controller
 {
-    private const CATEGORIES = ['healing', 'family', 'employment', 'financial', 'salvation', 'counseling', 'other'];
-    private const PRIORITIES = ['low', 'normal', 'urgent'];
-    private const STATUSES = ['open', 'in_prayer', 'follow_up', 'closed'];
-
     private function canManageConfidential(Request $request, PrayerRequest $prayerRequest): bool
     {
         $user = $request->user();
@@ -73,21 +69,9 @@ class PrayerRequestController extends Controller
         ]);
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(PrayerRequestRequest $request): JsonResponse
     {
-        $validated = $request->validate([
-            'member_id' => ['nullable', 'exists:members,id'],
-            'assigned_to' => ['nullable', 'exists:users,id'],
-            'title' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string'],
-            'category' => ['required', Rule::in(self::CATEGORIES)],
-            'priority' => ['required', Rule::in(self::PRIORITIES)],
-            'status' => ['required', Rule::in(self::STATUSES)],
-            'is_confidential' => ['sometimes', 'boolean'],
-            'is_answered' => ['sometimes', 'boolean'],
-            'answered_at' => ['nullable', 'date'],
-            'answer_notes' => ['nullable', 'string'],
-        ]);
+        $validated = $request->validated();
 
         $validated['created_by'] = $request->user()->id;
 
@@ -101,25 +85,13 @@ class PrayerRequestController extends Controller
         return response()->json($prayerRequest->load(['member:id,name', 'assignee:id,name,email,role,is_active', 'creator:id,name,email,role,is_active']), 201);
     }
 
-    public function update(Request $request, PrayerRequest $prayerRequest): JsonResponse
+    public function update(PrayerRequestRequest $request, PrayerRequest $prayerRequest): JsonResponse
     {
         if ($prayerRequest->is_confidential && !$this->canManageConfidential($request, $prayerRequest)) {
             return response()->json(['message' => 'This prayer request is confidential.'], 403);
         }
 
-        $validated = $request->validate([
-            'member_id' => ['nullable', 'exists:members,id'],
-            'assigned_to' => ['nullable', 'exists:users,id'],
-            'title' => ['sometimes', 'required', 'string', 'max:255'],
-            'description' => ['nullable', 'string'],
-            'category' => ['sometimes', 'required', Rule::in(self::CATEGORIES)],
-            'priority' => ['sometimes', 'required', Rule::in(self::PRIORITIES)],
-            'status' => ['sometimes', 'required', Rule::in(self::STATUSES)],
-            'is_confidential' => ['sometimes', 'boolean'],
-            'is_answered' => ['sometimes', 'boolean'],
-            'answered_at' => ['nullable', 'date'],
-            'answer_notes' => ['nullable', 'string'],
-        ]);
+        $validated = $request->validated();
 
         if (array_key_exists('is_answered', $validated) && !$validated['is_answered']) {
             $validated['answered_at'] = null;

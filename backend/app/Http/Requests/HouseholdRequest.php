@@ -13,8 +13,10 @@ class HouseholdRequest extends FormRequest
 
     public function rules(): array
     {
+        $sometimes = $this->isMethod('PATCH') || $this->isMethod('PUT');
+
         return [
-            'name' => ['required', 'string', 'max:255'],
+            'name' => [$sometimes ? 'sometimes' : 'required', 'required', 'string', 'max:255'],
             'address' => ['nullable', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:50'],
             'notes' => ['nullable', 'string'],
