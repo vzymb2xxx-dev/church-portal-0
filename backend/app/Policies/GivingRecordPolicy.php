@@ -16,7 +16,7 @@ class GivingRecordPolicy
     public function create(User $user): bool
     {
         // leaders can submit giving records; controller sets status = pending for them
-        return $user->hasAnyRole(['super_admin', 'head_pastor', 'finance_staff', 'leader']);
+        return $user->hasAnyRole(['super_admin', 'head_pastor', 'finance_staff', 'leader', 'guest']);
     }
 
     public function update(User $user, GivingRecord $record): bool

@@ -237,9 +237,9 @@ class DemoSeeder extends Seeder
         // Kenosis-only members: appear in training roster but not in the 154-member network
         $kenosisOnly = [
             ['name' => 'Brian Caparas',   'notes' => 'Kenosis ANT student'],
-            ['name' => 'Val',             'notes' => 'Kenosis ANT student'],
+            ['name' => 'Val Lico',             'notes' => 'Kenosis ANT student'],
             ['name' => 'Frank',           'notes' => 'Kenosis ANT student'],
-            ['name' => 'Denzo',           'notes' => 'Kenosis ELEPHANT/DOVE student'],   // "DENZO" in source
+            ['name' => 'Renzo Dela Cruz',           'notes' => 'Kenosis ELEPHANT/DOVE student'],   // "Renzo Dela Cruz" in source
             ['name' => 'Michael Bernardo', 'notes' => 'Kenosis ELEPHANT student'],
             ['name' => 'Mariah Kelsoe',   'notes' => 'Kenosis ELEPHANT student'],
             ['name' => 'Pauline Celestial', 'notes' => 'Kenosis DOVE student'],
@@ -257,9 +257,9 @@ class DemoSeeder extends Seeder
         }
 
         $kenosisMap = [
-            // ANT track: Rhiona, Brian Caparas, Val, Frank, Jerome Luna, Charlotte Odero, Tito Meng
+            // ANT track: Rhiona, Brian Caparas, Val Lico, Frank, Jerome Luna, Charlotte Odero, Tito Meng
             'Kenosis ANT' => [
-                'Rhiona', 'Brian Caparas', 'Val', 'Frank',
+                'Rhiona', 'Brian Caparas', 'Val Lico', 'Frank',
                 'Jerome Luna', 'Charlotte Odero', 'Tito Meng',
             ],
             // ANT — C-STEP Training: Francine Valdez, Mhei Campana, Sofia Campaban, Claire Jose
@@ -267,18 +267,18 @@ class DemoSeeder extends Seeder
             'Kenosis ANT — C-STEP Training' => [
                 'Francine Valdez', 'Mhei Campana', 'Sofia Campaban', 'Claire Jose',
             ],
-            // ELEPHANT: Alex Tumobo, Denzo, Michael Bernardo, Jenece Gutaba, Maricel Odero, Mariah Kelsoe
+            // ELEPHANT: Alex Tumobo, Renzo Dela Cruz, Michael Bernardo, Jenece Gutaba, Maricel Odero, Mariah Kelsoe
             'Kenosis ELEPHANT' => [
-                'Alex Tumobo', 'Denzo', 'Michael Bernardo',
+                'Alex Tumobo', 'Renzo Dela Cruz', 'Michael Bernardo',
                 'Jenece Gutaba', 'Maricel Odero', 'Mariah Kelsoe',
             ],
             // DOVE: Arnold Bantatua, Pauline Celestial, Angelica Tolete, Kayle Calasicas,
-            //       Bernaldo Odero, Tita Pen, Kevin Strong, John Cubol, Denzo, Lil John,
+            //       Bernaldo Odero, Tita Pen, Kevin Strong, John Cubol, Renzo Dela Cruz, Lil John,
             //       Thet Aquino, Rose Sorra
             'Kenosis DOVE' => [
                 'Arnold Bantatua', 'Pauline Celestial', 'Angelica Tolete', 'Kayle Calasicas',
                 'Bernaldo Odero', 'Tita Pen', 'Kevin Strong', 'John Cubol',
-                'Denzo', 'Lil John', 'Thet Aquino', 'Rose Sorra',
+                'Renzo Dela Cruz', 'Lil John', 'Thet Aquino', 'Rose Sorra',
                 'Tess Distrajo', 'Julie Larino', 'Claire Jose',
                 'Adrianne Rogador', 'Jed Divina', 'Leira Caparas',
             ],

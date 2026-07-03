@@ -122,7 +122,7 @@ function EventForm({ event, onSave, onCancel, saving, onDirtyChange }: {
   )
 }
 
-function EventDetailModal({ eventId, token, members, onClose, onError, onEdit }: { eventId: number; token: string; members: Member[]; onClose: () => void; onError: (msg: string) => void; onEdit: () => void }) {
+function EventDetailModal({ eventId, token, members, onClose, onError, onEdit, isGuest }: { eventId: number; token: string; members: Member[]; onClose: () => void; onError: (msg: string) => void; onEdit: () => void; isGuest: boolean }) {
   const [detail, setDetail] = useState<EventDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -298,9 +298,11 @@ function EventDetailModal({ eventId, token, members, onClose, onError, onEdit }:
               <button onClick={handleClose} className="rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
                 Close
               </button>
-              <button onClick={handleEdit} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
-                <Pencil size={14} strokeWidth={1.5} />Edit Event
-              </button>
+              {!isGuest && (
+                <button onClick={handleEdit} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
+                  <Pencil size={14} strokeWidth={1.5} />Edit Event
+                </button>
+              )}
             </div>
           </>
         ) : null}
@@ -310,7 +312,8 @@ function EventDetailModal({ eventId, token, members, onClose, onError, onEdit }:
 }
 
 export function EventsPage() {
-  const { token, members } = useOutletContext<{ token: string; members: Member[] }>()
+  const { token, members, user } = useOutletContext<{ token: string; members: Member[]; user: { role: string } }>()
+  const isGuest = user.role === 'guest'
   const [events, setEvents] = useState<Event[]>([])
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
@@ -446,16 +449,18 @@ export function EventsPage() {
 
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold text-ink">Events</h1>
-        <div className="flex items-center gap-2">
-          <button onClick={() => { setEditing(null); setShowForm(true) }} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Plus size={18} strokeWidth={1.5} />Add Event</button>
-        </div>
+        {!isGuest && (
+          <div className="flex items-center gap-2">
+            <button onClick={() => { setEditing(null); setShowForm(true) }} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Plus size={18} strokeWidth={1.5} />Add Event</button>
+          </div>
+        )}
       </div>
 
       {!loading && events.length > 0 && (
         <div className="rounded-xl border border-surface-border bg-primary-light px-4 py-3 flex items-center gap-2">
           <CalendarDays size={18} strokeWidth={1.5} className="text-primary-text" />
           <span className="text-sm font-medium text-primary-text">{events.length} events</span>
-          <span className="text-sm text-muted">Â· {format(totalGiving)} total giving</span>
+          <span className="text-sm text-muted">{format(totalGiving)} total giving</span>
           {activeFilters && <span className="text-xs text-muted">(filtered)</span>}
         </div>
       )}
@@ -474,7 +479,7 @@ export function EventsPage() {
           ) : (
             <div className="flex flex-wrap gap-2">
               {absenceReport.members.slice(0, 8).map((member) => (
-                <span key={member.id} className="rounded-full bg-surface px-2.5 py-1 text-xs font-medium text-ink">{member.name}{member.group ? ` Â· ${member.group.name}` : ''}</span>
+                <span key={member.id} className="rounded-full bg-surface px-2.5 py-1 text-xs font-medium text-ink">{member.name}{member.group ? `  ${member.group.name}` : ''}</span>
               ))}
               {absenceReport.members.length > 8 && <span className="rounded-full bg-surface px-2.5 py-1 text-xs font-medium text-muted">+{absenceReport.members.length - 8} more</span>}
             </div>
@@ -533,6 +538,7 @@ export function EventsPage() {
           members={members} 
           onClose={() => setDetailId(null)} 
           onError={(msg) => toast(msg)} 
+          isGuest={isGuest}
           onEdit={() => {
             const ev = events.find(e => e.id === detailId)
             if (ev) {
@@ -564,10 +570,12 @@ export function EventsPage() {
                     <p className="text-sm font-medium text-ink group-hover:text-primary transition-colors truncate">{e.name}</p>
                     <p className="text-xs text-muted">{fmtDate(e.date)}</p>
                   </div>
-                  <div className="flex gap-1 shrink-0" onClick={(evt) => evt.stopPropagation()}>
-                    <button onClick={() => { setEditing(e); setShowForm(true) }} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Pencil size={14} strokeWidth={1.5} />Edit</button>
-                    <button onClick={() => handleDelete(e.id)} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
-                  </div>
+                  {!isGuest && (
+                    <div className="flex gap-1 shrink-0" onClick={(evt) => evt.stopPropagation()}>
+                      <button onClick={() => { setEditing(e); setShowForm(true) }} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Pencil size={14} strokeWidth={1.5} />Edit</button>
+                      <button onClick={() => handleDelete(e.id)} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
+                    </div>
+                  )}
                 </div>
                 <div className="mt-2 flex items-center gap-2">
                   <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${TYPE_COLORS[e.type].bg} ${TYPE_COLORS[e.type].text}`}>{TYPE_LABELS[e.type]}</span>
@@ -591,7 +599,7 @@ export function EventsPage() {
                 <SortHeader label="Type" sortBy="type" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
                 <SortHeader label="Attendees" sortBy="attendees_count" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
                 <SortHeader label="Giving" sortBy="total_giving" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
-                <th scope="col" className="px-4 py-3 text-right text-xs font-medium text-muted">Actions</th>
+                {!isGuest && <th scope="col" className="px-4 py-3 text-right text-xs font-medium text-muted">Actions</th>}
               </tr>
             </TableHead>
             <tbody className="divide-y divide-surface-divider">
@@ -606,10 +614,12 @@ export function EventsPage() {
                   <TableCell><span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${TYPE_COLORS[e.type].bg} ${TYPE_COLORS[e.type].text}`}>{TYPE_LABELS[e.type]}</span></TableCell>
                   <TableCell className="text-muted">{e.attendees_count}</TableCell>
                   <TableCell className="text-right font-medium text-ink">{e.total_giving === null ? '-' : format(e.total_giving)}</TableCell>
-                  <td className="px-4 py-3 text-right space-x-2" onClick={(evt) => evt.stopPropagation()}>
-                    <button onClick={() => { setEditing(e); setShowForm(true) }} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Pencil size={14} strokeWidth={1.5} />Edit</button>
-                    <button onClick={() => handleDelete(e.id)} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
-                  </td>
+                  {!isGuest && (
+                    <td className="px-4 py-3 text-right space-x-2" onClick={(evt) => evt.stopPropagation()}>
+                      <button onClick={() => { setEditing(e); setShowForm(true) }} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Pencil size={14} strokeWidth={1.5} />Edit</button>
+                      <button onClick={() => handleDelete(e.id)} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
+                    </td>
+                  )}
                 </TableRow>
               ))}
             </tbody>

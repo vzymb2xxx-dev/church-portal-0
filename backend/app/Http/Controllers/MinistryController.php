@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\MinistryRequest;
 use App\Models\Ministry;
 use App\Models\Member;
+use App\Models\MinistryJoinRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -115,6 +116,28 @@ class MinistryController extends Controller
         $ministry->members()->detach([$validated['member_id']]);
 
         return response()->json($this->memberList($ministry));
+    }
+
+    public function storeJoinRequest(Request $request, Ministry $ministry): JsonResponse
+    {
+        $validated = $request->validate([
+            'requester_name' => ['required', 'string', 'max:255'],
+            'email' => ['nullable', 'required_without:phone', 'email', 'max:255'],
+            'phone' => ['nullable', 'required_without:email', 'string', 'max:50'],
+            'message' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $joinRequest = MinistryJoinRequest::create([
+            'ministry_id' => $ministry->id,
+            'requested_by' => $request->user()?->id,
+            'requester_name' => $validated['requester_name'],
+            'email' => $validated['email'] ?? null,
+            'phone' => $validated['phone'] ?? null,
+            'message' => $validated['message'] ?? null,
+            'status' => 'pending',
+        ]);
+
+        return response()->json($joinRequest->load('ministry'), 201);
     }
 
     private function memberList(Ministry $ministry): array

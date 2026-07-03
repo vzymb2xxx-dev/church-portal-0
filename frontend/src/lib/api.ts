@@ -1,6 +1,6 @@
 const API_BASE = import.meta.env.VITE_API_URL ?? ''
 
-export type Role = 'super_admin' | 'head_pastor' | 'finance_staff' | 'leader' | 'member'
+export type Role = 'super_admin' | 'head_pastor' | 'finance_staff' | 'leader' | 'member' | 'guest'
 
 export function canViewGiving(user?: Pick<User, 'role'> | null): boolean {
   return !!user && ['super_admin', 'head_pastor', 'finance_staff'].includes(user.role)
@@ -230,6 +230,7 @@ export interface GivingRecordPayload {
   currency_iso: string
   given_at: string
   notes?: string | null
+  status?: GivingStatus
 }
 
 export interface Event {
@@ -270,6 +271,13 @@ export interface Ministry {
 export interface MinistryPayload {
   name: string
   description?: string | null
+}
+
+export interface MinistryJoinRequestPayload {
+  requester_name: string
+  email?: string | null
+  phone?: string | null
+  message?: string | null
 }
 
 export interface MinistryMember {
@@ -333,6 +341,13 @@ export async function login(email: string, password: string): Promise<LoginRespo
     method: 'POST',
     headers: headers(),
     body: JSON.stringify({ email, password }),
+  })
+}
+
+export async function loginAsGuest(): Promise<LoginResponse> {
+  return request<LoginResponse>('/api/login/guest', {
+    method: 'POST',
+    headers: headers(),
   })
 }
 
@@ -644,6 +659,14 @@ export async function removeMinistryMember(token: string, ministryId: number, me
   return request<{ members: MinistryMember[]; members_count: number }>(`/api/ministries/${ministryId}/members?member_id=${memberId}`, {
     method: 'DELETE',
     headers: headers(token),
+  })
+}
+
+export async function createMinistryJoinRequest(token: string, ministryId: number, payload: MinistryJoinRequestPayload): Promise<void> {
+  await request<{ id: number }>(`/api/ministries/${ministryId}/join-requests`, {
+    method: 'POST',
+    headers: headers(token),
+    body: JSON.stringify(payload),
   })
 }
 

@@ -69,11 +69,12 @@ function MinistryForm({ ministry, onSave, onCancel, saving, onDirtyChange }: {
   )
 }
 
-function MinistryDetailModal({ ministryId, token, onClose, onEdit }: {
+function MinistryDetailModal({ ministryId, token, onClose, onEdit, isGuest }: {
   ministryId: number
   token: string
   onClose: () => void
   onEdit: () => void
+  isGuest: boolean
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [detail, setDetail] = useState<MinistryDetail | null>(null)
@@ -169,6 +170,7 @@ function MinistryDetailModal({ ministryId, token, onClose, onEdit }: {
             {error && <div className="mb-3 rounded-lg bg-error-light px-3 py-2 text-sm text-error-text" role="alert">{error}</div>}
 
             {/* Add member */}
+            {!isGuest && (
             <div className="mb-4">
               <label className="mb-1 block text-sm font-medium text-ink">Add member</label>
               <div className="flex gap-2" ref={dropRef}>
@@ -208,6 +210,7 @@ function MinistryDetailModal({ ministryId, token, onClose, onEdit }: {
                 </button>
               </div>
             </div>
+            )}
 
             {/* Members list */}
             <div className="max-h-[16rem] overflow-y-auto rounded-xl border border-surface-border">
@@ -219,8 +222,8 @@ function MinistryDetailModal({ ministryId, token, onClose, onEdit }: {
                     <tr>
                       <th scope="col" className="px-4 py-2 font-medium text-muted">Name</th>
                       <th scope="col" className="px-4 py-2 font-medium text-muted">Stage</th>
-                      <th scope="col" className="px-4 py-2 font-medium text-muted">Role</th>
-                      <th scope="col" className="px-4 py-2 text-right font-medium text-muted">Remove</th>
+                      {!isGuest && <th scope="col" className="px-4 py-2 font-medium text-muted">Role</th>}
+                      {!isGuest && <th scope="col" className="px-4 py-2 text-right font-medium text-muted">Remove</th>}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-surface-divider text-ink">
@@ -232,23 +235,27 @@ function MinistryDetailModal({ ministryId, token, onClose, onEdit }: {
                             {GROWTH_STAGES[m.growth_stage].label}
                           </span>
                         </td>
-                        <td className="px-4 py-2">
-                          <select
-                            value={m.pivot.role}
-                            onChange={e => handleRoleChange(m.id, e.target.value as MinistryRole)}
-                            disabled={busy}
-                            className={`rounded-full px-2 py-0.5 text-xs font-medium border-0 outline-none focus:ring-2 focus:ring-input-focus-ring ${ROLE_COLORS[m.pivot.role].bg} ${ROLE_COLORS[m.pivot.role].text}`}
-                          >
-                            <option value="leader">Leader</option>
-                            <option value="assistant">Assistant</option>
-                            <option value="member">Member</option>
-                          </select>
-                        </td>
-                        <td className="px-4 py-2 text-right">
-                          <button onClick={() => handleRemove(m.id)} disabled={busy} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded p-1.5 text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60" aria-label={`Remove ${m.name}`}>
-                            <X size={16} strokeWidth={1.5} />
-                          </button>
-                        </td>
+                        {!isGuest && (
+                          <td className="px-4 py-2">
+                            <select
+                              value={m.pivot.role}
+                              onChange={e => handleRoleChange(m.id, e.target.value as MinistryRole)}
+                              disabled={busy}
+                              className={`rounded-full px-2 py-0.5 text-xs font-medium border-0 outline-none focus:ring-2 focus:ring-input-focus-ring ${ROLE_COLORS[m.pivot.role].bg} ${ROLE_COLORS[m.pivot.role].text}`}
+                            >
+                              <option value="leader">Leader</option>
+                              <option value="assistant">Assistant</option>
+                              <option value="member">Member</option>
+                            </select>
+                          </td>
+                        )}
+                        {!isGuest && (
+                          <td className="px-4 py-2 text-right">
+                            <button onClick={() => handleRemove(m.id)} disabled={busy} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded p-1.5 text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60" aria-label={`Remove ${m.name}`}>
+                              <X size={16} strokeWidth={1.5} />
+                            </button>
+                          </td>
+                        )}
                       </tr>
                     ))}
                   </tbody>
@@ -258,7 +265,9 @@ function MinistryDetailModal({ ministryId, token, onClose, onEdit }: {
 
             <div className="mt-5 pt-4 border-t border-surface-divider flex justify-end gap-2">
               <button onClick={handleClose} className="rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">Close</button>
-              <button onClick={handleEdit} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Pencil size={14} strokeWidth={1.5} />Edit Ministry</button>
+              {!isGuest && (
+                <button onClick={handleEdit} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Pencil size={14} strokeWidth={1.5} />Edit Ministry</button>
+              )}
             </div>
           </>
         ) : (
@@ -270,7 +279,8 @@ function MinistryDetailModal({ ministryId, token, onClose, onEdit }: {
 }
 
 export function MinistriesPage() {
-  const { token } = useOutletContext<{ token: string }>()
+  const { token, user } = useOutletContext<{ token: string; user: { role: string } }>()
+  const isGuest = user.role === 'guest'
   const [ministries, setMinistries] = useState<Ministry[]>([])
   const [rosters, setRosters] = useState<Record<number, MinistryDetail>>({})
   const [search, setSearch] = useState('')
@@ -352,9 +362,11 @@ export function MinistriesPage() {
       {toastElements}
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold text-ink">Ministries</h1>
-        <div className="flex items-center gap-2">
-          <button onClick={() => { setEditing(null); setShowForm(true) }} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Plus size={18} strokeWidth={1.5} />Add Ministry</button>
-        </div>
+        {!isGuest && (
+          <div className="flex items-center gap-2">
+            <button onClick={() => { setEditing(null); setShowForm(true) }} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Plus size={18} strokeWidth={1.5} />Add Ministry</button>
+          </div>
+        )}
       </div>
 
       {error && <ErrorBanner message={error} onDismiss={() => setError('')} />}
@@ -381,6 +393,7 @@ export function MinistriesPage() {
         <MinistryDetailModal
           ministryId={detailId}
           token={token}
+          isGuest={isGuest}
           onClose={() => {
             setDetailId(null)
             load()
@@ -425,10 +438,12 @@ export function MinistriesPage() {
                     <p className="text-sm font-medium text-ink group-hover:text-primary transition-colors truncate">{m.name}</p>
                     {m.description && <p className="text-xs text-muted mt-1 line-clamp-2">{m.description}</p>}
                   </div>
-                  <div className="flex gap-1 shrink-0" onClick={e => e.stopPropagation()}>
-                    <button onClick={() => { setEditing(m); setShowForm(true) }} className="rounded p-2 text-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring" aria-label={`Edit ${m.name}`}><Pencil size={14} strokeWidth={1.5} /></button>
-                    <button onClick={() => handleDelete(m.id)} className="rounded p-2 text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring" aria-label={`Delete ${m.name}`}><Trash2 size={14} strokeWidth={1.5} /></button>
-                  </div>
+                  {!isGuest && (
+                    <div className="flex gap-1 shrink-0" onClick={e => e.stopPropagation()}>
+                      <button onClick={() => { setEditing(m); setShowForm(true) }} className="rounded p-2 text-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring" aria-label={`Edit ${m.name}`}><Pencil size={14} strokeWidth={1.5} /></button>
+                      <button onClick={() => handleDelete(m.id)} className="rounded p-2 text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring" aria-label={`Delete ${m.name}`}><Trash2 size={14} strokeWidth={1.5} /></button>
+                    </div>
+                  )}
                 </div>
 
                 <div className="mt-3 flex items-center gap-1.5 text-xs text-muted">

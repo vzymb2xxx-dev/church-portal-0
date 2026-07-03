@@ -7,7 +7,7 @@ use Illuminate\Validation\Rule;
 
 class UserRequest extends FormRequest
 {
-    private const ROLES = ['super_admin', 'head_pastor', 'finance_staff', 'leader', 'member'];
+    private const ROLES = ['super_admin', 'head_pastor', 'finance_staff', 'leader', 'member', 'guest'];
 
     public function authorize(): bool
     {

@@ -25,6 +25,7 @@ class GivingRecordRequest extends FormRequest
             'currency_iso' => [$sometimes ? 'sometimes' : 'required', 'required', 'string', 'size:3', 'in:USD,EUR,GBP,SGD,PHP'],
             'given_at' => [$sometimes ? 'sometimes' : 'required', 'required', 'date'],
             'notes' => ['nullable', 'string'],
+            'status' => ['sometimes', 'nullable', 'in:pending,approved,rejected'],
         ];
     }
 }

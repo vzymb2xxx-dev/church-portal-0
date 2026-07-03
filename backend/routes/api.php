@@ -25,8 +25,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])
     ->middleware('throttle:login');
+Route::post('/login/guest', [AuthController::class, 'guestLogin'])
+    ->middleware('throttle:login');
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'guest.write'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/user', [AuthController::class, 'user']);
     Route::get('/dashboard', [DashboardController::class, 'stats']);
@@ -46,6 +48,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/events/{event}/attendance-summary', [AttendanceReportController::class, 'eventSummary']);
     Route::get('/attendance/absent-members', [AttendanceReportController::class, 'absentMembers']);
     Route::apiResource('ministries', MinistryController::class);
+    Route::post('/ministries/{ministry}/join-requests', [MinistryController::class, 'storeJoinRequest']);
     Route::post('/ministries/{ministry}/members', [MinistryController::class, 'syncMember']);
     Route::delete('/ministries/{ministry}/members', [MinistryController::class, 'removeMember']);
     Route::apiResource('discipleship/lessons', DiscipleshipController::class)->only(['index', 'store', 'update', 'destroy']);

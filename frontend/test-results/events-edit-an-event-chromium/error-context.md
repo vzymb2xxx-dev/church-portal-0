@@ -133,7 +133,7 @@ Error: page.waitForResponse: Test timeout of 180000ms exceeded.
           - generic [ref=e144]: Aurelio Cabrera
           - generic [ref=e145]: Belinda San Juan
           - generic [ref=e146]: Carlos Catapang
-          - generic [ref=e147]: Carlos Gonzales Â· Mercy Group
+          - generic [ref=e147]: Carlos Gonzales
           - generic [ref=e148]: Corazon Mendoza
           - generic [ref=e149]: Cristina Aguilar
           - generic [ref=e150]: Danilo Flores

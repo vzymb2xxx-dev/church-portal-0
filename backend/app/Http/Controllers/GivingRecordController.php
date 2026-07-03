@@ -143,10 +143,22 @@ class GivingRecordController extends Controller
         $validated['recorded_by'] = $request->user()->id;
 
         $user = $request->user();
-        $autoApprove = $user->hasAnyRole(['super_admin', 'head_pastor', 'finance_staff']);
+        $isFinanceRole = $user->hasAnyRole(['super_admin', 'head_pastor', 'finance_staff']);
+        $isGuest = $user->hasAnyRole(['guest']);
 
-        $validated['status'] = $autoApprove ? 'approved' : 'pending';
-        if ($autoApprove) {
+        // ponytail: finance roles can pass status; others always default to 'pending'
+        $status = 'pending'; // default
+        if ($isGuest) {
+            $status = 'pending';
+            $validated['type'] = 'donation';
+        } elseif ($request->filled('status') && $isFinanceRole) {
+            $status = $validated['status'];
+        } elseif ($isFinanceRole) {
+            $status = 'approved'; // auto-approve when no status passed
+        }
+
+        $validated['status'] = $status;
+        if ($status === 'approved') {
             $validated['approved_by'] = $user->id;
             $validated['approved_at'] = now();
         }
@@ -154,7 +166,7 @@ class GivingRecordController extends Controller
         $record = GivingRecord::create($validated);
 
         // Notify finance staff when a leader submits a pending record
-        if (! $autoApprove) {
+        if ($status !== 'approved') {
             $financeUsers = User::whereIn('role', ['super_admin', 'head_pastor', 'finance_staff'])->get();
             foreach ($financeUsers as $financeUser) {
                 Notification::create([

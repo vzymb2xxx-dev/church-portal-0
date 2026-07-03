@@ -10,6 +10,8 @@ use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
+    private const GUEST_EMAIL = 'guest@church.local';
+
     public function login(Request $request): JsonResponse
     {
         $credentials = $request->validate([
@@ -26,6 +28,27 @@ class AuthController extends Controller
         }
 
         $token = $user->createToken('api-token')->plainTextToken;
+
+        return response()->json([
+            'token' => $token,
+            'user' => $user,
+        ]);
+    }
+
+    public function guestLogin(): JsonResponse
+    {
+        $user = User::where('email', self::GUEST_EMAIL)
+            ->where('role', 'guest')
+            ->where('is_active', true)
+            ->first();
+
+        if (! $user) {
+            throw ValidationException::withMessages([
+                'guest' => ['Guest demo access is not available.'],
+            ]);
+        }
+
+        $token = $user->createToken('guest-demo-token')->plainTextToken;
 
         return response()->json([
             'token' => $token,

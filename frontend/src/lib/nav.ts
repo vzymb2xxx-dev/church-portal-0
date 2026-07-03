@@ -5,7 +5,7 @@ import {
   GraduationCap, BarChart3, HandCoins, Wallet,
   Music, Zap, HeartHandshake, UtensilsCrossed, ShieldCheck,
   Palette, Trees, Hammer, Briefcase, Sparkles, Star,
-  Shield, Scale, Heart, CheckSquare, Calendar, Award
+  Shield, Scale, Heart, CheckSquare, Calendar, Award, Gift
 } from 'lucide-react'
 
 export type NavStatus = 'active' | 'ongoing' | 'coming_soon'
@@ -15,7 +15,7 @@ export interface NavItem {
   label: string
   icon: LucideIcon
   status?: NavStatus
-  requiresPermission?: 'view_giving'
+  requiresPermission?: 'view_giving' | 'staff'
 }
 
 export interface NavSubDept {
@@ -71,26 +71,26 @@ export const NAV_DEPARTMENTS: NavDepartment[] = [
         groupLabel: 'Economical Department',
         label: 'New Life Journey',
         items: [
-          { path: '/admin/nlj/monitoring', label: 'Student Monitoring', icon: CheckSquare },
-          { path: '/admin/nlj/lessons', label: 'Lesson Catalog', icon: BookOpen },
+          { path: '/admin/nlj/monitoring', label: 'Student Monitoring', icon: CheckSquare, requiresPermission: 'staff' },
+          { path: '/admin/nlj/lessons', label: 'Lesson Catalog', icon: BookOpen, requiresPermission: 'staff' },
         ],
       },
       {
         groupLabel: 'Economical Department',
         label: 'Kenosis Leadership',
         items: [
-          { path: '/admin/kenosis/timeline', label: 'Annual Timeline', icon: Calendar },
-          { path: '/admin/kenosis/enrollment', label: 'Student Enrollment', icon: Award },
+          { path: '/admin/kenosis/timeline', label: 'Annual Timeline', icon: Calendar, requiresPermission: 'staff' },
+          { path: '/admin/kenosis/enrollment', label: 'Student Enrollment', icon: Award, requiresPermission: 'staff' },
         ],
       },
       {
         groupLabel: 'Economical Department',
         label: 'General Data Monitoring',
         items: [
-          { path: '/admin/monitoring/prayer-3', label: 'Prayer for 3 List', icon: Heart },
-          { path: '/admin/monitoring/follow-up', label: 'Follow-up Board', icon: CheckSquare },
-          { path: '/admin/monitoring/three-f', label: 'Three F Categorization', icon: BarChart3 },
-          { path: '/admin/monitoring/kenosis-admission', label: 'Kenosis Admission Status', icon: Award },
+          { path: '/admin/monitoring/prayer-3', label: 'Prayer for 3 List', icon: Heart, requiresPermission: 'staff' },
+          { path: '/admin/monitoring/follow-up', label: 'Follow-up Board', icon: CheckSquare, requiresPermission: 'staff' },
+          { path: '/admin/monitoring/three-f', label: 'Three F Categorization', icon: BarChart3, requiresPermission: 'staff' },
+          { path: '/admin/monitoring/kenosis-admission', label: 'Kenosis Admission Status', icon: Award, requiresPermission: 'staff' },
         ],
       },
       {
@@ -100,6 +100,7 @@ export const NAV_DEPARTMENTS: NavDepartment[] = [
           { path: '/giving', label: 'Giving / Tithes', icon: HandCoins, requiresPermission: 'view_giving' },
           { path: '/finance', label: 'Funds & Expenses', icon: Wallet, requiresPermission: 'view_giving' },
           { path: '/finance-reports', label: 'Finance Reports', icon: BarChart3, requiresPermission: 'view_giving' },
+          { path: '/donate', label: 'Donate', icon: Gift },
         ],
       },
     ],
@@ -149,8 +150,8 @@ export const NAV_DEPARTMENTS: NavDepartment[] = [
     icon: Scale,
     basePath: '/legal/presbytery',
     items: [
-      { path: '/legal/presbytery', label: 'Presbytery', icon: Shield, status: 'ongoing' },
-      { path: '/legal/legalities', label: 'Church Legalities', icon: Scale, status: 'ongoing' },
+      { path: '/legal/presbytery', label: 'Presbytery', icon: Shield, status: 'ongoing', requiresPermission: 'staff' },
+      { path: '/legal/legalities', label: 'Church Legalities', icon: Scale, status: 'ongoing', requiresPermission: 'staff' },
     ],
   },
 ]
@@ -187,11 +188,17 @@ export function getAllFlatItems(): FlatNavItem[] {
   return result
 }
 
-export function filterFlatItems(query: string, canViewGiving: boolean): FlatNavItem[] {
+function canShowNavItem(item: NavItem, canViewGiving: boolean, isGuest: boolean): boolean {
+  if (item.requiresPermission === 'view_giving') return canViewGiving
+  if (item.requiresPermission === 'staff') return !isGuest
+  return true
+}
+
+export function filterFlatItems(query: string, canViewGiving: boolean, isGuest = false): FlatNavItem[] {
   const q = query.toLowerCase().trim()
   if (!q) return []
   return getAllFlatItems()
-    .filter(item => !item.requiresPermission || (item.requiresPermission === 'view_giving' && canViewGiving))
+    .filter(item => canShowNavItem(item, canViewGiving, isGuest))
     .filter(item =>
       item.label.toLowerCase().includes(q) ||
       item.departmentTitle.toLowerCase().includes(q) ||
@@ -200,20 +207,20 @@ export function filterFlatItems(query: string, canViewGiving: boolean): FlatNavI
     )
 }
 
-export function getVisibleDepartments(canViewGiving: boolean): NavDepartment[] {
+export function getVisibleDepartments(canViewGiving: boolean, isGuest = false): NavDepartment[] {
   return NAV_DEPARTMENTS.map(dept => {
     if (dept.subDepartments) {
       const subs = dept.subDepartments
         .map(sub => ({
           ...sub,
-          items: sub.items.filter(item => !item.requiresPermission || (item.requiresPermission === 'view_giving' && canViewGiving)),
+          items: sub.items.filter(item => canShowNavItem(item, canViewGiving, isGuest)),
         }))
         .filter(sub => sub.items.length > 0)
       if (subs.length === 0) return null
       return { ...dept, subDepartments: subs }
     }
     if (dept.items) {
-      const items = dept.items.filter(item => !item.requiresPermission || (item.requiresPermission === 'view_giving' && canViewGiving))
+      const items = dept.items.filter(item => canShowNavItem(item, canViewGiving, isGuest))
       if (items.length === 0) return null
       return { ...dept, items }
     }

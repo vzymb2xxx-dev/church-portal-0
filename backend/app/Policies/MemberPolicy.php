@@ -9,7 +9,7 @@ class MemberPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->hasAnyRole(['super_admin', 'head_pastor', 'leader', 'finance_staff']);
+        return $user->hasAnyRole(['super_admin', 'head_pastor', 'leader', 'finance_staff', 'guest']);
     }
 
     public function create(User $user): bool

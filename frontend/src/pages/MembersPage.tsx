@@ -147,7 +147,8 @@ function MemberForm({ member, groups, households, members, onSave, onCancel, sav
 }
 
 export function MembersPage() {
-  const { token } = useOutletContext<{ token: string }>()
+  const { token, user } = useOutletContext<{ token: string; user: { role: string } }>()
+  const isGuest = user.role === 'guest'
   const location = useLocation()
   const navigate = useNavigate()
   const [members, setMembers] = useState<Member[]>([])
@@ -208,7 +209,7 @@ export function MembersPage() {
 
     fetchMember(token, memberId)
       .then((full) => {
-        if (forEdit) {
+        if (forEdit && !isGuest) {
           setEditing(full)
           setFormDirty(false)
           setShowForm(true)
@@ -220,7 +221,7 @@ export function MembersPage() {
       .catch((err) => {
         setError(err instanceof Error ? err.message : 'Failed to load member')
       })
-  }, [location.state, location.pathname, navigate, token])
+  }, [isGuest, location.state, location.pathname, navigate, token])
 
 
   function toggleSort(key: string) {
@@ -243,6 +244,7 @@ export function MembersPage() {
   })
 
   async function startEditing(m: Member) {
+    if (isGuest) return
     if (loadingId) return
     setLoadingId(m.id)
     try {
@@ -272,6 +274,7 @@ export function MembersPage() {
   }
 
   async function handleSave(payload: MemberPayload) {
+    if (isGuest) return
     setSaving(true)
     try {
       if (editing) {
@@ -290,6 +293,7 @@ export function MembersPage() {
   }
 
   async function handleDelete(id: number) {
+    if (isGuest) return
     const member = members.find((m) => m.id === id)
     const name = member?.name ?? 'this member'
     const ok = await confirm(`Delete ${name}? Their record, growth history, and notes will be permanently removed.`)
@@ -325,13 +329,15 @@ export function MembersPage() {
         <MemberDetailModal
           member={viewing}
           onClose={() => { setViewing(null); setShowDetail(false) }}
-          onEdit={() => { setEditing(viewing); setShowDetail(false); setShowForm(true) }}
+          onEdit={isGuest ? undefined : () => { setEditing(viewing); setShowDetail(false); setShowForm(true) }}
         />
       )}
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold text-ink">Members</h1>
         <div className="flex items-center gap-2">
-          <button onClick={() => { setEditing(null); setShowForm(true) }} data-tour-id="add-member-btn" className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Plus size={18} strokeWidth={1.5} />Add Member</button>
+          {!isGuest && (
+            <button onClick={() => { setEditing(null); setShowForm(true) }} data-tour-id="add-member-btn" className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Plus size={18} strokeWidth={1.5} />Add Member</button>
+          )}
         </div>
       </div>
 

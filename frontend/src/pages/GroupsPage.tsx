@@ -139,7 +139,7 @@ function GroupForm({ group, members, onSave, onCancel, saving, onDirtyChange }: 
   )
 }
 
-function GroupDetailModal({ group, onClose, onEdit }: { group: Group; onClose: () => void; onEdit: () => void }) {
+function GroupDetailModal({ group, onClose, onEdit }: { group: Group; onClose: () => void; onEdit?: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -228,9 +228,11 @@ function GroupDetailModal({ group, onClose, onEdit }: { group: Group; onClose: (
           <button onClick={handleClose} className="rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
             Close
           </button>
-          <button onClick={handleEdit} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
-            <Pencil size={14} strokeWidth={1.5} />Edit Group
-          </button>
+          {onEdit && (
+            <button onClick={handleEdit} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
+              <Pencil size={14} strokeWidth={1.5} />Edit Group
+            </button>
+          )}
         </div>
       </div>
     </dialog>
@@ -256,8 +258,8 @@ function GroupCard({ group, members, onView, onEdit, onDelete }: {
   group: Group
   members: Member[]
   onView: () => void
-  onEdit: () => void
-  onDelete: () => void
+  onEdit?: () => void
+  onDelete?: () => void
 }) {
   // Pull richer member data from context (includes growth_stage)
   const groupMembers = members.filter(m => m.group_id === group.id)
@@ -284,14 +286,20 @@ function GroupCard({ group, members, onView, onEdit, onDelete }: {
             {group.coordinator?.name ?? <span className="italic">No coordinator</span>}
           </p>
         </div>
-        <div className="flex gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" onClick={e => e.stopPropagation()}>
-          <button onClick={onEdit} title="Edit" className="rounded-lg p-1.5 text-muted hover:text-primary hover:bg-primary-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
-            <Pencil size={13} strokeWidth={1.5} />
-          </button>
-          <button onClick={onDelete} title="Delete" className="rounded-lg p-1.5 text-muted hover:text-error-text hover:bg-error-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
-            <Trash2 size={13} strokeWidth={1.5} />
-          </button>
-        </div>
+        {(onEdit || onDelete) && (
+          <div className="flex gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" onClick={e => e.stopPropagation()}>
+            {onEdit && (
+              <button onClick={onEdit} title="Edit" className="rounded-lg p-1.5 text-muted hover:text-primary hover:bg-primary-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
+                <Pencil size={13} strokeWidth={1.5} />
+              </button>
+            )}
+            {onDelete && (
+              <button onClick={onDelete} title="Delete" className="rounded-lg p-1.5 text-muted hover:text-error-text hover:bg-error-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
+                <Trash2 size={13} strokeWidth={1.5} />
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Stats row */}
@@ -341,7 +349,8 @@ function GroupCard({ group, members, onView, onEdit, onDelete }: {
 }
 
 export function GroupsPage() {
-  const { token, members } = useOutletContext<{ token: string; members: Member[] }>()
+  const { token, members, user } = useOutletContext<{ token: string; members: Member[]; user: { role: string } }>()
+  const isGuest = user.role === 'guest'
   const [groups, setGroups] = useState<Group[]>([])
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
@@ -392,6 +401,7 @@ export function GroupsPage() {
   })
 
   async function handleSave(payload: GroupPayload, memberIds: number[]) {
+    if (isGuest) return
     setSaving(true)
     try {
       let group: Group
@@ -423,6 +433,7 @@ export function GroupsPage() {
   }
 
   async function handleDelete(id: number) {
+    if (isGuest) return
     const group = groups.find((g) => g.id === id)
     const name = group?.name ?? 'this group'
     const memberCount = group?.members.length ?? 0
@@ -473,7 +484,9 @@ export function GroupsPage() {
               <List size={16} strokeWidth={1.5} />
             </button>
           </div>
-          <button onClick={() => { setEditing(null); setShowForm(true) }} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Plus size={18} strokeWidth={1.5} />Add Group</button>
+          {!isGuest && (
+            <button onClick={() => { setEditing(null); setShowForm(true) }} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Plus size={18} strokeWidth={1.5} />Add Group</button>
+          )}
         </div>
       </div>
 
@@ -497,7 +510,7 @@ export function GroupsPage() {
         <GroupDetailModal 
           group={detailGroup} 
           onClose={() => setDetailGroup(null)} 
-          onEdit={() => {
+          onEdit={isGuest ? undefined : () => {
             setEditing(detailGroup)
             setShowForm(true)
           }}
@@ -507,7 +520,7 @@ export function GroupsPage() {
       {loading ? (
         <div className="overflow-x-auto rounded-xl border border-surface-border bg-bg shadow-card"><MemberTableSkeleton /></div>
       ) : groups.length === 0 && !debouncedSearch ? (
-        <EmptyState title="No groups yet" description="Create your first small group to organize members into communities." actionLabel="Add Group" onAction={() => { setEditing(null); setShowForm(true) }} />
+        <EmptyState title="No groups yet" description="No life groups are available to view yet." />
       ) : groups.length === 0 ? (
         <div className="rounded-xl border border-surface-border bg-bg p-8 shadow-card text-center">
           <h2 className="text-sm font-semibold text-ink">No groups match your search</h2>
@@ -525,8 +538,8 @@ export function GroupsPage() {
                   group={g}
                   members={members}
                   onView={() => setDetailGroup(g)}
-                  onEdit={() => { setEditing(g); setShowForm(true) }}
-                  onDelete={() => handleDelete(g.id)}
+                  onEdit={isGuest ? undefined : () => { setEditing(g); setShowForm(true) }}
+                  onDelete={isGuest ? undefined : () => handleDelete(g.id)}
                 />
               ))}
             </div>
@@ -541,7 +554,7 @@ export function GroupsPage() {
                   <SortHeader label="Coordinator" sortBy="coordinator" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
                   <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-muted">Description</th>
                   <SortHeader label="Members" sortBy="members" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
-                  <th scope="col" className="px-4 py-3 text-right text-xs font-medium text-muted">Actions</th>
+                  {!isGuest && <th scope="col" className="px-4 py-3 text-right text-xs font-medium text-muted">Actions</th>}
                 </tr>
               </TableHead>
               <tbody className="divide-y divide-surface-divider">
@@ -559,10 +572,12 @@ export function GroupsPage() {
                     <TableCell className="text-center">
                       <span className="inline-block rounded-full bg-surface px-2.5 py-0.5 text-xs font-medium text-ink">{g.members.length}</span>
                     </TableCell>
-                    <td className="px-4 py-3 text-right space-x-2" onClick={(evt) => evt.stopPropagation()}>
-                      <button onClick={() => { setEditing(g); setShowForm(true) }} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Pencil size={14} strokeWidth={1.5} />Edit</button>
-                      <button onClick={() => handleDelete(g.id)} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
-                    </td>
+                    {!isGuest && (
+                      <td className="px-4 py-3 text-right space-x-2" onClick={(evt) => evt.stopPropagation()}>
+                        <button onClick={() => { setEditing(g); setShowForm(true) }} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Pencil size={14} strokeWidth={1.5} />Edit</button>
+                        <button onClick={() => handleDelete(g.id)} className="inline-flex items-center gap-1 rounded px-3 py-2 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px]"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
+                      </td>
+                    )}
                   </TableRow>
                 ))}
               </tbody>

@@ -81,6 +81,7 @@ class SettingsController extends Controller
             'growth_logs',
             'lesson_member',
             'lessons',
+            'ministry_join_requests',
             'ministry_member',
             'ministries',
             'members',

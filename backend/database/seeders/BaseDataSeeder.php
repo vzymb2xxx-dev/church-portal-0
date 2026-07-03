@@ -9,6 +9,7 @@ use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 /**
  * Base data that every install needs — runs with or without demo data.
@@ -47,6 +48,11 @@ class BaseDataSeeder extends Seeder
         User::updateOrCreate(
             ['email' => 'leader@church.local'],
             ['name' => 'Cell Leader', 'password' => 'password', 'role' => 'leader', 'is_active' => true],
+        );
+
+        User::updateOrCreate(
+            ['email' => 'guest@church.local'],
+            ['name' => 'Guest Demo', 'password' => Str::random(64), 'role' => 'guest', 'is_active' => true],
         );
 
         // ── Settings ──

@@ -17,6 +17,7 @@ import {
 import { Shield } from 'lucide-react'
 import {
   TeamRosterCard,
+  MinistryJoinRequestModal,
   TECHNICAL_TEAMS,
   ENVIRONMENTAL_TEAMS,
   ASSOCIATION_TEAMS,
@@ -51,7 +52,7 @@ const TEAM_SLUG_MAP: Record<string, TeamMetadata> = {
 export function AuxiliaryTeamPage() {
   useAccent()
   const { dept, team } = useParams<{ dept: string; team: string }>()
-  const { token } = useOutletContext<OutletContext>()
+  const { token, user } = useOutletContext<OutletContext>()
   const navigate = useNavigate()
 
   const teamMeta = team ? TEAM_SLUG_MAP[team] : undefined
@@ -62,6 +63,7 @@ export function AuxiliaryTeamPage() {
   const [initializing, setInitializing] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [selectedMinistryId, setSelectedMinistryId] = useState<number | null>(null)
+  const [joinMinistry, setJoinMinistry] = useState<Ministry | null>(null)
 
   const { toast, toastElements } = useToast()
 
@@ -153,9 +155,11 @@ export function AuxiliaryTeamPage() {
             team={teamMeta}
             dbMinistries={dbMinistries}
             token={token}
+            userRole={user.role}
             initializing={initializing}
             onInitialize={handleInitialize}
             onRosterOpen={setSelectedMinistryId}
+            onJoinRequest={setJoinMinistry}
           />
 
           {ministryDetail && (
@@ -167,12 +171,22 @@ export function AuxiliaryTeamPage() {
                     {ministryDetail.members_count} active member{ministryDetail.members_count !== 1 ? 's' : ''} in {teamMeta.name}
                   </p>
                 </div>
-                <button
-                  onClick={() => setSelectedMinistryId(ministryDetail.id)}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary-light px-3 py-2 text-xs font-semibold text-primary-text transition hover:bg-primary-light/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
-                >
-                  Manage Roster
-                </button>
+                {user.role === 'guest' ? (
+                  <button
+                    type="button"
+                    onClick={() => setJoinMinistry(ministryDetail)}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-bg transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
+                  >
+                    Request to Join
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => setSelectedMinistryId(ministryDetail.id)}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary-light px-3 py-2 text-xs font-semibold text-primary-text transition hover:bg-primary-light/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
+                  >
+                    Manage Roster
+                  </button>
+                )}
               </div>
 
               {ministryDetail.members.length === 0 ? (
@@ -206,6 +220,13 @@ export function AuxiliaryTeamPage() {
             setSelectedMinistryId(null)
             load()
           }}
+        />
+      )}
+      {joinMinistry && (
+        <MinistryJoinRequestModal
+          ministry={joinMinistry}
+          token={token}
+          onClose={() => setJoinMinistry(null)}
         />
       )}
     </div>

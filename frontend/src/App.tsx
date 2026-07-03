@@ -8,6 +8,7 @@ import {
   fetchSettings,
   canViewGiving,
   login,
+  loginAsGuest,
   logout,
   type User,
   type Member,
@@ -93,6 +94,9 @@ const AuxiliaryTeamPage = lazy(() =>
 const LegalPage = lazy(() =>
   import('./pages/LegalPage').then(m => ({ default: m.LegalPage }))
 )
+const DonatePage = lazy(() =>
+  import('./pages/DonatePage').then(m => ({ default: m.DonatePage }))
+)
 
 // Helper to wrap lazy components with Suspense and ErrorBoundary
 function withLazy(Component: React.ComponentType) {
@@ -112,6 +116,7 @@ function LoginPage({ onLogin }: { onLogin: (token: string, user: User) => void }
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [guestLoading, setGuestLoading] = useState(false)
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
@@ -125,6 +130,20 @@ function LoginPage({ onLogin }: { onLogin: (token: string, user: User) => void }
       setError('Invalid email or password.')
     } finally {
       setLoading(false)
+    }
+  }
+
+  async function handleGuestLogin() {
+    setError('')
+    setGuestLoading(true)
+    try {
+      const data = await loginAsGuest()
+      localStorage.setItem(TOKEN_KEY, data.token)
+      onLogin(data.token, data.user)
+    } catch {
+      setError('Guest demo access is not available.')
+    } finally {
+      setGuestLoading(false)
     }
   }
 
@@ -146,11 +165,23 @@ function LoginPage({ onLogin }: { onLogin: (token: string, user: User) => void }
             <input id="login-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter your password" className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" required />
           </div>
           {error && <p role="alert" className="rounded-lg bg-error-light px-3 py-2 text-sm text-error-text">{error}</p>}
-          <button type="submit" disabled={loading} className="inline-flex items-center justify-center gap-1.5 w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-bg transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60">
+          <button type="submit" disabled={loading || guestLoading} className="inline-flex items-center justify-center gap-1.5 w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-bg transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60">
             <LogIn size={18} strokeWidth={1.5} />
             {loading ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
+        <div className="mt-4 border-t border-surface-divider pt-4">
+          <button
+            type="button"
+            onClick={handleGuestLogin}
+            disabled={loading || guestLoading}
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-input-border bg-bg px-4 py-2.5 text-sm font-medium text-ink transition hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60"
+          >
+            <LogIn size={18} strokeWidth={1.5} />
+            {guestLoading ? 'Opening demo…' : 'Continue as guest'}
+          </button>
+          <p className="mt-2 text-center text-xs text-muted">Browse the demo, submit donations, and request to join ministries.</p>
+        </div>
       </div>
     </main>
   )
@@ -176,7 +207,7 @@ function SidebarContent({
   onNavigate?: () => void
 }) {
   const searchResults = useMemo(
-    () => searchQuery.trim() ? filterFlatItems(searchQuery, canViewGiving(user)) : [],
+    () => searchQuery.trim() ? filterFlatItems(searchQuery, canViewGiving(user), user.role === 'guest') : [],
     [searchQuery, user]
   )
   const isSearching = searchQuery.trim().length > 0
@@ -189,6 +220,11 @@ function SidebarContent({
           <span className="truncate text-base font-bold text-primary hover:text-primary-hover">{settings.church_name || 'Celebration Church'}</span>
         </NavLink>
         <p className="mt-1 truncate text-xs text-muted">{user.name} · {user.role.replace('_', ' ')}</p>
+        {user.role === 'guest' && (
+          <p className="mt-2 rounded-lg border border-surface-border bg-surface px-2.5 py-1.5 text-xs font-medium text-muted">
+            Guest demo · read-only except donations and join requests
+          </p>
+        )}
       </div>
 
       {/* Search + Collapse toggle */}
@@ -421,7 +457,7 @@ function Shell({ user, token, settings, setSettings, onLogout }: { user: User; t
 
   const [searchQuery, setSearchQuery] = useState('')
   const [drawerOpen, setDrawerOpen] = useState(false)
-  const departments = useMemo(() => getVisibleDepartments(canViewGiving(user)), [user])
+  const departments = useMemo(() => getVisibleDepartments(canViewGiving(user), user.role === 'guest'), [user])
   const [openSections, setOpenSections] = useState<Record<string, boolean>>(() => {
     const init: Record<string, boolean> = {}
     getVisibleDepartments(true).forEach(d => { init[d.key] = true })
@@ -588,15 +624,16 @@ export default function App() {
               <Route path="/groups" element={withLazy(GroupsPage)} />
 
               {/* 3. Administrative Department */}
-              <Route path="/admin/economical" element={<Navigate to="/admin/nlj/monitoring" replace />} />
-              <Route path="/admin/nlj/:tab" element={withLazy(NewLifeJourneyPage)} />
-              <Route path="/admin/kenosis" element={<Navigate to="/admin/kenosis/timeline" replace />} />
-              <Route path="/admin/kenosis/:tab" element={withLazy(KenosisLeadershipPage)} />
-              <Route path="/admin/monitoring" element={<Navigate to="/admin/monitoring/prayer-3" replace />} />
-              <Route path="/admin/monitoring/:tab" element={withLazy(DataMonitoringPage)} />
+              <Route path="/admin/economical" element={user.role === 'guest' ? <Navigate to="/dashboard" replace /> : <Navigate to="/admin/nlj/monitoring" replace />} />
+              <Route path="/admin/nlj/:tab" element={user.role === 'guest' ? <Navigate to="/dashboard" replace /> : withLazy(NewLifeJourneyPage)} />
+              <Route path="/admin/kenosis" element={user.role === 'guest' ? <Navigate to="/dashboard" replace /> : <Navigate to="/admin/kenosis/timeline" replace />} />
+              <Route path="/admin/kenosis/:tab" element={user.role === 'guest' ? <Navigate to="/dashboard" replace /> : withLazy(KenosisLeadershipPage)} />
+              <Route path="/admin/monitoring" element={user.role === 'guest' ? <Navigate to="/dashboard" replace /> : <Navigate to="/admin/monitoring/prayer-3" replace />} />
+              <Route path="/admin/monitoring/:tab" element={user.role === 'guest' ? <Navigate to="/dashboard" replace /> : withLazy(DataMonitoringPage)} />
               <Route path="/giving" element={canViewGiving(user) ? withLazy(GivingPage) : <Navigate to="/dashboard" replace />} />
               <Route path="/finance" element={canViewGiving(user) ? withLazy(FinancePage) : <Navigate to="/dashboard" replace />} />
               <Route path="/finance-reports" element={canViewGiving(user) ? withLazy(FinanceReportsPage) : <Navigate to="/dashboard" replace />} />
+              <Route path="/donate" element={withLazy(DonatePage)} />
 
               {/* 4. Auxiliary Department */}
               <Route path="/auxiliary" element={<Navigate to="/auxiliary/technical/worship" replace />} />
@@ -606,8 +643,8 @@ export default function App() {
               <Route path="/auxiliary/:tab" element={withLazy(AuxiliaryPage)} />
 
               {/* 5. Church Legal Department */}
-              <Route path="/legal" element={<Navigate to="/legal/presbytery" replace />} />
-              <Route path="/legal/:tab" element={withLazy(LegalPage)} />
+              <Route path="/legal" element={user.role === 'guest' ? <Navigate to="/dashboard" replace /> : <Navigate to="/legal/presbytery" replace />} />
+              <Route path="/legal/:tab" element={user.role === 'guest' ? <Navigate to="/dashboard" replace /> : withLazy(LegalPage)} />
 
               {/* Legacy/General */}
               <Route path="/prayer-requests" element={withLazy(PrayerRequestsPage)} />

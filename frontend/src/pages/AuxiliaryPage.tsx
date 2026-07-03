@@ -4,6 +4,7 @@ import {
   fetchMinistries,
   fetchMinistry,
   createMinistry,
+  createMinistryJoinRequest,
   syncMinistryMember,
   removeMinistryMember,
   type Ministry,
@@ -143,7 +144,7 @@ export const ASSOCIATION_TEAMS: TeamMetadata[] = [
 
 export function AuxiliaryPage() {
   useAccent()
-  const { token } = useOutletContext<OutletContext>()
+  const { token, user } = useOutletContext<OutletContext>()
   const { tab = 'technical' } = useParams<{ tab: string }>()
   const navigate = useNavigate()
 
@@ -152,6 +153,7 @@ export function AuxiliaryPage() {
   const [initializing, setInitializing] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [selectedMinistryId, setSelectedMinistryId] = useState<number | null>(null)
+  const [joinMinistry, setJoinMinistry] = useState<Ministry | null>(null)
 
   const { toast, toastElements } = useToast()
 
@@ -225,9 +227,11 @@ export function AuxiliaryPage() {
                 team={team}
                 dbMinistries={dbMinistries}
                 token={token}
+                userRole={user.role}
                 initializing={initializing}
                 onInitialize={handleInitialize}
                 onRosterOpen={setSelectedMinistryId}
+                onJoinRequest={setJoinMinistry}
               />
             ))}
           </div>
@@ -243,6 +247,14 @@ export function AuxiliaryPage() {
             }}
           />
         )}
+
+        {joinMinistry && (
+          <MinistryJoinRequestModal
+            ministry={joinMinistry}
+            token={token}
+            onClose={() => setJoinMinistry(null)}
+          />
+        )}
       </div>
     </DepartmentPage>
   )
@@ -256,21 +268,26 @@ export interface TeamRosterCardProps {
   team: TeamMetadata
   dbMinistries: Ministry[]
   token: string
+  userRole: string
   initializing: string | null
   onInitialize: (team: TeamMetadata) => void
   onRosterOpen: (id: number) => void
+  onJoinRequest: (ministry: Ministry) => void
 }
 
 export function TeamRosterCard({
   team,
   dbMinistries,
   token: _token,
+  userRole,
   initializing,
   onInitialize,
   onRosterOpen,
+  onJoinRequest,
 }: TeamRosterCardProps) {
   const dbMatch = dbMinistries.find(m => m.name.toLowerCase() === team.dbName.toLowerCase())
   const isInit = !!dbMatch
+  const isGuest = userRole === 'guest'
 
   return (
     <div className="rounded-xl border border-surface-border bg-surface p-5 hover:shadow-card transition flex flex-col justify-between">
@@ -301,7 +318,16 @@ export function TeamRosterCard({
       </div>
 
       <div className="pt-4 border-t border-surface-divider/40 mt-4 flex justify-end">
-        {isInit ? (
+        {isInit && isGuest ? (
+          <button
+            type="button"
+            onClick={() => onJoinRequest(dbMatch)}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-bg transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
+          >
+            <Users size={14} />
+            Request to Join
+          </button>
+        ) : isInit ? (
           <button
             onClick={() => onRosterOpen(dbMatch.id)}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary-light text-primary-text hover:bg-primary-light/80 text-xs font-semibold rounded-lg transition"
@@ -309,7 +335,7 @@ export function TeamRosterCard({
             <Users size={14} />
             Manage Roster
           </button>
-        ) : (
+        ) : isGuest ? null : (
           <button
             onClick={() => onInitialize(team)}
             disabled={initializing === team.dbName}
@@ -330,6 +356,160 @@ export function TeamRosterCard({
         )}
       </div>
     </div>
+  )
+}
+
+export function MinistryJoinRequestModal({ ministry, token, onClose }: {
+  ministry: Ministry
+  token: string
+  onClose: () => void
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const [requesterName, setRequesterName] = useState('')
+  const [email, setEmail] = useState('')
+  const [phone, setPhone] = useState('')
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [submitted, setSubmitted] = useState(false)
+
+  useEffect(() => { dialogRef.current?.showModal() }, [])
+
+  async function handleSubmit(event: React.FormEvent) {
+    event.preventDefault()
+    setError('')
+
+    if (!email.trim() && !phone.trim()) {
+      setError('Add an email or phone number so the team can follow up.')
+      return
+    }
+
+    setSubmitting(true)
+    try {
+      await createMinistryJoinRequest(token, ministry.id, {
+        requester_name: requesterName.trim(),
+        email: email.trim() || null,
+        phone: phone.trim() || null,
+        message: message.trim() || null,
+      })
+      setSubmitted(true)
+    } catch {
+      setError('Failed to send your request. Please try again.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  function handleClose() {
+    dialogRef.current?.close()
+  }
+
+  return (
+    <dialog
+      ref={dialogRef}
+      onClose={onClose}
+      className="m-auto w-full max-w-md rounded-xl border border-surface-border bg-bg p-0 shadow-card backdrop:bg-ink/30"
+    >
+      <div className="px-6 py-5">
+        <div className="mb-4 flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-base font-bold text-ink">Request to Join</h2>
+            <p className="mt-0.5 text-xs text-muted">{ministry.name}</p>
+          </div>
+          <button
+            type="button"
+            onClick={handleClose}
+            aria-label="Close request form"
+            className="rounded-lg p-1.5 text-muted hover:bg-surface-hover hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        {submitted ? (
+          <div className="space-y-4">
+            <div className="rounded-lg border border-success/30 bg-success-light px-3 py-2 text-sm text-success-text">
+              Your request has been sent. A ministry leader can follow up with you soon.
+            </div>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={handleClose}
+                className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {error && <div className="rounded-lg bg-error-light px-3 py-2 text-sm text-error-text" role="alert">{error}</div>}
+            <div>
+              <label htmlFor="join-request-name" className="mb-1 block text-sm font-medium text-ink">Name</label>
+              <input
+                id="join-request-name"
+                value={requesterName}
+                onChange={e => setRequesterName(e.target.value)}
+                maxLength={255}
+                className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring"
+                required
+              />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="join-request-email" className="mb-1 block text-sm font-medium text-ink">Email</label>
+                <input
+                  id="join-request-email"
+                  type="email"
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  maxLength={255}
+                  className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring"
+                />
+              </div>
+              <div>
+                <label htmlFor="join-request-phone" className="mb-1 block text-sm font-medium text-ink">Phone</label>
+                <input
+                  id="join-request-phone"
+                  value={phone}
+                  onChange={e => setPhone(e.target.value)}
+                  maxLength={50}
+                  className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring"
+                />
+              </div>
+            </div>
+            <div>
+              <label htmlFor="join-request-message" className="mb-1 block text-sm font-medium text-ink">Message <span className="font-normal text-muted">(optional)</span></label>
+              <textarea
+                id="join-request-message"
+                value={message}
+                onChange={e => setMessage(e.target.value)}
+                maxLength={1000}
+                rows={3}
+                className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={handleClose}
+                className="rounded-lg border border-input-border px-4 py-2 text-sm font-medium text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60"
+              >
+                {submitting && <Loader2 size={16} className="animate-spin" />}
+                {submitting ? 'Sending…' : 'Send Request'}
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+    </dialog>
   )
 }
 
