@@ -292,7 +292,7 @@ const VIDEO_ITEMS: VideoItem[] = [
     speaker: 'Guest Speaker',
     date: 'May 31, 2026',
     duration: '1:04:10',
-    thumbnailUrl: 'bg-gradient-to-r from-purple-600 to-indigo-500',
+    thumbnailUrl: 'bg-gradient-to-r from-slate-600 to-slate-700',
   },
 ]
 
@@ -548,11 +548,11 @@ export function AboutPage() {
                     {/* Bouncing Audio Bars */}
                     {isPlaying && (
                       <div className="flex gap-0.5 h-6 items-end">
-                        <div className="w-1 bg-primary rounded-t animate-bounce" style={{ animationDelay: '0.1s' }}></div>
-                        <div className="w-1 bg-primary rounded-t animate-bounce" style={{ animationDelay: '0.3s' }}></div>
-                        <div className="w-1 bg-primary rounded-t animate-bounce" style={{ animationDelay: '0.5s' }}></div>
-                        <div className="w-1 bg-primary rounded-t animate-bounce" style={{ animationDelay: '0.2s' }}></div>
-                        <div className="w-1 bg-primary rounded-t animate-bounce" style={{ animationDelay: '0.4s' }}></div>
+                        <div className="w-1 bg-primary rounded-t animate-pulse" style={{ animationDelay: '0.1s' }}></div>
+                        <div className="w-1 bg-primary rounded-t animate-pulse" style={{ animationDelay: '0.3s' }}></div>
+                        <div className="w-1 bg-primary rounded-t animate-pulse" style={{ animationDelay: '0.5s' }}></div>
+                        <div className="w-1 bg-primary rounded-t animate-pulse" style={{ animationDelay: '0.2s' }}></div>
+                        <div className="w-1 bg-primary rounded-t animate-pulse" style={{ animationDelay: '0.4s' }}></div>
                       </div>
                     )}
                   </div>
@@ -708,7 +708,7 @@ export function AboutPage() {
                   <div className="aspect-video bg-black relative flex items-center justify-center text-white">
                     {videoPlaying ? (
                       <div className="absolute inset-0 flex flex-col items-center justify-center bg-zinc-900 p-8 text-center select-none">
-                        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary mb-4"></div>
+                        <div className="animate-spin rounded-full h-10 w-10 border border-primary/30 border-t-primary mb-4"></div>
                         <p className="text-sm text-zinc-300 font-medium">Streaming Video Message...</p>
                         <p className="text-xs text-zinc-500 mt-2 font-mono">{activeVideo.speaker} - Calamba Campus</p>
                         <button 

@@ -33,17 +33,10 @@ function TreeNodeRow({
   const isCollapsed = collapsed.has(node.id)
   const childCount = hasChildren ? countDescendants(node) : 0
 
-  const borderCol =
-    node.growth_stage === 'new' ? 'border-l-growth-1' :
-    node.growth_stage === 'connected' ? 'border-l-growth-2' :
-    node.growth_stage === 'growing' ? 'border-l-growth-3' :
-    node.growth_stage === 'serving' ? 'border-l-growth-4' :
-    'border-l-growth-5'
-
   return (
     <li>
       <div
-        className={`group flex items-center gap-1.5 rounded-lg border-l-4 ${borderCol} bg-surface/40 hover:bg-surface-hover/80 px-3 py-2 cursor-pointer transition-all my-1 border border-surface-border/40 shadow-sm [--tree-depth-step:10px] sm:[--tree-depth-step:20px]`}
+        className="group flex items-center gap-1.5 rounded-lg bg-surface/40 hover:bg-surface-hover/80 px-3 py-2 cursor-pointer transition-all my-1 border border-surface-border/40 shadow-sm [--tree-depth-step:10px] sm:[--tree-depth-step:20px]"
         style={{ marginLeft: `calc(${depth} * var(--tree-depth-step))` }}
         onClick={() => onOpen(node.id)}
         role="treeitem"

@@ -556,12 +556,7 @@ function Shell({ user, token, settings, setSettings, onLogout }: { user: User; t
   }), [user, settings, theme, cycleTheme, onLogout, searchQuery, departments, openSections, toggleSection, allCollapsed, toggleAllCollapsed])
 
   return (
-    <div className="min-h-screen bg-surface">
-      {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-surface-border bg-bg md:flex">
-        <SidebarContent {...sidebarProps} />
-      </aside>
-
+    <div className="flex min-h-screen flex-col bg-surface">
       {/* Mobile top bar */}
       <header className="md:hidden sticky top-0 z-30 border-b border-surface-border bg-bg px-4 py-3 flex items-center justify-between">
         <button
@@ -578,6 +573,13 @@ function Shell({ user, token, settings, setSettings, onLogout }: { user: User; t
         </NavLink>
         <ThemeToggle theme={theme} cycleTheme={cycleTheme} />
       </header>
+
+      {/* Main layout flex container */}
+      <div className="flex flex-1 min-h-0">
+        {/* Desktop sidebar */}
+        <aside className="hidden w-64 min-h-0 h-screen flex-col border-r border-surface-border bg-bg md:flex">
+          <SidebarContent {...sidebarProps} />
+        </aside>
 
       {/* Mobile drawer */}
       {drawerOpen && (
@@ -609,14 +611,14 @@ function Shell({ user, token, settings, setSettings, onLogout }: { user: User; t
         </div>
       )}
 
-      <main className={`px-4 py-6 md:ml-64${showBanner ? ' pb-16' : ''}`}>
+      <main className={`flex-1 px-4 py-6${showBanner ? ' pb-16' : ''}`}>
         <div className="mx-auto max-w-6xl">
           <Outlet context={{ token, user, members, events, refreshMembers, refreshEvents, settings, setSettings }} />
         </div>
       </main>
 
       {showBanner && (
-        <footer className="fixed bottom-0 left-0 right-0 z-30 md:left-64 flex items-center justify-between gap-4 border-t border-blue-200 bg-blue-100 px-4 py-2.5 text-sm text-blue-800 dark:border-blue-700 dark:bg-blue-900 dark:text-blue-200">
+        <footer className="fixed bottom-0 left-0 right-0 z-30 flex items-center justify-between gap-4 border-t border-blue-200 bg-blue-100 px-4 py-2.5 text-sm text-blue-800 dark:border-blue-700 dark:bg-blue-900 dark:text-blue-200">
           <span><strong>Demo mode</strong> — read-only prototype with sample data. Changes are not saved.</span>
           <button
             type="button"
@@ -628,6 +630,7 @@ function Shell({ user, token, settings, setSettings, onLogout }: { user: User; t
           </button>
         </footer>
       )}
+      </div>
     </div>
   )
 }

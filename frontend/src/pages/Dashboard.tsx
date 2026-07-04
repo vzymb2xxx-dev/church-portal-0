@@ -17,8 +17,6 @@ import { ErrorBanner, Skeleton, useCurrency } from '../lib/ui'
 import {
   Users,
   Heart,
-  Search,
-  Bell,
   Calendar,
   Plus,
   ChevronDown,
@@ -28,6 +26,7 @@ import {
   Phone,
   Home,
   ArrowUpRight,
+  Hand,
 } from 'lucide-react'
 
 // ─── helpers ────────────────────────────────────────────────────────────────
@@ -78,11 +77,11 @@ function StatCard({
   iconBg: string
 }) {
   return (
-    <div className="rounded-2xl border border-surface-border bg-bg p-5 shadow-card flex gap-4 items-start">
+    <div className="flex items-start gap-3 rounded-xl border border-surface-border bg-surface p-4 shadow-card">
       <div className={`shrink-0 rounded-xl p-2.5 ${iconBg}`}>{icon}</div>
       <div className="min-w-0 flex-1">
-        <p className="text-xs text-muted font-medium">{label}</p>
-        <p className="mt-1 text-2xl font-bold text-ink tabular-nums leading-none">{value}</p>
+        <p className="text-xs font-medium text-muted">{label}</p>
+        <p className="mt-1 text-xl font-semibold text-ink tabular-nums leading-none">{value}</p>
         {sub && <p className="mt-0.5 text-xs text-muted">{sub}</p>}
         {trend != null && (
           <p className={`mt-1 flex items-center gap-1 text-xs font-medium ${trendUp ? 'text-success' : 'text-error'}`}>
@@ -97,7 +96,7 @@ function StatCard({
 }
 
 // ECharts sparkline — thin area line, no axes, no tooltip clutter
-function Sparkline({ values, color }: { values: number[]; color: string }) {
+function Sparkline({ values, color, ariaLabel }: { values: number[]; color: string; ariaLabel: string }) {
   const option = useMemo(() => ({
     grid: { top: 2, bottom: 2, left: 2, right: 2 },
     xAxis: { type: 'category', show: false, data: values.map((_, i) => i) },
@@ -113,16 +112,18 @@ function Sparkline({ values, color }: { values: number[]; color: string }) {
   }), [values, color])
 
   return (
-    <ReactECharts
-      option={option}
-      style={{ height: 36, width: '100%' }}
-      opts={{ renderer: 'svg' }}
-    />
+    <div className="w-full" role="img" aria-label={ariaLabel}>
+      <ReactECharts
+        option={option}
+        style={{ height: 36, width: '100%' }}
+        opts={{ renderer: 'svg' }}
+      />
+    </div>
   )
 }
 
 // ECharts thin horizontal bar for giving goal progress
-function GoalBar({ pct, total, goal, fmt }: { pct: number; total: number; goal: number; fmt: (n: number) => string }) {
+function GoalBar({ pct, total, goal, fmt, ariaLabel }: { pct: number; total: number; goal: number; fmt: (n: number) => string; ariaLabel: string }) {
   const clamped = Math.min(pct, 100)
   const option = useMemo(() => ({
     grid: { top: 4, bottom: 4, left: 0, right: 0 },
@@ -153,11 +154,13 @@ function GoalBar({ pct, total, goal, fmt }: { pct: number; total: number; goal: 
   }), [clamped, total, goal, fmt])
 
   return (
-    <ReactECharts
-      option={option}
-      style={{ height: 20, width: '100%' }}
-      opts={{ renderer: 'svg' }}
-    />
+    <div className="w-full" role="img" aria-label={ariaLabel}>
+      <ReactECharts
+        option={option}
+        style={{ height: 20, width: '100%' }}
+        opts={{ renderer: 'svg' }}
+      />
+    </div>
   )
 }
 
@@ -166,19 +169,15 @@ function PipelineStep({
   icon, label, count, pct,
 }: { icon: React.ReactNode; label: string; count: number; pct?: number }) {
   return (
-    <div className="flex flex-col items-center text-center shrink-0 w-14">
-      <div className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-surface-border bg-bg shadow-sm">
+    <div className="flex flex-col items-center text-center shrink-0 min-w-[72px] w-[72px] sm:min-w-[84px] sm:w-[84px]">
+      <div className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-surface-border bg-bg shadow-sm sm:h-11 sm:w-11">
         {icon}
       </div>
-      <p className="mt-1 text-[10px] font-medium text-ink leading-tight">{label}</p>
-      <p className="text-base font-bold text-ink tabular-nums">{count}</p>
-      {pct != null && <p className="text-[10px] text-muted">{pct}%</p>}
+      <p className="mt-1 text-[9px] font-medium text-ink leading-tight sm:text-[10px] break-words">{label}</p>
+      <p className="text-sm font-bold text-ink tabular-nums sm:text-base">{count}</p>
+      {pct != null && <p className="text-[9px] text-muted sm:text-[10px]">{pct}%</p>}
     </div>
   )
-}
-
-function PipelineArrow() {
-  return <ChevronRight size={12} strokeWidth={1.5} className="text-muted shrink-0 mt-3" />
 }
 
 // Action item row
@@ -186,10 +185,10 @@ function ActionItem({
   icon, title, sub, iconBg,
 }: { icon: React.ReactNode; title: string; sub: string; iconBg: string }) {
   return (
-    <div className="flex items-center gap-3 py-2.5 border-b border-surface-divider last:border-0">
-      <div className={`shrink-0 flex h-9 w-9 items-center justify-center rounded-xl ${iconBg}`}>{icon}</div>
+    <div className="flex min-h-[60px] items-center gap-3 rounded-2xl border-b border-surface-divider last:border-0 px-2 py-2.5">
+      <div className={`shrink-0 flex h-10 w-10 items-center justify-center rounded-2xl ${iconBg}`}>{icon}</div>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium text-ink">{title}</p>
+        <p className="text-sm font-medium text-ink break-words">{title}</p>
         <p className="text-xs text-muted">{sub}</p>
       </div>
       <ChevronRight size={14} strokeWidth={1.5} className="text-muted shrink-0" />
@@ -202,10 +201,10 @@ function UpcomingEvent({
   weekday, day, name, time, badge, badgeColor,
 }: { weekday: string; day: number; name: string; time?: string; badge?: string; badgeColor?: string }) {
   return (
-    <div className="flex items-center gap-3 py-2 border-b border-surface-divider last:border-0">
-      <div className="w-9 text-center shrink-0">
-        <p className="text-[9px] font-bold uppercase text-primary">{weekday}</p>
-        <p className="text-lg font-bold text-ink leading-none">{day}</p>
+    <div className="flex items-center gap-2 border-b border-surface-divider py-2 last:border-0 sm:gap-3">
+      <div className="w-8 shrink-0 text-center sm:w-9">
+        <p className="text-[8px] font-bold uppercase text-primary sm:text-[9px]">{weekday}</p>
+        <p className="text-base font-bold leading-none text-ink sm:text-lg">{day}</p>
       </div>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium text-ink">{name}</p>
@@ -255,9 +254,9 @@ function MinistryRow({
 }
 
 // Bottom widget card
-function WidgetCard({ title, viewAllHref, children }: { title: string; viewAllHref?: string; children: React.ReactNode }) {
+function WidgetCard({ title, viewAllHref, children, className }: { title: string; viewAllHref?: string; children: React.ReactNode; className?: string }) {
   return (
-    <div className="rounded-2xl border border-surface-border bg-bg p-5 shadow-card">
+    <div className={`rounded-xl border border-surface-border bg-surface p-4 shadow-card ${className ?? ''}`}>
       <div className="flex items-center justify-between mb-4">
         <p className="text-sm font-semibold text-ink">{title}</p>
         {viewAllHref && (
@@ -280,12 +279,12 @@ function DashboardSkeleton() {
         <div className="space-y-1.5"><Skeleton className="h-7 w-56" /><Skeleton className="h-4 w-36" /></div>
         <Skeleton className="h-10 w-32 rounded-xl" />
       </div>
-      <Skeleton className="h-28 w-full rounded-2xl" />
+      <Skeleton className="h-28 w-full rounded-xl" />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-32 rounded-2xl" />)}
+        {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-32 rounded-xl" />)}
       </div>
       <div className="grid gap-4 lg:grid-cols-3">
-        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-64 rounded-2xl" />)}
+        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-64 rounded-xl" />)}
       </div>
     </div>
   )
@@ -376,12 +375,13 @@ export function Dashboard() {
   const upcoming = [...events]
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(0, 7)
+  const visibleUpcoming = upcoming.slice(0, 4)
 
   // Pipeline counts from growth stages
   const pipeline = [
     { key: 'new',          label: 'Visitors' },
     { key: 'connected',    label: 'Connected' },
-    { key: 'growing',      label: 'Membership\nClass' },
+    { key: 'growing',      label: 'Membership Class' },
     { key: 'serving',      label: 'Serving' },
     { key: 'leader_ready', label: 'Leaders' },
   ]
@@ -429,18 +429,14 @@ export function Dashboard() {
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-xl sm:text-2xl font-bold text-ink truncate">
-            {greeting()}, {user.name}! 👋
+            <span className="inline-flex items-center gap-2">
+            {greeting()}, {user.name}!
+            <Hand size={22} strokeWidth={1.5} className="text-primary" />
+          </span>
           </h1>
           <p className="mt-0.5 text-xs sm:text-sm text-muted">{todayLabel()}</p>
         </div>
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <button aria-label="Search" className="rounded-xl border border-surface-border bg-bg p-2 text-muted hover:text-ink hover:bg-surface-hover transition">
-            <Search size={18} strokeWidth={1.5} />
-          </button>
-          <button aria-label="Notifications" className="relative rounded-xl border border-surface-border bg-bg p-2 text-muted hover:text-ink hover:bg-surface-hover transition">
-            <Bell size={18} strokeWidth={1.5} />
-            <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-error text-[9px] font-bold text-white">3</span>
-          </button>
           <button aria-label="Calendar" className="hidden sm:flex rounded-xl border border-surface-border bg-bg p-2 text-muted hover:text-ink hover:bg-surface-hover transition">
             <Calendar size={18} strokeWidth={1.5} />
           </button>
@@ -456,14 +452,14 @@ export function Dashboard() {
       </div>
 
       {/* ── Church Pulse Banner ── */}
-      <div className="relative overflow-hidden rounded-2xl border border-blue-200 bg-gradient-to-r from-blue-50 to-indigo-50 p-5 dark:border-blue-800 dark:from-blue-950/40 dark:to-indigo-950/40">
+      <div className="relative overflow-hidden rounded-xl border border-surface-border bg-surface/80 p-5">
         <div className="flex items-start gap-4">
-          <div className="shrink-0 flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100 text-blue-600 dark:bg-blue-900 dark:text-blue-300">
+          <div className="shrink-0 flex h-10 w-10 items-center justify-center rounded-xl bg-primary-light text-primary">
             <TrendingUp size={20} strokeWidth={1.5} />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="font-bold text-blue-900 dark:text-blue-100">Church Pulse This Week</p>
-            <p className="mt-1 text-sm text-blue-800/80 dark:text-blue-200/80 max-w-2xl">
+            <p className="font-semibold text-ink">Church Pulse This Week</p>
+            <p className="mt-1 text-sm text-muted max-w-2xl">
               Attendance increased by 12% compared to last Sunday. {visitorCount} new {visitorCount === 1 ? 'family' : 'families'} visited for the first time.
               {' '}Youth attendance reached its highest level this quarter.
               {' '}{absentMembers.length} members have been absent for over 4 weeks and may need pastoral follow-up.
@@ -475,7 +471,7 @@ export function Dashboard() {
       {/* ── 4 KPI cards ── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
-          iconBg="bg-blue-100 text-blue-600"
+          iconBg="bg-primary-light text-primary"
           icon={<Users size={20} strokeWidth={1.5} />}
           label="Attendance"
           value={lastAttendance}
@@ -483,10 +479,10 @@ export function Dashboard() {
           trend={12}
           trendLabel="vs last Sunday"
           trendUp
-          extra={<Sparkline values={attendanceSparkline.length ? attendanceSparkline : [80, 90, 85, 95, lastAttendance]} color="#3b82f6" />}
+          extra={<Sparkline values={attendanceSparkline.length ? attendanceSparkline : [80, 90, 85, 95, lastAttendance]} color="#3b82f6" ariaLabel="Attendance trend over recent worship services" />}
         />
         <StatCard
-          iconBg="bg-green-100 text-green-600"
+          iconBg="bg-accent-light text-accent"
           icon={<span className="text-base font-bold">₱</span>}
           label={`Giving (${new Date().toLocaleDateString(undefined, { month: 'long' })})`}
           value={format(givingTotal)}
@@ -494,10 +490,10 @@ export function Dashboard() {
           trend={givingPct < 100 ? -(100 - givingPct) : givingPct - 100}
           trendLabel="vs goal"
           trendUp={givingPct >= 90}
-          extra={<GoalBar pct={givingPct} total={givingTotal} goal={givingGoal} fmt={format} />}
+          extra={<GoalBar pct={givingPct} total={givingTotal} goal={givingGoal} fmt={format} ariaLabel={`Giving progress toward the monthly goal of ${format(givingGoal)}`} />}
         />
         <StatCard
-          iconBg="bg-purple-100 text-purple-600"
+          iconBg="bg-surface text-primary"
           icon={<Users size={20} strokeWidth={1.5} />}
           label="Volunteers"
           value={volunteerCount}
@@ -505,10 +501,10 @@ export function Dashboard() {
           trend={15}
           trendLabel="vs last month"
           trendUp
-          extra={<Sparkline values={transitionValues.length ? transitionValues : [40, 48, 52, 55, volunteerCount]} color="#8b5cf6" />}
+          extra={<Sparkline values={transitionValues.length ? transitionValues : [40, 48, 52, 55, volunteerCount]} color="#8b5cf6" ariaLabel="Volunteer trend over recent reporting periods" />}
         />
         <StatCard
-          iconBg="bg-red-100 text-red-500"
+          iconBg="bg-error-light text-error"
           icon={<Heart size={20} strokeWidth={1.5} />}
           label="Prayer Requests"
           value={activePrayers}
@@ -516,7 +512,7 @@ export function Dashboard() {
           extra={
             <div className="mt-2 flex gap-3 text-xs">
               <span className="font-semibold text-error">{urgentPrayers} <span className="font-normal text-muted">Urgent</span></span>
-              <span className="font-semibold text-amber-500">{healingPrayers} <span className="font-normal text-muted">Healing</span></span>
+              <span className="font-semibold text-warning">{healingPrayers} <span className="font-normal text-muted">Healing</span></span>
               <span className="font-semibold text-muted">{otherPrayers} <span className="font-normal text-muted">Others</span></span>
             </div>
           }
@@ -524,53 +520,49 @@ export function Dashboard() {
       </div>
 
       {/* ── Middle row: Pipeline | Upcoming | Ministry Health ── */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
 
         {/* Follow-up Pipeline */}
-        <div className="rounded-2xl border border-surface-border bg-bg p-5 shadow-card">
-          <div className="flex items-center justify-between mb-4">
+        <div className="rounded-xl border border-surface-border bg-surface p-4 shadow-card">
+          <div className="mb-3 flex items-center justify-between">
             <p className="text-sm font-semibold text-ink">Follow-up Pipeline</p>
-            <button className="flex items-center gap-1 rounded-lg border border-surface-border px-2.5 py-1 text-xs text-muted hover:bg-surface-hover">
+            <button className="flex items-center gap-1 rounded-lg border border-surface-border px-2 py-1 text-[11px] text-muted hover:bg-surface-hover sm:px-2.5 sm:py-1 sm:text-xs">
               This Month <ChevronDown size={12} />
             </button>
           </div>
-          {/* overflow-x-auto so 5 pipeline steps don't crush on narrow cards */}
-          <div className="overflow-x-auto -mx-1 px-1">
-            <div className="flex items-start justify-between gap-1 min-w-[300px]">
-              {pipeline.map((step, i) => (
-                <>
-                  <PipelineStep
-                    key={step.key}
-                    icon={<Users size={14} strokeWidth={1.5} className="text-primary" />}
-                    label={step.label}
-                    count={stats.by_growth_stage[step.key] ?? 0}
-                    pct={totalMembers ? Math.round(((stats.by_growth_stage[step.key] ?? 0) / totalMembers) * 100) : undefined}
-                  />
-                  {i < pipeline.length - 1 && <PipelineArrow key={`arrow-${i}`} />}
-                </>
+          <div className="overflow-x-auto pb-1">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 justify-center justify-items-center">
+              {pipeline.map(step => (
+                <PipelineStep
+                  key={step.key}
+                  icon={<Users size={16} strokeWidth={1.5} className="text-primary" />}
+                  label={step.label}
+                  count={stats.by_growth_stage[step.key] ?? 0}
+                  pct={totalMembers ? Math.round(((stats.by_growth_stage[step.key] ?? 0) / totalMembers) * 100) : undefined}
+                />
               ))}
             </div>
           </div>
         </div>
 
         {/* Upcoming This Week */}
-        <div className="rounded-2xl border border-surface-border bg-bg p-5 shadow-card">
-          <div className="flex items-center justify-between mb-3">
+        <div className="rounded-xl border border-surface-border bg-surface p-4 shadow-card">
+          <div className="mb-3 flex items-center justify-between">
             <p className="text-sm font-semibold text-ink">Upcoming This Week</p>
-            <Link to="/events" className="text-xs text-primary font-medium hover:underline">View calendar</Link>
+            <Link to="/events" className="text-xs font-medium text-primary hover:underline">View calendar</Link>
           </div>
-          {upcoming.length === 0 ? (
-            <p className="text-xs text-muted py-8 text-center">No upcoming events</p>
+          {visibleUpcoming.length === 0 ? (
+            <p className="py-8 text-center text-xs text-muted">No upcoming events</p>
           ) : (
-            upcoming.slice(0, 6).map(e => {
+            visibleUpcoming.map(e => {
               const { weekday, day } = fmtDate(e.date)
               const typeColors: Record<string, string> = {
-                worship:    'bg-blue-100 text-blue-700',
-                cell_group: 'bg-green-100 text-green-700',
-                prayer:     'bg-purple-100 text-purple-700',
-                youth:      'bg-yellow-100 text-yellow-700',
-                encounter:  'bg-pink-100 text-pink-700',
-                outreach:   'bg-orange-100 text-orange-700',
+                worship:    'bg-event-worship text-event-worship-text',
+                cell_group: 'bg-event-cell-group text-event-cell-group-text',
+                prayer:     'bg-event-prayer text-event-prayer-text',
+                youth:      'bg-event-seminar text-event-seminar-text',
+                encounter:  'bg-event-retreat text-event-retreat-text',
+                outreach:   'bg-event-seminar text-event-seminar-text',
               }
               return (
                 <UpcomingEvent
@@ -586,17 +578,38 @@ export function Dashboard() {
           )}
         </div>
 
-        {/* Ministry Health — spans 2 cols on md so it doesn't sit orphaned */}
-        <div className="rounded-2xl border border-surface-border bg-bg p-5 shadow-card md:col-span-2 lg:col-span-1">
-          <div className="flex items-center justify-between mb-3">
+        {/* Ministry Health — full width on lg */}
+        <div className="rounded-xl border border-surface-border bg-surface p-4 shadow-card">
+          <div className="mb-3 flex items-center justify-between">
             <p className="text-sm font-semibold text-ink">Ministry Health</p>
-            <Link to="/ministries" className="text-xs text-primary font-medium hover:underline">View all ministries</Link>
+            <Link to="/ministries" className="text-xs font-medium text-primary hover:underline">View all ministries</Link>
           </div>
-          {/* scroll wrapper prevents table overflow on narrow viewports */}
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs min-w-[340px]">
+          <div className="sm:hidden">
+            <div className="space-y-2">
+              {ministryHealth.map(m => (
+                <div key={m.name} className="w-full rounded-xl border border-surface-border bg-surface/70 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm font-medium text-ink">{m.name}</p>
+                    <span className={`flex items-center gap-1 text-[11px] font-medium ${m.healthy === 'Needs Help' ? 'text-warning' : m.healthy === 'Excellent' ? 'text-primary' : 'text-success'}`}>
+                      <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${m.healthy === 'Needs Help' ? 'bg-warning' : m.healthy === 'Excellent' ? 'bg-primary' : 'bg-success'}`} />
+                      {m.healthy}
+                    </span>
+                  </div>
+                  <div className="mt-2 flex items-center justify-between text-xs text-muted">
+                    <span>{m.attendance} attending</span>
+                    <span>{m.volunteers} volunteers</span>
+                  </div>
+                  <p className={`mt-1 text-xs font-medium ${m.growth >= 0 ? 'text-success' : 'text-error'}`}>
+                    {m.growth >= 0 ? '+' : ''}{m.growth}% growth
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="hidden overflow-x-auto sm:block">
+            <table className="w-full min-w-[280px] text-xs">
               <thead>
-                <tr className="text-muted border-b border-surface-divider">
+                <tr className="border-b border-surface-divider text-muted">
                   <th className="pb-2 text-left font-medium">Ministry</th>
                   <th className="pb-2 text-center font-medium">Att.</th>
                   <th className="pb-2 text-center font-medium">Growth</th>
@@ -615,7 +628,7 @@ export function Dashboard() {
       </div>
 
       {/* ── People Requiring Action ── */}
-      <div className="rounded-2xl border border-surface-border bg-bg p-5 shadow-card">
+      <div className="rounded-xl border border-surface-border bg-surface p-4 shadow-card">
         <div className="flex items-center justify-between mb-1">
           <p className="text-sm font-semibold text-ink">People Requiring Action</p>
           <Link to="/members" className="text-xs text-primary font-medium hover:underline">View all</Link>
@@ -624,46 +637,48 @@ export function Dashboard() {
           <p className="text-xs text-muted py-4 text-center">No action items right now.</p>
         ) : (
           <>
-            {visitorCount > 0 && (
-              <ActionItem
-                icon={<Users size={14} strokeWidth={1.5} className="text-blue-600" />}
-                iconBg="bg-blue-100"
-                title={`${visitorCount} visitors waiting for follow-up`}
-                sub="First visit 7+ days ago"
-              />
-            )}
-            {absentMembers.slice(0, 2).map(m => (
-              <ActionItem
-                key={m.id}
-                icon={<Users size={14} strokeWidth={1.5} className="text-amber-600" />}
-                iconBg="bg-amber-100"
-                title={`${m.name} absent for 4+ weeks`}
-                sub="Needs pastoral follow-up"
-              />
-            ))}
-            {urgentPrayers > 0 && (
-              <ActionItem
-                icon={<Heart size={14} strokeWidth={1.5} className="text-red-500" />}
-                iconBg="bg-red-100"
-                title={`${urgentPrayers} prayer ${urgentPrayers === 1 ? 'request' : 'requests'} marked urgent`}
-                sub="Please keep them in prayer"
-              />
-            )}
+                  <div className="space-y-2">
+              {visitorCount > 0 && (
+                <ActionItem
+                  icon={<Users size={14} strokeWidth={1.5} className="text-primary" />}
+                  iconBg="bg-primary-light"
+                  title={`${visitorCount} visitors waiting for follow-up`}
+                  sub="First visit 7+ days ago"
+                />
+              )}
+              {absentMembers.slice(0, 2).map(m => (
+                <ActionItem
+                  key={m.id}
+                  icon={<Users size={14} strokeWidth={1.5} className="text-warning" />}
+                  iconBg="bg-warning-light"
+                  title={`${m.name} absent for 4+ weeks`}
+                  sub="Needs pastoral follow-up"
+                />
+              ))}
+              {urgentPrayers > 0 && (
+                <ActionItem
+                  icon={<Heart size={14} strokeWidth={1.5} className="text-error" />}
+                  iconBg="bg-error-light"
+                  title={`${urgentPrayers} prayer ${urgentPrayers === 1 ? 'request' : 'requests'} marked urgent`}
+                  sub="Please keep them in prayer"
+                />
+              )}
+            </div>
           </>
         )}
       </div>
 
       {/* ── Bottom row: Prayer Wall | New This Month | Volunteer Needs | Attendance Prediction | Follow-up Queue ── */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
 
         {/* Prayer Wall */}
-        <WidgetCard title="Prayer Wall" viewAllHref="/prayer-requests">
-          <div className="flex items-center gap-2">
+        <WidgetCard title="Prayer Wall" viewAllHref="/prayer-requests" className="xl:col-span-2 min-h-[240px]">
+          <div className="grid gap-4 md:grid-cols-[140px,1fr] items-start">
             <ReactECharts
               option={{
                 series: [{
                   type: 'pie',
-                  radius: ['50%', '80%'],
+                  radius: ['45%', '75%'],
                   center: ['50%', '50%'],
                   label: { show: false },
                   emphasis: { scale: false },
@@ -673,18 +688,23 @@ export function Dashboard() {
                 }],
                 tooltip: { trigger: 'item', formatter: '{b}: {c}' },
               }}
-              style={{ height: 90, width: 90 }}
+              style={{ height: 140, width: 140, margin: '0 auto' }}
               opts={{ renderer: 'svg' }}
             />
-            <div className="space-y-1 text-xs">
-              <p className="text-lg font-bold text-ink tabular-nums">{activePrayers}</p>
-              <p className="text-muted">Total Requests</p>
-              {prayerCategories.filter(c => c.count > 0).map(c => (
-                <p key={c.label} className="flex items-center gap-1.5 text-muted">
-                  <span className="h-2 w-2 rounded-full shrink-0" style={{ background: c.color }} />
-                  {c.count} {c.label}
-                </p>
-              ))}
+            <div className="text-sm">
+              <div className="mb-3">
+                <p className="text-lg font-bold text-ink tabular-nums">{activePrayers}</p>
+                <p className="text-muted">Total Requests</p>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {prayerCategories.filter(c => c.count > 0).map(c => (
+                  <div key={c.label} className="flex items-center gap-2 text-sm text-muted">
+                    <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: c.color }} />
+                    <span className="font-medium text-ink">{c.count}</span>
+                    <span>{c.label}</span>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </WidgetCard>
@@ -693,8 +713,8 @@ export function Dashboard() {
         <WidgetCard title="New This Month">
           <div className="space-y-1">
             <div className="flex items-center gap-3 py-1.5 border-b border-surface-divider">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-green-100 shrink-0">
-                <Users size={14} strokeWidth={1.5} className="text-green-600" />
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-success-light shrink-0">
+                <Users size={14} strokeWidth={1.5} className="text-success" />
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-ink">{newMembers.length} New Converts</p>
@@ -702,8 +722,8 @@ export function Dashboard() {
               <ChevronRight size={13} className="text-muted shrink-0" />
             </div>
             <div className="flex items-center gap-3 py-1.5 border-b border-surface-divider">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-100 shrink-0">
-                <span className="text-xs font-bold text-blue-600">B</span>
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary-light shrink-0">
+                <span className="text-xs font-bold text-primary">B</span>
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-ink">1 Baptism</p>
@@ -711,8 +731,8 @@ export function Dashboard() {
               <ChevronRight size={13} className="text-muted shrink-0" />
             </div>
             <div className="flex items-center gap-3 py-1.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-purple-100 shrink-0">
-                <Users size={14} strokeWidth={1.5} className="text-purple-600" />
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent-light shrink-0">
+                <Users size={14} strokeWidth={1.5} className="text-accent" />
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-ink">{memberCount} New Members</p>
@@ -747,6 +767,7 @@ export function Dashboard() {
           <Sparkline
             values={attendanceSparkline.length ? [...attendanceSparkline, predicted] : [80, 85, 90, 88, predicted]}
             color="#3b82f6"
+            ariaLabel="Predicted attendance trend for the upcoming service"
           />
         </WidgetCard>
 

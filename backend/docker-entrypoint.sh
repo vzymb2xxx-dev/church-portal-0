@@ -25,7 +25,7 @@ if [ "$USER_COUNT" = "0" ]; then
   php artisan db:seed --force 2>/dev/null || echo "Seeding failed. Run manually: docker compose exec backend php artisan db:seed --force"
 else
   echo "Database already seeded, skipping."
-fi
+   fi
 
 # Start Octane with Swoole
 exec php artisan octane:start --server=swoole --host=0.0.0.0 --port=8000

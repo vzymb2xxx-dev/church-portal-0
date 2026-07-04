@@ -369,7 +369,7 @@ export async function fetchUsers(
   params?: Record<string, string>,
   signal?: AbortSignal,
 ): Promise<PaginatedResponse<User>> {
-  if (IS_DEMO) return d.fetchUsers(token)
+  if (IS_DEMO) return d.fetchUsers(token) as Promise<PaginatedResponse<User>>
   const qs = params ? '?' + new URLSearchParams(params).toString() : ''
   return request<PaginatedResponse<User>>(`/api/users${qs}`, { headers: headers(token), signal })
 }

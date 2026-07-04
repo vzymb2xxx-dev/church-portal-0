@@ -532,4 +532,4 @@ Already created. Excludes .env, tests, vendor, logs from build context.
 
 ### `backend/docker-entrypoint.sh` (modified)
 Already updated — seeding now auto-detects first boot (empty `users` table)
-instead of requiring a `SEED_ON_DEPLOY` env var.
+instead of requiring a ` ` env var.

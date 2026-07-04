@@ -140,7 +140,7 @@ export const createEvent = (_t: string, p: EventPayload): Promise<ApiEvent> =>
 export const updateEvent = (_t: string, id: number, p: Partial<EventPayload>): Promise<ApiEvent> =>
   ok({ ...(DEMO_EVENTS.find(e => e.id === id) ?? DEMO_EVENTS[0]), ...p })
 export const deleteEvent = (_t: string, _id: number): Promise<void> => ok(undefined)
-export const syncAttendance = (_t: string, eventId: number, _mId: number, _a: boolean) =>
+export const syncAttendance = (_t: string, _eventId: number, _mId: number, _a: boolean) =>
   ok({ attendees: DEMO_MEMBERS.slice(0, 5).map(m => ({ id: m.id, name: m.name })), attendees_count: 5 })
 export const fetchAbsentMembers = (_t: string): Promise<AbsentMembersReport> => ok(DEMO_ABSENT)
 
@@ -189,7 +189,7 @@ export const createFund = (_t: string, p: FundPayload): Promise<Fund> =>
 export const updateFund = (_t: string, id: number, p: Partial<FundPayload>): Promise<Fund> =>
   ok({ ...(DEMO_FUNDS.find(f => f.id === id) ?? DEMO_FUNDS[0]), ...p })
 export const deleteFund = (_t: string, _id: number): Promise<void> => ok(undefined)
-export const createFundTransaction = (_t: string, fundId: number, p: FundTransactionPayload): Promise<FundTransaction> =>
+export const createFundTransaction = (_t: string, _fundId: number, p: FundTransactionPayload): Promise<FundTransaction> =>
   ok({ id: 999, ...p, currency_iso: p.currency_iso ?? 'PHP', description: p.description ?? null, member: null })
 export const deleteFundTransaction = (_t: string, _fId: number, _tId: number): Promise<void> => ok(undefined)
 
