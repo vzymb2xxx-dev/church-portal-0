@@ -31,6 +31,7 @@ import {
   Group,
   HandCoins,
   CalendarDays,
+  Heart,
   TrendingUp,
   TrendingDown,
   Minus,
@@ -351,7 +352,7 @@ export function Dashboard() {
 
       {/* ── KPI Cards ── */}
       <section aria-label="Key performance indicators">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
           <div data-tour-id="kpi-members" className="contents">
             <KpiCard
               icon={<Users size={18} strokeWidth={1.5} />}
@@ -381,6 +382,16 @@ export function Dashboard() {
             value={events.length}
             sub={economicalMetrics ? `Avg ${economicalMetrics.avgAttendance} attendees` : 'No events yet'}
             color="amber"
+          />
+          <KpiCard
+            icon={<Heart size={18} strokeWidth={1.5} />}
+            label="Prayer Requests"
+            value={stats.active_prayer_requests ?? 0}
+            sub={[
+              stats.answered_prayer_requests != null ? `${stats.answered_prayer_requests} answered` : null,
+              stats.closed_prayer_requests != null    ? `${stats.closed_prayer_requests} closed`    : null,
+            ].filter(Boolean).join(' · ') || 'Active requests'}
+            color="primary"
           />
         </div>
       </section>

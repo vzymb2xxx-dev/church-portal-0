@@ -4,67 +4,82 @@ import {
   createPrayerRequest,
   deletePrayerRequest,
   fetchPrayerRequests,
-  fetchUsers,
   updatePrayerRequest,
-  type Member,
   type PrayerCategory,
-  type PrayerPriority,
   type PrayerRequest,
   type PrayerRequestPayload,
   type PrayerStatus,
+  type PrayerVisibility,
   type User,
 } from '../lib/api'
-import { EmptyState, ErrorBanner, FieldError, FormModal, MemberTableSkeleton, parseValidationErrors, SearchableSelect, Table, TableHead, TableRow, TableCell, useConfirm, useToast, useUndoToast, fmtDate } from '../lib/ui'
-import { CheckCircle2, EyeOff, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
+import {
+  EmptyState,
+  ErrorBanner,
+  FieldError,
+  FormModal,
+  MemberTableSkeleton,
+  parseValidationErrors,
+  Table,
+  TableHead,
+  TableRow,
+  TableCell,
+  useConfirm,
+  useToast,
+  useUndoToast,
+  fmtDate,
+} from '../lib/ui'
+import { ChevronLeft, ChevronRight, EyeOff, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
+
+const LEADER_ROLES = ['super_admin', 'head_pastor', 'lead_pastor', 'life_group_leader'] as const
 
 const CATEGORIES: { value: PrayerCategory; label: string }[] = [
-  { value: 'healing', label: 'Healing' },
-  { value: 'family', label: 'Family' },
-  { value: 'employment', label: 'Employment' },
-  { value: 'financial', label: 'Financial' },
-  { value: 'salvation', label: 'Salvation' },
-  { value: 'counseling', label: 'Counseling' },
-  { value: 'other', label: 'Other' },
-]
-
-const PRIORITIES: { value: PrayerPriority; label: string; className: string }[] = [
-  { value: 'low', label: 'Low', className: 'bg-surface text-muted' },
-  { value: 'normal', label: 'Normal', className: 'bg-primary-light text-primary-text' },
-  { value: 'urgent', label: 'Urgent', className: 'bg-error-light text-error-text' },
+  { value: 'health',    label: 'Health'    },
+  { value: 'family',   label: 'Family'    },
+  { value: 'financial',label: 'Financial' },
+  { value: 'spiritual',label: 'Spiritual' },
+  { value: 'work',     label: 'Work'      },
+  { value: 'other',    label: 'Other'     },
 ]
 
 const STATUSES: { value: PrayerStatus; label: string; className: string }[] = [
-  { value: 'open', label: 'Open', className: 'bg-warning-light text-warning-text' },
-  { value: 'in_prayer', label: 'In Prayer', className: 'bg-primary-light text-primary-text' },
-  { value: 'follow_up', label: 'Follow-up', className: 'bg-status-2 text-status-2-text' },
-  { value: 'closed', label: 'Closed', className: 'bg-success-light text-success-text' },
+  { value: 'active',   label: 'Active',   className: 'bg-primary-light text-primary-text'  },
+  { value: 'answered', label: 'Answered', className: 'bg-success-light text-success-text'  },
+  { value: 'closed',   label: 'Closed',   className: 'bg-surface text-muted'               },
+  { value: 'archived', label: 'Archived', className: 'bg-warning-light text-warning-text'  },
 ]
 
-const categoryLabel = (value: PrayerCategory) => CATEGORIES.find(c => c.value === value)?.label ?? value
-const priorityMeta = (value: PrayerPriority) => PRIORITIES.find(p => p.value === value) ?? PRIORITIES[1]
-const statusMeta = (value: PrayerStatus) => STATUSES.find(s => s.value === value) ?? STATUSES[0]
+const VISIBILITY: { value: PrayerVisibility; label: string }[] = [
+  { value: 'church_members', label: 'Church members' },
+  { value: 'leaders_only',   label: 'Leaders only'   },
+]
 
-function PrayerRequestForm({ request, members, users, onSave, onCancel, saving, onDirtyChange }: {
+const categoryLabel = (v: PrayerCategory) => CATEGORIES.find(c => c.value === v)?.label ?? v
+const statusMeta    = (v: PrayerStatus)   => STATUSES.find(s => s.value === v) ?? STATUSES[0]
+
+// ── PrayerRequestForm ──────────────────────────────────────────────────────
+
+function PrayerRequestForm({
+  request,
+  isLeader,
+  onSave,
+  onCancel,
+  saving,
+  onDirtyChange,
+}: {
   request?: PrayerRequest | null
-  members: Member[]
-  users: User[]
+  isLeader: boolean
   onSave: (payload: PrayerRequestPayload) => Promise<void>
   onCancel: () => void
   saving: boolean
   onDirtyChange?: (dirty: boolean) => void
 }) {
   const [form, setForm] = useState<PrayerRequestPayload>({
-    member_id: request?.member_id ?? null,
-    assigned_to: request?.assigned_to ?? null,
-    title: request?.title ?? '',
+    title:       request?.title       ?? '',
     description: request?.description ?? '',
-    category: request?.category ?? 'other',
-    priority: request?.priority ?? 'normal',
-    status: request?.status ?? 'open',
-    is_confidential: request?.is_confidential ?? false,
-    is_answered: request?.is_answered ?? false,
-    answered_at: request?.answered_at ?? '',
-    answer_notes: request?.answer_notes ?? '',
+    category:    request?.category    ?? 'other',
+    visibility:  request?.visibility  ?? 'church_members',
+    status:      request?.status      ?? 'active',
+    anonymous:   request?.anonymous   ?? false,
   })
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const initialRef = useRef(JSON.stringify(form))
@@ -77,18 +92,14 @@ function PrayerRequestForm({ request, members, users, onSave, onCancel, saving, 
     e.preventDefault()
     setFieldErrors({})
     try {
-      await onSave({
-        ...form,
-        description: form.description || null,
-        member_id: form.member_id || null,
-        assigned_to: form.assigned_to || null,
-        answered_at: form.is_answered ? (form.answered_at || new Date().toISOString().slice(0, 10)) : null,
-        answer_notes: form.is_answered ? (form.answer_notes || null) : null,
-      })
+      await onSave({ ...form, description: form.description || null })
     } catch (err) {
       setFieldErrors(parseValidationErrors(err))
     }
   }
+
+  const inputCls = (field: string) =>
+    `w-full rounded-lg border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring ${fieldErrors[field] ? 'border-error' : 'border-input-border'}`
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
@@ -97,196 +108,240 @@ function PrayerRequestForm({ request, members, users, onSave, onCancel, saving, 
       )}
 
       <div>
-        <label htmlFor="prayer-title" className="mb-1 block text-sm font-medium text-ink">Title</label>
-        <input id="prayer-title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className={`w-full rounded-lg border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring ${fieldErrors.title ? 'border-error' : 'border-input-border'}`} required />
+        <label htmlFor="pr-title" className="mb-1 block text-sm font-medium text-ink">Title</label>
+        <input id="pr-title" value={form.title} maxLength={255} required
+          onChange={e => setForm({ ...form, title: e.target.value })}
+          className={inputCls('title')} />
         <FieldError message={fieldErrors.title} />
       </div>
 
       <div>
-        <label htmlFor="prayer-description" className="mb-1 block text-sm font-medium text-ink">Description</label>
-        <textarea id="prayer-description" value={form.description ?? ''} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={3} className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
+        <label htmlFor="pr-desc" className="mb-1 block text-sm font-medium text-ink">
+          Description <span className="font-normal text-muted">(optional)</span>
+        </label>
+        <textarea id="pr-desc" rows={3} value={form.description ?? ''}
+          onChange={e => setForm({ ...form, description: e.target.value })}
+          className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <SearchableSelect items={members} value={form.member_id ?? null} onChange={(id) => setForm({ ...form, member_id: id })} label="Related Member" inputId="prayer-member" />
-        <SearchableSelect items={users} value={form.assigned_to ?? null} onChange={(id) => setForm({ ...form, assigned_to: id })} label="Assigned Leader" inputId="prayer-assignee" />
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-3">
         <div>
-          <label htmlFor="prayer-category" className="mb-1 block text-sm font-medium text-ink">Category</label>
-          <select id="prayer-category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value as PrayerCategory })} className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring">
-            {CATEGORIES.map(category => <option key={category.value} value={category.value}>{category.label}</option>)}
+          <label htmlFor="pr-category" className="mb-1 block text-sm font-medium text-ink">Category</label>
+          <select id="pr-category" value={form.category}
+            onChange={e => setForm({ ...form, category: e.target.value as PrayerCategory })}
+            className={inputCls('category')}>
+            {CATEGORIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
           </select>
         </div>
         <div>
-          <label htmlFor="prayer-priority" className="mb-1 block text-sm font-medium text-ink">Priority</label>
-          <select id="prayer-priority" value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value as PrayerPriority })} className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring">
-            {PRIORITIES.map(priority => <option key={priority.value} value={priority.value}>{priority.label}</option>)}
+          <label htmlFor="pr-visibility" className="mb-1 block text-sm font-medium text-ink">Visibility</label>
+          <select id="pr-visibility" value={form.visibility}
+            onChange={e => setForm({ ...form, visibility: e.target.value as PrayerVisibility })}
+            className={inputCls('visibility')}>
+            {VISIBILITY.filter(v => isLeader || v.value !== 'leaders_only').map(v =>
+              <option key={v.value} value={v.value}>{v.label}</option>
+            )}
           </select>
+          <FieldError message={fieldErrors.visibility} />
         </div>
+      </div>
+
+      {request && (
         <div>
-          <label htmlFor="prayer-status" className="mb-1 block text-sm font-medium text-ink">Status</label>
-          <select id="prayer-status" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as PrayerStatus })} className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring">
-            {STATUSES.map(status => <option key={status.value} value={status.value}>{status.label}</option>)}
+          <label htmlFor="pr-status" className="mb-1 block text-sm font-medium text-ink">Status</label>
+          <select id="pr-status" value={form.status}
+            onChange={e => setForm({ ...form, status: e.target.value as PrayerStatus })}
+            className={inputCls('status')}>
+            {STATUSES.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
           </select>
-        </div>
-      </div>
-
-      <div className="grid gap-2 sm:grid-cols-2">
-        <label className="flex items-center gap-2 rounded-lg border border-surface-border bg-surface px-3 py-2 text-sm text-ink">
-          <input type="checkbox" checked={form.is_confidential ?? false} onChange={(e) => setForm({ ...form, is_confidential: e.target.checked })} className="h-4 w-4 rounded border-input-border text-primary focus:ring-input-focus-ring" />
-          Confidential
-        </label>
-        <label className="flex items-center gap-2 rounded-lg border border-surface-border bg-surface px-3 py-2 text-sm text-ink">
-          <input type="checkbox" checked={form.is_answered ?? false} onChange={(e) => setForm({ ...form, is_answered: e.target.checked, status: e.target.checked ? 'closed' : form.status })} className="h-4 w-4 rounded border-input-border text-primary focus:ring-input-focus-ring" />
-          Answered
-        </label>
-      </div>
-
-      {form.is_answered && (
-        <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
-          <div>
-            <label htmlFor="prayer-answered-at" className="mb-1 block text-sm font-medium text-ink">Answered Date</label>
-            <input id="prayer-answered-at" type="date" value={form.answered_at ?? ''} onChange={(e) => setForm({ ...form, answered_at: e.target.value })} className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
-          </div>
-          <div>
-            <label htmlFor="prayer-answer-notes" className="mb-1 block text-sm font-medium text-ink">Answer Notes</label>
-            <input id="prayer-answer-notes" value={form.answer_notes ?? ''} onChange={(e) => setForm({ ...form, answer_notes: e.target.value })} className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
-          </div>
         </div>
       )}
 
+      <label className="flex items-center gap-2 text-sm text-ink">
+        <input type="checkbox" checked={form.anonymous ?? false}
+          onChange={e => setForm({ ...form, anonymous: e.target.checked })}
+          className="h-4 w-4 rounded border-input-border text-primary focus:ring-input-focus-ring" />
+        Submit anonymously
+      </label>
+
       <div className="flex justify-end gap-2">
-        <button type="button" onClick={onCancel} disabled={saving} className="rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60">Cancel</button>
-        <button type="submit" disabled={saving} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60">{saving ? 'Saving...' : request ? 'Update Request' : 'Add Request'}</button>
+        <button type="button" onClick={onCancel} disabled={saving}
+          className="rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60">
+          Cancel
+        </button>
+        <button type="submit" disabled={saving}
+          className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60">
+          {saving ? 'Saving…' : request ? 'Update Request' : 'Add Request'}
+        </button>
       </div>
     </form>
   )
 }
 
-function PrayerRequestDetailModal({ request, onClose, onEdit }: { request: PrayerRequest; onClose: () => void; onEdit: () => void }) {
+// ── PrayerRequestDetailModal ───────────────────────────────────────────────
+
+function PrayerRequestDetailModal({
+  request,
+  isLeader,
+  canMutate,
+  token,
+  onClose,
+  onEdit,
+  onDelete,
+  onLoad,
+}: {
+  request: PrayerRequest
+  isLeader: boolean
+  canMutate: boolean
+  token: string
+  onClose: () => void
+  onEdit: () => void
+  onDelete: () => void
+  onLoad: () => void
+}) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const status = statusMeta(request.status)
-  const priority = priorityMeta(request.priority)
+  const [closing, setClosing] = useState(false)
 
-  useEffect(() => {
-    dialogRef.current?.showModal()
-  }, [])
+  useEffect(() => { dialogRef.current?.showModal() }, [])
 
-  function handleClose() {
-    dialogRef.current?.close()
-    onClose()
+  function handleClose() { dialogRef.current?.close(); onClose() }
+  function handleEdit()  { dialogRef.current?.close(); onEdit() }
+  function handleDelete(){ dialogRef.current?.close(); onDelete() }
+
+  async function handleCloseRequest() {
+    setClosing(true)
+    try {
+      await updatePrayerRequest(token, request.id, { status: 'closed' })
+      onLoad()
+      handleClose()
+    } finally {
+      setClosing(false)
+    }
   }
 
-  function handleEdit() {
-    dialogRef.current?.close()
-    onEdit()
-  }
+  const submittedBy = (request.anonymous && !isLeader) ? 'Anonymous' : (request.creator?.name ?? '—')
 
   return (
-    <dialog ref={dialogRef} onClose={handleClose} aria-label={`${request.title} details`} className="m-auto w-full max-w-[560px] rounded-xl border border-surface-border bg-bg p-0 shadow-card backdrop:bg-ink/30">
+    <dialog ref={dialogRef} onClose={handleClose}
+      aria-label={`${request.title} details`}
+      className="m-auto w-full max-w-[560px] rounded-xl border border-surface-border bg-bg p-0 shadow-card backdrop:bg-ink/30">
       <div className="px-6 py-5">
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-lg font-semibold text-ink">{request.title}</h2>
-              {request.is_confidential && <span title="Confidential" className="inline-flex items-center gap-1 rounded-full bg-error-light px-2 py-0.5 text-xs font-medium text-error-text"><EyeOff size={12} strokeWidth={1.5} />Confidential</span>}
+              {request.visibility === 'leaders_only' && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-error-light px-2 py-0.5 text-xs font-medium text-error-text">
+                  <EyeOff size={12} strokeWidth={1.5} aria-hidden="true" />Leaders only
+                </span>
+              )}
             </div>
-            <p className="mt-1 text-xs text-muted">Created {fmtDate(request.created_at)}{request.creator ? ` by ${request.creator.name}` : ''}</p>
+            <p className="mt-1 text-xs text-muted">Submitted by {submittedBy} · {fmtDate(request.created_at)}</p>
           </div>
-          <button onClick={handleClose} className="rounded-lg p-1.5 text-muted hover:bg-surface-hover hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring" aria-label="Close">
-            <X size={20} strokeWidth={1.5} />
+          <button onClick={handleClose} aria-label="Close"
+            className="rounded-lg p-1.5 text-muted hover:bg-surface-hover hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
+            <X size={18} strokeWidth={1.5} />
           </button>
         </div>
 
         <div className="mb-4 flex flex-wrap gap-2">
           <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${status.className}`}>{status.label}</span>
-          <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${priority.className}`}>{priority.label}</span>
           <span className="inline-block rounded-full bg-surface px-2.5 py-0.5 text-xs font-medium text-ink">{categoryLabel(request.category)}</span>
-          {request.is_answered && <span className="inline-flex items-center gap-1 rounded-full bg-success-light px-2.5 py-0.5 text-xs font-medium text-success-text"><CheckCircle2 size={12} strokeWidth={1.5} />Answered</span>}
         </div>
 
-        <div className="space-y-3 text-sm">
-          <div className="grid gap-2 sm:grid-cols-2">
-            <div className="rounded-lg border border-surface-border bg-surface p-3">
-              <p className="text-xs text-muted">Related Member</p>
-              <p className="mt-1 font-medium text-ink">{request.member?.name ?? '-'}</p>
-            </div>
-            <div className="rounded-lg border border-surface-border bg-surface p-3">
-              <p className="text-xs text-muted">Assigned Leader</p>
-              <p className="mt-1 font-medium text-ink">{request.assignee?.name ?? '-'}</p>
-            </div>
+        {request.description ? (
+          <div className="whitespace-pre-wrap rounded-lg border border-surface-border bg-surface p-3 text-sm leading-relaxed text-ink">
+            {request.description}
           </div>
+        ) : (
+          <p className="text-sm italic text-muted">No description provided.</p>
+        )}
 
-          {request.description && (
-            <div>
-              <p className="mb-1 text-xs font-medium text-muted">Description</p>
-              <div className="whitespace-pre-wrap rounded-lg border border-surface-border bg-surface p-3 leading-relaxed text-ink">{request.description}</div>
-            </div>
-          )}
-
-          {request.is_answered && (
-            <div className="rounded-lg border border-success-light bg-success-light/40 p-3">
-              <p className="text-xs font-medium text-success-text">Answered {fmtDate(request.answered_at)}</p>
-              {request.answer_notes && <p className="mt-1 text-sm text-ink">{request.answer_notes}</p>}
-            </div>
-          )}
-        </div>
-
-        <div className="mt-5 flex justify-end gap-2 border-t border-surface-divider pt-4">
-          <button onClick={handleClose} className="rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">Close</button>
-          <button onClick={handleEdit} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
-            <Pencil size={14} strokeWidth={1.5} />Edit Request
+        <div className="mt-5 flex flex-wrap justify-end gap-2 border-t border-surface-divider pt-4">
+          <button onClick={handleClose}
+            className="rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
+            Close
           </button>
+          {canMutate && (
+            <>
+              <button onClick={handleDelete}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-surface-border px-4 py-2 text-sm text-error-text hover:bg-error-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
+                <Trash2 size={14} strokeWidth={1.5} aria-hidden="true" />Delete
+              </button>
+              <button onClick={handleEdit}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
+                <Pencil size={14} strokeWidth={1.5} aria-hidden="true" />Edit
+              </button>
+            </>
+          )}
+          {isLeader && request.status !== 'closed' && (
+            <button onClick={handleCloseRequest} disabled={closing}
+              className="rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60">
+              {closing ? 'Closing…' : 'Close Request'}
+            </button>
+          )}
         </div>
       </div>
     </dialog>
   )
 }
 
+// ── Main page ──────────────────────────────────────────────────────────────
+
 export function PrayerRequestsPage() {
-  const { token, members } = useOutletContext<{ token: string; members: Member[] }>()
-  const [requests, setRequests] = useState<PrayerRequest[]>([])
-  const [users, setUsers] = useState<User[]>([])
-  const [search, setSearch] = useState('')
+  const { token, user } = useOutletContext<{ token: string; user: User }>()
+  const isLeader = LEADER_ROLES.includes(user.role as typeof LEADER_ROLES[number])
+
+  const [requests, setRequests]           = useState<PrayerRequest[]>([])
+  const [meta, setMeta]                   = useState<{ current_page: number; last_page: number; total: number } | null>(null)
+  const [page, setPage]                   = useState(1)
+  const [search, setSearch]               = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState('')
-  const [showForm, setShowForm] = useState(false)
-  const [editing, setEditing] = useState<PrayerRequest | null>(null)
+  const [statusFilter, setStatusFilter]   = useState('')
+  const [loading, setLoading]             = useState(true)
+  const [error, setError]                 = useState('')
+  const [showForm, setShowForm]           = useState(false)
+  const [editing, setEditing]             = useState<PrayerRequest | null>(null)
   const [detailRequest, setDetailRequest] = useState<PrayerRequest | null>(null)
-  const [saving, setSaving] = useState(false)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [formDirty, setFormDirty] = useState(false)
-  const { confirm, dialog } = useConfirm()
+  const [saving, setSaving]               = useState(false)
+  const [formDirty, setFormDirty]         = useState(false)
+
+  const { confirm, dialog }     = useConfirm()
   const { toast, toastElements } = useToast()
   const { showUndo, undoToastElement } = useUndoToast()
 
+  const canMutate = (req: PrayerRequest) => isLeader || req.created_by === user.id
+
+  function submittedBy(req: PrayerRequest) {
+    if (req.anonymous && !isLeader) return 'Anonymous'
+    return req.creator?.name ?? '—'
+  }
+
+  // debounce search → debouncedSearch
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search), 300)
+    return () => clearTimeout(t)
+  }, [search])
+
+  // reset page on filter change
+  useEffect(() => { setPage(1) }, [debouncedSearch, statusFilter])
+
   const load = useCallback(() => {
-    const params: Record<string, string> = {}
+    const params: Record<string, string> = { page: String(page) }
     if (debouncedSearch) params.search = debouncedSearch
-    if (statusFilter) params.status = statusFilter
+    if (statusFilter)    params.status = statusFilter
     setLoading(true)
     setError('')
     fetchPrayerRequests(token, params)
-      .then(r => setRequests(r.data))
-      .catch((err) => { setError(err instanceof Error ? err.message : 'Failed to load prayer requests'); setRequests([]) })
+      .then(r => { setRequests(r.data); setMeta(r.meta) })
+      .catch(err => { setError(err instanceof Error ? err.message : 'Failed to load'); setRequests([]) })
       .finally(() => setLoading(false))
-  }, [token, debouncedSearch, statusFilter])
+  }, [token, debouncedSearch, statusFilter, page])
 
-  useEffect(() => {
-    void Promise.resolve().then(load)
-  }, [load])
+  useEffect(() => { void Promise.resolve().then(load) }, [load])
 
-  useEffect(() => {
-    fetchUsers(token).then(r => setUsers(r.data)).catch(() => setUsers([]))
-  }, [token])
-
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(search), 300)
-    return () => clearTimeout(timer)
-  }, [search])
+  function closeForm() { setShowForm(false); setEditing(null); setFormDirty(false) }
 
   async function handleSave(payload: PrayerRequestPayload) {
     setSaving(true)
@@ -298,45 +353,38 @@ export function PrayerRequestsPage() {
         await createPrayerRequest(token, payload)
         toast('Prayer request created')
       }
-      setShowForm(false)
-      setEditing(null)
-      setFormDirty(false)
+      closeForm()
       load()
     } finally {
       setSaving(false)
     }
   }
 
-  async function handleDelete(id: number) {
-    const request = requests.find(r => r.id === id)
-    const title = request?.title ?? 'this prayer request'
-    const ok = await confirm(`Delete ${title}?`)
+  async function handleDelete(req: PrayerRequest) {
+    const ok = await confirm(`Delete "${req.title}"?`)
     if (!ok) return
-
-    setRequests(prev => prev.filter(r => r.id !== id))
+    setRequests(prev => prev.filter(r => r.id !== req.id))
     showUndo(
-      `${title} deleted`,
-      () => { setRequests(prev => request ? [...prev, request] : prev) },
+      `${req.title} deleted`,
+      () => setRequests(prev => [...prev, req]),
       async () => {
         try {
-          await deletePrayerRequest(token, id)
-        } catch {
-          setError('Failed to delete prayer request.')
+          await deletePrayerRequest(token, req.id)
+        } catch (err: unknown) {
+          const status = (err as { status?: number }).status
+          if (status === 403) {
+            setError('You do not have permission to delete this request.')
+          } else {
+            setError('Failed to delete prayer request.')
+          }
           load()
         }
       }
     )
   }
 
-  function openEdit(request: PrayerRequest) {
-    setEditing(request)
-    setShowForm(true)
-  }
-
-  function clearFilters() {
-    setSearch('')
-    setStatusFilter('')
-  }
+  function openEdit(req: PrayerRequest) { setEditing(req); setShowForm(true) }
+  function clearFilters() { setSearch(''); setStatusFilter('') }
 
   return (
     <div className="space-y-4">
@@ -344,117 +392,144 @@ export function PrayerRequestsPage() {
       {toastElements}
       {undoToastElement}
 
+      {/* Header */}
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold text-ink">Prayer Requests</h1>
-        <div className="flex items-center gap-2">
-          <button onClick={() => { setEditing(null); setShowForm(true) }} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
-            <Plus size={18} strokeWidth={1.5} />Add Request
-          </button>
-        </div>
+        <button onClick={() => { setEditing(null); setShowForm(true) }}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
+          <Plus size={18} strokeWidth={1.5} aria-hidden="true" />Add Request
+        </button>
       </div>
 
       {error && <ErrorBanner message={error} onDismiss={() => setError('')} />}
 
+      {/* Search + filter */}
       <div className="flex flex-wrap gap-2">
         <div className="relative min-w-[10rem] flex-1">
-          <label htmlFor="prayers-search" className="sr-only">Search prayer requests</label>
+          <label htmlFor="pr-search" className="sr-only">Search prayer requests</label>
           <Search size={16} strokeWidth={1.5} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
-          <input id="prayers-search" type="search" placeholder="Search title, member, description..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-full rounded-lg border border-input-border bg-bg py-2 pl-9 pr-3 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
+          <input id="pr-search" type="search" placeholder="Search title or description…" value={search}
+            onChange={e => setSearch(e.target.value)}
+            className="w-full rounded-lg border border-input-border bg-bg py-2 pl-9 pr-3 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
         </div>
-        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring">
+        <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}
+          className="rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring">
           <option value="">All statuses</option>
-          {STATUSES.map(status => <option key={status.value} value={status.value}>{status.label}</option>)}
+          {STATUSES.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
         </select>
       </div>
 
+      {/* Form modal */}
       {showForm && (
-        <FormModal title={editing ? 'Edit Prayer Request' : 'New Prayer Request'} onClose={() => { setShowForm(false); setEditing(null); setFormDirty(false) }} dirty={formDirty}>
-          <PrayerRequestForm request={editing} members={members} users={users} onSave={handleSave} onCancel={() => { setShowForm(false); setEditing(null); setFormDirty(false) }} saving={saving} onDirtyChange={setFormDirty} />
+        <FormModal title={editing ? 'Edit Prayer Request' : 'New Prayer Request'} onClose={closeForm} dirty={formDirty}>
+          <PrayerRequestForm request={editing} isLeader={isLeader} onSave={handleSave} onCancel={closeForm} saving={saving} onDirtyChange={setFormDirty} />
         </FormModal>
       )}
 
+      {/* Detail modal */}
       {detailRequest && (
-        <PrayerRequestDetailModal request={detailRequest} onClose={() => setDetailRequest(null)} onEdit={() => openEdit(detailRequest)} />
+        <PrayerRequestDetailModal
+          request={detailRequest}
+          isLeader={isLeader}
+          canMutate={canMutate(detailRequest)}
+          token={token}
+          onClose={() => setDetailRequest(null)}
+          onEdit={() => { setDetailRequest(null); openEdit(detailRequest) }}
+          onDelete={() => { setDetailRequest(null); void handleDelete(detailRequest) }}
+          onLoad={load}
+        />
       )}
 
+      {/* Body */}
       {loading ? (
-        <div className="overflow-x-auto rounded-xl border border-surface-border bg-bg shadow-card"><MemberTableSkeleton /></div>
+        <div className="overflow-x-auto rounded-xl border border-surface-border bg-bg shadow-card">
+          <MemberTableSkeleton />
+        </div>
       ) : requests.length === 0 && !debouncedSearch && !statusFilter ? (
-        <EmptyState title="No prayer requests yet" description="Add requests to guide follow-up, care, and prayer ministry." actionLabel="Add Request" onAction={() => { setEditing(null); setShowForm(true) }} />
+        <EmptyState
+          title="No prayer requests yet"
+          description="Add a request to guide prayer and follow-up ministry."
+          actionLabel="Add Request"
+          onAction={() => { setEditing(null); setShowForm(true) }}
+        />
       ) : requests.length === 0 ? (
         <div className="rounded-xl border border-surface-border bg-bg p-8 text-center shadow-card">
-          <h2 className="text-sm font-semibold text-ink">No prayer requests match your filters</h2>
-          <button onClick={clearFilters} className="mt-4 rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">Clear filters</button>
+          <p className="text-sm font-semibold text-ink">No prayer requests match your filters</p>
+          <button onClick={clearFilters}
+            className="mt-4 rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
+            Clear filters
+          </button>
         </div>
       ) : (
-        <>
-          <div className="space-y-3 sm:hidden">
-            {requests.map(request => {
-              const status = statusMeta(request.status)
-              const priority = priorityMeta(request.priority)
+        <Table>
+          <TableHead>
+            <tr>
+              <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-muted">Title</th>
+              <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-muted">Category</th>
+              <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-muted">Status</th>
+              <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-muted">Submitted By</th>
+              <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-muted">Date</th>
+              <th scope="col" className="px-4 py-3 text-right text-xs font-medium text-muted">Actions</th>
+            </tr>
+          </TableHead>
+          <tbody className="divide-y divide-surface-divider">
+            {requests.map(req => {
+              const sm = statusMeta(req.status)
+              const mutable = canMutate(req)
               return (
-                <div key={request.id} onClick={() => setDetailRequest(request)} className="group cursor-pointer rounded-xl border border-surface-border bg-bg p-4 shadow-card transition-colors hover:bg-surface-hover">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <p className="truncate text-sm font-medium text-ink transition-colors group-hover:text-primary">{request.title}</p>
-                        {request.is_confidential && <EyeOff size={13} strokeWidth={1.5} className="shrink-0 text-error-text" aria-label="Confidential" />}
-                      </div>
-                      <p className="mt-0.5 truncate text-xs text-muted">{request.member?.name ?? 'No member'} · {request.assignee?.name ?? 'Unassigned'}</p>
-                    </div>
-                    <div className="flex shrink-0 gap-1" onClick={(evt) => evt.stopPropagation()}>
-                      <button onClick={() => openEdit(request)} className="inline-flex min-h-[44px] items-center gap-1 rounded px-3 py-2 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Pencil size={14} strokeWidth={1.5} />Edit</button>
-                      <button onClick={() => handleDelete(request.id)} className="inline-flex min-h-[44px] items-center gap-1 rounded px-3 py-2 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
-                    </div>
-                  </div>
-                  <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${status.className}`}>{status.label}</span>
-                    <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${priority.className}`}>{priority.label}</span>
-                    <span className="text-xs text-muted">{categoryLabel(request.category)}</span>
-                  </div>
-                </div>
+                <TableRow key={req.id} clickable onClick={() => setDetailRequest(req)}>
+                  <TableCell maxW="max-w-[260px]" truncate>
+                    <span className="flex items-center gap-1.5">
+                      <span className="text-sm font-medium text-ink transition-colors group-hover:text-primary">{req.title}</span>
+                      {req.visibility === 'leaders_only' && (
+                        <EyeOff size={13} strokeWidth={1.5} className="shrink-0 text-muted" aria-label="Leaders only" />
+                      )}
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-muted">{categoryLabel(req.category)}</TableCell>
+                  <TableCell>
+                    <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${sm.className}`}>{sm.label}</span>
+                  </TableCell>
+                  <TableCell className="text-muted">{submittedBy(req)}</TableCell>
+                  <TableCell className="text-muted">{fmtDate(req.created_at)}</TableCell>
+                  <td className="space-x-1 px-4 py-3 text-right" onClick={e => e.stopPropagation()}>
+                    <button
+                      onClick={() => openEdit(req)}
+                      disabled={!mutable}
+                      aria-disabled={!mutable}
+                      className="inline-flex min-h-[44px] items-center gap-1 rounded px-3 py-2 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <Pencil size={14} strokeWidth={1.5} aria-hidden="true" />Edit
+                    </button>
+                    <button
+                      onClick={() => void handleDelete(req)}
+                      disabled={!mutable}
+                      aria-disabled={!mutable}
+                      className="inline-flex min-h-[44px] items-center gap-1 rounded px-3 py-2 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <Trash2 size={14} strokeWidth={1.5} aria-hidden="true" />Delete
+                    </button>
+                  </td>
+                </TableRow>
               )
             })}
-          </div>
+          </tbody>
+        </Table>
+      )}
 
-          <Table>
-            <TableHead>
-              <tr>
-                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-muted">Request</th>
-                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-muted">Member</th>
-                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-muted">Assigned</th>
-                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-muted">Status</th>
-                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-muted">Priority</th>
-                <th scope="col" className="px-4 py-3 text-right text-xs font-medium text-muted">Actions</th>
-              </tr>
-            </TableHead>
-            <tbody className="divide-y divide-surface-divider">
-              {requests.map(request => {
-                const status = statusMeta(request.status)
-                const priority = priorityMeta(request.priority)
-                return (
-                  <TableRow key={request.id} clickable onClick={() => setDetailRequest(request)}>
-                    <TableCell maxW="max-w-[260px]" truncate>
-                      <span className="flex items-center gap-1.5">
-                        <span className="text-sm font-medium text-ink transition-colors group-hover:text-primary">{request.title}</span>
-                        {request.is_confidential && <EyeOff size={13} strokeWidth={1.5} className="shrink-0 text-error-text" aria-label="Confidential" />}
-                      </span>
-                      <span className="mt-0.5 block text-xs text-muted">{categoryLabel(request.category)}</span>
-                    </TableCell>
-                    <TableCell truncate maxW="max-w-[150px]" className="text-muted">{request.member?.name ?? <span className="italic">-</span>}</TableCell>
-                    <TableCell truncate maxW="max-w-[150px]" className="text-muted">{request.assignee?.name ?? <span className="italic">Unassigned</span>}</TableCell>
-                    <TableCell><span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${status.className}`}>{status.label}</span></TableCell>
-                    <TableCell><span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${priority.className}`}>{priority.label}</span></TableCell>
-                    <td className="space-x-2 px-4 py-3 text-right" onClick={(evt) => evt.stopPropagation()}>
-                      <button onClick={() => openEdit(request)} className="inline-flex min-h-[44px] items-center gap-1 rounded px-3 py-2 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Pencil size={14} strokeWidth={1.5} />Edit</button>
-                      <button onClick={() => handleDelete(request.id)} className="inline-flex min-h-[44px] items-center gap-1 rounded px-3 py-2 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
-                    </td>
-                  </TableRow>
-                )
-              })}
-            </tbody>
-          </Table>
-        </>
+      {/* Pagination */}
+      {(meta?.last_page ?? 1) > 1 && (
+        <div className="flex items-center justify-end gap-2">
+          <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} aria-label="Previous page"
+            className="rounded p-1 text-muted hover:text-ink disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
+            <ChevronLeft size={18} strokeWidth={1.5} />
+          </button>
+          <span className="text-sm text-muted">Page {page} of {meta?.last_page}</span>
+          <button onClick={() => setPage(p => Math.min(meta?.last_page ?? 1, p + 1))} disabled={page === meta?.last_page} aria-label="Next page"
+            className="rounded p-1 text-muted hover:text-ink disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
+            <ChevronRight size={18} strokeWidth={1.5} />
+          </button>
+        </div>
       )}
     </div>
   )

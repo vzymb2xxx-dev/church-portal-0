@@ -9,62 +9,39 @@ use Illuminate\Http\Request;
 
 class PrayerRequestController extends Controller
 {
-    private function canManageConfidential(Request $request, PrayerRequest $prayerRequest): bool
-    {
-        $user = $request->user();
-
-        return $user->hasAnyRole(['super_admin', 'head_pastor'])
-            || $prayerRequest->assigned_to === $user->id
-            || $prayerRequest->created_by === $user->id;
-    }
+    private const LEADER_ROLES = ['super_admin', 'head_pastor', 'lead_pastor', 'life_group_leader'];
 
     public function index(Request $request): JsonResponse
     {
-        $query = PrayerRequest::with([
-            'member:id,name',
-            'assignee:id,name,email,role,is_active',
-            'creator:id,name,email,role,is_active',
-        ])->latest();
+        $user = $request->user();
+        $isLeader = $user->hasAnyRole(self::LEADER_ROLES);
 
-        if (!$request->user()->hasAnyRole(['super_admin', 'head_pastor'])) {
-            $userId = $request->user()->id;
-            $query->where(function ($q) use ($userId) {
-                $q->where('is_confidential', false)
-                    ->orWhere('assigned_to', $userId)
-                    ->orWhere('created_by', $userId);
-            });
+        $query = PrayerRequest::with('creator:id,name')->latest();
+
+        if (!$isLeader) {
+            $query->where('visibility', 'church_members');
         }
 
         if ($request->filled('search')) {
-            $search = $request->input('search');
-            $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                    ->orWhere('description', 'like', "%{$search}%")
-                    ->orWhereHas('member', fn($m) => $m->where('name', 'like', "%{$search}%"));
-            });
+            $s = $request->input('search');
+            $query->where(fn($q) =>
+                $q->where('title', 'like', "%{$s}%")
+                  ->orWhere('description', 'like', "%{$s}%")
+            );
         }
 
         if ($request->filled('status')) {
             $query->where('status', $request->input('status'));
         }
 
-        if ($request->filled('category')) {
-            $query->where('category', $request->input('category'));
-        }
-
-        if ($request->filled('priority')) {
-            $query->where('priority', $request->input('priority'));
-        }
-
-        $perPage = min($request->integer('per_page', 50), 200);
-        $page = $query->paginate($perPage);
+        $page = $query->paginate(20);
 
         return response()->json([
             'data' => $page->items(),
             'meta' => [
                 'current_page' => $page->currentPage(),
-                'last_page' => $page->lastPage(),
-                'total' => $page->total(),
+                'last_page'    => $page->lastPage(),
+                'total'        => $page->total(),
             ],
         ]);
     }
@@ -72,41 +49,48 @@ class PrayerRequestController extends Controller
     public function store(PrayerRequestRequest $request): JsonResponse
     {
         $validated = $request->validated();
+        $user = $request->user();
+        $isLeader = $user->hasAnyRole(self::LEADER_ROLES);
 
-        $validated['created_by'] = $request->user()->id;
-
-        if (!($validated['is_answered'] ?? false)) {
-            $validated['answered_at'] = null;
-            $validated['answer_notes'] = null;
+        if (!$isLeader && ($validated['visibility'] ?? '') === 'leaders_only') {
+            return response()->json([
+                'message' => 'The given data was invalid.',
+                'errors'  => ['visibility' => ['Members cannot set visibility to leaders_only.']],
+            ], 422);
         }
 
-        $prayerRequest = PrayerRequest::create($validated);
+        $prayerRequest = PrayerRequest::create([
+            ...$validated,
+            'created_by' => $user->id,
+            'status'     => $validated['status'] ?? 'active',
+        ]);
 
-        return response()->json($prayerRequest->load(['member:id,name', 'assignee:id,name,email,role,is_active', 'creator:id,name,email,role,is_active']), 201);
+        return response()->json($prayerRequest->load('creator:id,name'), 201);
     }
 
     public function update(PrayerRequestRequest $request, PrayerRequest $prayerRequest): JsonResponse
     {
-        if ($prayerRequest->is_confidential && !$this->canManageConfidential($request, $prayerRequest)) {
-            return response()->json(['message' => 'This prayer request is confidential.'], 403);
+        $user = $request->user();
+        $isLeader = $user->hasAnyRole(self::LEADER_ROLES);
+        $isOwner  = $prayerRequest->created_by === $user->id;
+
+        if (!$isLeader && !$isOwner) {
+            return response()->json(['message' => 'Forbidden.'], 403);
         }
 
-        $validated = $request->validated();
+        $prayerRequest->update($request->validated());
 
-        if (array_key_exists('is_answered', $validated) && !$validated['is_answered']) {
-            $validated['answered_at'] = null;
-            $validated['answer_notes'] = null;
-        }
-
-        $prayerRequest->update($validated);
-
-        return response()->json($prayerRequest->load(['member:id,name', 'assignee:id,name,email,role,is_active', 'creator:id,name,email,role,is_active']));
+        return response()->json($prayerRequest->load('creator:id,name'));
     }
 
     public function destroy(Request $request, PrayerRequest $prayerRequest): JsonResponse
     {
-        if ($prayerRequest->is_confidential && !$this->canManageConfidential($request, $prayerRequest)) {
-            return response()->json(['message' => 'This prayer request is confidential.'], 403);
+        $user = $request->user();
+        $isLeader = $user->hasAnyRole(self::LEADER_ROLES);
+        $isOwner  = $prayerRequest->created_by === $user->id;
+
+        if (!$isLeader && !$isOwner) {
+            return response()->json(['message' => 'Forbidden.'], 403);
         }
 
         $prayerRequest->delete();

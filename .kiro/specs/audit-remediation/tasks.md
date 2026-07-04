@@ -76,7 +76,7 @@ Remediate all 23 audit findings across the Church Portal project in tier order: 
     - In `docker-compose.yml`, change to `APP_DEBUG: ${APP_DEBUG:-false}`
     - _Requirements: 7.1, 7.2_
 
-- [~] 7. Checkpoint — Tier 1 complete
+- [ ] 7. Checkpoint — Tier 1 complete
   - Ensure all Tier 1 changes apply cleanly (`docker compose up --build`, `php artisan migrate`, `npm run build`). Ask the user if questions arise.
 
 ---
@@ -88,7 +88,7 @@ Remediate all 23 audit findings across the Church Portal project in tier order: 
     - Add `"strict": true`, `"noUnusedLocals": true`, `"noUnusedParameters": true`, `"noFallthroughCasesInSwitch": true` to `compilerOptions`
     - _Requirements: 8.1_
 
-  - [~] 8.2 Fix all TypeScript errors in frontend source files
+  - [ ] 8.2 Fix all TypeScript errors in frontend source files
     - Run `npx tsc --noEmit` and resolve every error
     - Replace `string | null` from `localStorage.getItem()` using `?? ''` or explicit null checks
     - Replace `as any` event handler params with `React.ChangeEvent<HTMLInputElement>` etc.
@@ -115,7 +115,7 @@ Remediate all 23 audit findings across the Church Portal project in tier order: 
     - Render a "Page not found" message with a `<NavLink to="/dashboard">` link
     - _Requirements: 15.1, 15.2, 15.3_
 
-  - [-] 9.4 Write property test for catch-all route coverage
+  - [ ] 9.4 Write property test for catch-all route coverage
     - **Property 5: Catch-All Route Coverage**
     - For any URL path not matching a defined route, React Router SHALL render the 404 element with "Page not found" and a dashboard link
     - **Validates: Requirements 15.1, 15.2, 15.3**
@@ -136,7 +136,7 @@ Remediate all 23 audit findings across the Church Portal project in tier order: 
     - Update all page components that consume list-fetch functions to read members/records from `response.data` instead of the bare array
     - _Requirements: 10.4_
 
-  - [-] 10.4 Write property test for paginated response shape invariant
+  - [ ] 10.4 Write property test for paginated response shape invariant
     - **Property 3: Paginated Response Shape Invariant**
     - For any index endpoint and any `per_page` value, response SHALL contain `data` array and `meta` object, and `data.length` SHALL never exceed `min(requested_per_page, 200)`
     - **Validates: Requirements 10.1, 10.2, 10.3**
@@ -189,7 +189,7 @@ Remediate all 23 audit findings across the Church Portal project in tier order: 
     - Set `on.push.branches: [master]` and `on.pull_request.branches: [master]`
     - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5_
 
-- [~] 15. Checkpoint — Tier 2 complete
+- [ ] 15. Checkpoint — Tier 2 complete
   - Ensure `npx tsc --noEmit` reports zero errors, `npm run build` succeeds, `php artisan test` passes, and `php artisan migrate` applies indexes cleanly. Ask the user if questions arise.
 
 ---
@@ -197,14 +197,14 @@ Remediate all 23 audit findings across the Church Portal project in tier order: 
 ### Tier 3 — Depth Improvements
 
 - [ ] 16. Write backend feature tests
-  - [-] 16.1 Create `tests/Feature/AuthTest.php`
+  - [ ] 16.1 Create `tests/Feature/AuthTest.php`
     - Use `RefreshDatabase` trait and SQLite in-memory connection from `phpunit.xml`
     - Test: successful login returns token + user payload
     - Test: inactive user login attempt returns HTTP 403
     - Test: wrong password login attempt returns HTTP 401
     - _Requirements: 17.1, 17.4_
 
-  - [-] 16.2 Create `tests/Feature/GivingRecordTest.php`
+  - [ ] 16.2 Create `tests/Feature/GivingRecordTest.php`
     - Test: authorized role can create a giving record
     - Test: authorized role can approve a pending record
     - Test: authorized role can reject a pending record
@@ -212,7 +212,7 @@ Remediate all 23 audit findings across the Church Portal project in tier order: 
     - Test: unauthorized role attempting approval returns HTTP 403
     - _Requirements: 17.2, 17.4_
 
-  - [-] 16.3 Create `tests/Feature/SettingsTest.php`
+  - [ ] 16.3 Create `tests/Feature/SettingsTest.php`
     - Test: non-admin calling `reset-church` returns HTTP 403
     - Test: non-admin calling `load-demo-data` returns HTTP 403
     - _Requirements: 17.3, 17.4_
@@ -230,7 +230,7 @@ Remediate all 23 audit findings across the Church Portal project in tier order: 
     - Remove duplicated inline rule arrays from `update()` methods
     - _Requirements: 18.3, 18.4_
 
-  - [-] 17.3 Write property test for PATCH partial validation soundness
+  - [ ] 17.3 Write property test for PATCH partial validation soundness
     - **Property 6: PATCH Partial Validation Soundness**
     - For any resource PATCH endpoint, a payload containing only a non-empty valid subset of optional fields SHALL pass FormRequest validation without errors for absent fields
     - **Validates: Requirements 18.4**
@@ -251,7 +251,7 @@ Remediate all 23 audit findings across the Church Portal project in tier order: 
     - Remove redundant route-level `role:` middleware from `backend/routes/api.php` where the Policy now covers the same gate
     - _Requirements: 19.3, 19.4_
 
-  - [-] 18.3 Write property test for role-based authorization universality
+  - [ ] 18.3 Write property test for role-based authorization universality
     - **Property 7: Role-Based Authorization Universality**
     - For any Policy-protected endpoint and any user whose role is not in the allowed set, response SHALL be HTTP 403 regardless of resource ID, payload, or HTTP method
     - **Validates: Requirements 19.4**
@@ -301,7 +301,7 @@ Remediate all 23 audit findings across the Church Portal project in tier order: 
     - In `backend/app/Http/Controllers/BudgetController.php` `summary()`, add `->withTrashed()` to expense aggregate query
     - _Requirements: 22.4_
 
-  - [-] 21.4 Write property test for soft-delete exclusion from standard queries
+  - [ ] 21.4 Write property test for soft-delete exclusion from standard queries
     - **Property 8: Soft-Delete Exclusion from Standard Queries**
     - Any deleted financial record SHALL have a non-null `deleted_at` and SHALL NOT appear in standard (non-`withTrashed`) query results
     - **Validates: Requirements 22.2, 22.3**
@@ -318,12 +318,12 @@ Remediate all 23 audit findings across the Church Portal project in tier order: 
     - Set `'allowed_origins_patterns' => array_filter([env('VERCEL_PREVIEW_PATTERN')])` so null entries are filtered out when unset
     - _Requirements: 23.1, 23.2, 23.3, 23.5_
 
-  - [~] 22.2 Update `backend/.env.example` with CORS env keys
+  - [ ] 22.2 Update `backend/.env.example` with CORS env keys
     - Add `FRONTEND_URL=https://church-portal.vercel.app` with a comment explaining it is required in production
     - Add commented-out `VERCEL_PREVIEW_PATTERN=https://church-portal-[a-z0-9-]+\.vercel\.app` with a comment explaining its purpose
     - _Requirements: 23.4_
 
-- [~] 23. Final checkpoint — all tiers complete
+- [ ] 23. Final checkpoint — all tiers complete
   - Ensure all tests pass (`php artisan test`), `npx tsc --noEmit` reports zero errors, `./vendor/bin/phpstan analyse` reports zero errors, and `npm run build` succeeds. Ask the user if questions arise.
 
 ---

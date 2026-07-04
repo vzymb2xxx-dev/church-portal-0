@@ -32,9 +32,9 @@ export interface UserPayload {
   member_id?: number | null
 }
 
-export type PrayerCategory = 'healing' | 'family' | 'employment' | 'financial' | 'salvation' | 'counseling' | 'other'
-export type PrayerPriority = 'low' | 'normal' | 'urgent'
-export type PrayerStatus = 'open' | 'in_prayer' | 'follow_up' | 'closed'
+export type PrayerCategory = 'health' | 'family' | 'financial' | 'spiritual' | 'work' | 'other'
+export type PrayerStatus = 'active' | 'answered' | 'closed' | 'archived'
+export type PrayerVisibility = 'church_members' | 'leaders_only'
 
 export interface LoginResponse {
   token: string
@@ -136,37 +136,25 @@ export interface HouseholdPayload {
 
 export interface PrayerRequest {
   id: number
-  member_id: number | null
-  assigned_to: number | null
   created_by: number | null
   title: string
   description: string | null
   category: PrayerCategory
-  priority: PrayerPriority
+  visibility: PrayerVisibility
   status: PrayerStatus
-  is_confidential: boolean
-  is_answered: boolean
-  answered_at: string | null
-  answer_notes: string | null
-  member: Pick<Member, 'id' | 'name'> | null
-  assignee: Pick<User, 'id' | 'name' | 'email' | 'role' | 'is_active'> | null
-  creator: Pick<User, 'id' | 'name' | 'email' | 'role' | 'is_active'> | null
+  anonymous: boolean
+  creator: Pick<User, 'id' | 'name'> | null
   created_at: string
   updated_at: string
 }
 
 export interface PrayerRequestPayload {
-  member_id?: number | null
-  assigned_to?: number | null
   title: string
   description?: string | null
   category: PrayerCategory
-  priority: PrayerPriority
-  status: PrayerStatus
-  is_confidential?: boolean
-  is_answered?: boolean
-  answered_at?: string | null
-  answer_notes?: string | null
+  visibility: PrayerVisibility
+  status?: PrayerStatus
+  anonymous?: boolean
 }
 
 export interface Group {
@@ -303,6 +291,9 @@ export interface DashboardStats {
   by_growth_stage: Record<string, number>
   recent_members: Member[]
   monthly_transitions: Record<string, number>
+  active_prayer_requests?: number
+  answered_prayer_requests?: number
+  closed_prayer_requests?: number
 }
 
 export interface AbsentMembersReport {

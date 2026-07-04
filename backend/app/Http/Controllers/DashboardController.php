@@ -7,6 +7,7 @@ use App\Models\GrowthLog;
 use App\Models\Member;
 use App\Models\Event;
 use App\Models\GivingRecord;
+use App\Models\PrayerRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -42,6 +43,9 @@ class DashboardController extends Controller
                 ->pluck('count', 'growth_stage'),
             'recent_members' => Member::with('group')->latest()->take(5)->get(),
             'monthly_transitions' => $filled,
+            'active_prayer_requests' => PrayerRequest::where('status', 'active')->count(),
+            'answered_prayer_requests' => PrayerRequest::where('status', 'answered')->count(),
+            'closed_prayer_requests' => PrayerRequest::where('status', 'closed')->count(),
         ];
 
         if ($request->user()?->hasAnyRole(['super_admin', 'head_pastor', 'finance_staff'])) {

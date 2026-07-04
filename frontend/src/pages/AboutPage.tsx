@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { BookOpen, ChevronDown, Mic, Image as ImageIcon, Video, Play, Pause, Volume2, X, ChevronLeft, ChevronRight } from 'lucide-react'
+import { BookOpen, ChevronDown, Mic, Image as ImageIcon, Video, Play, Pause, Volume2, X, ChevronLeft, ChevronRight, Gift, Heart } from 'lucide-react'
 import { useAccent } from '../lib/ui'
 import { ListSection, type ListColumn } from '../lib/ListSection'
 import { DepartmentPage, type DeptTabGroup } from '../lib/DepartmentPage'
@@ -438,9 +438,18 @@ export function AboutPage() {
         { key: 'podcast', label: 'Podcast', icon: Mic, status: 'coming_soon' },
         { key: 'photos', label: 'Photos', icon: ImageIcon, status: 'coming_soon' },
         { key: 'videos', label: 'Videos', icon: Video, status: 'coming_soon' },
+        { key: 'donate', label: 'Donate', icon: Gift },
+        { key: 'prayer', label: 'Prayer Request', icon: Heart },
       ],
     },
   ]
+
+  // Donate and Prayer are full standalone pages — navigate to them when their tab is selected
+  function handleTabChange(key: string) {
+    if (key === 'donate') { navigate('/donate'); return }
+    if (key === 'prayer') { navigate('/guest-prayer'); return }
+    navigate(`/about/${key}`)
+  }
 
   return (
     <DepartmentPage
@@ -449,7 +458,7 @@ export function AboutPage() {
       icon={BookOpen}
       tabGroups={tabGroups}
       activeTab={tab}
-      onTabChange={(key) => navigate(`/about/${key}`)}
+      onTabChange={handleTabChange}
     >
       {/* Tab Content */}
       <div className="space-y-6">

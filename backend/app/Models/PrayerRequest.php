@@ -11,35 +11,18 @@ class PrayerRequest extends Model
     use HasFactory;
 
     protected $fillable = [
-        'member_id',
-        'assigned_to',
         'created_by',
         'title',
         'description',
         'category',
-        'priority',
+        'visibility',
         'status',
-        'is_confidential',
-        'is_answered',
-        'answered_at',
-        'answer_notes',
+        'anonymous',
     ];
 
     protected $casts = [
-        'is_confidential' => 'boolean',
-        'is_answered' => 'boolean',
-        'answered_at' => 'date',
+        'anonymous' => 'boolean',
     ];
-
-    public function member(): BelongsTo
-    {
-        return $this->belongsTo(Member::class);
-    }
-
-    public function assignee(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'assigned_to');
-    }
 
     public function creator(): BelongsTo
     {

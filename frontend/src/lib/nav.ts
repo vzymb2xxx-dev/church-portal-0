@@ -47,6 +47,8 @@ export const NAV_DEPARTMENTS: NavDepartment[] = [
       { path: '/about/podcast', label: 'Podcast', icon: Mic, status: 'coming_soon' },
       { path: '/about/photos', label: 'Photos', icon: ImageIcon, status: 'coming_soon' },
       { path: '/about/videos', label: 'Videos', icon: Video, status: 'coming_soon' },
+      { path: '/donate', label: 'Donate', icon: Gift },
+      { path: '/guest-prayer', label: 'Prayer Request', icon: Heart },
     ],
   },
   {
@@ -100,8 +102,6 @@ export const NAV_DEPARTMENTS: NavDepartment[] = [
           { path: '/giving', label: 'Giving / Tithes', icon: HandCoins, requiresPermission: 'view_giving' },
           { path: '/finance', label: 'Funds & Expenses', icon: Wallet, requiresPermission: 'view_giving' },
           { path: '/finance-reports', label: 'Finance Reports', icon: BarChart3, requiresPermission: 'view_giving' },
-          { path: '/donate', label: 'Donate', icon: Gift },
-          { path: '/guest-prayer', label: 'Prayer Request', icon: Heart },
         ],
       },
     ],

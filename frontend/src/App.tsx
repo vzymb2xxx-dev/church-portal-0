@@ -98,16 +98,12 @@ const LegalPage = lazy(() =>
 const DonatePage = lazy(() =>
   import('./pages/DonatePage').then(m => ({ default: m.DonatePage }))
 )
-const GuestPrayerPage = lazy(() =>
-  import('./pages/GuestPrayerPage').then(m => ({ default: m.GuestPrayerPage }))
-)
-
 // ── Guest home landing ────────────────────────────────────────────────────────
 function GuestHome() {
   const navigate = useNavigate()
   const cards: { to: string; icon: LucideIcon; label: string; sub: string }[] = [
     { to: '/about/constitution', icon: BookOpen, label: 'About the Church',      sub: 'Read our constitution and learn about Celebration Church.' },
-    { to: '/guest-prayer',       icon: Heart,    label: 'Prayer Request',         sub: 'Share a prayer request with our pastoral team.' },
+    { to: '/prayer-requests',   icon: Heart,    label: 'Prayer Request',         sub: 'Share a prayer request with our pastoral team.' },
     { to: '/donate',             icon: Gift,     label: 'Donate / Give',          sub: 'Support the church through tithes and offerings.' },
     { to: '/ministries',         icon: Users,    label: 'Join a Ministry',        sub: 'Browse ministries and send a join request.' },
   ]
@@ -687,9 +683,9 @@ export default function App() {
               <Route path="/legal" element={user.role === 'guest' ? <Navigate to="/guest-home" replace /> : <Navigate to="/legal/presbytery" replace />} />
               <Route path="/legal/:tab" element={user.role === 'guest' ? <Navigate to="/guest-home" replace /> : withLazy(LegalPage)} />
 
-              {/* Prayer — guests get the submit form; staff get the full list */}
-              <Route path="/prayer-requests" element={user.role === 'guest' ? <Navigate to="/guest-prayer" replace /> : withLazy(PrayerRequestsPage)} />
-              <Route path="/guest-prayer" element={withLazy(GuestPrayerPage)} />
+              {/* Prayer — all authenticated users; /guest-prayer redirects to unified page */}
+              <Route path="/prayer-requests" element={withLazy(PrayerRequestsPage)} />
+              <Route path="/guest-prayer" element={<Navigate to="/prayer-requests" replace />} />
 
               {/* Ministries — guests can view + join (read-only UI already handles it) */}
               <Route path="/ministries" element={withLazy(MinistriesPage)} />

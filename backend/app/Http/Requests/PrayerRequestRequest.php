@@ -7,9 +7,9 @@ use Illuminate\Validation\Rule;
 
 class PrayerRequestRequest extends FormRequest
 {
-    private const CATEGORIES = ['healing', 'family', 'employment', 'financial', 'salvation', 'counseling', 'other'];
-    private const PRIORITIES = ['low', 'normal', 'urgent'];
-    private const STATUSES = ['open', 'in_prayer', 'follow_up', 'closed'];
+    private const CATEGORIES = ['health', 'family', 'financial', 'spiritual', 'work', 'other'];
+    private const STATUSES   = ['active', 'answered', 'closed', 'archived'];
+    private const VISIBILITY = ['church_members', 'leaders_only'];
 
     public function authorize(): bool
     {
@@ -18,20 +18,15 @@ class PrayerRequestRequest extends FormRequest
 
     public function rules(): array
     {
-        $sometimes = $this->isMethod('PATCH') || $this->isMethod('PUT');
+        $sometimes = $this->isMethod('PUT');
 
         return [
-            'member_id' => ['nullable', 'exists:members,id'],
-            'assigned_to' => ['nullable', 'exists:users,id'],
-            'title' => [$sometimes ? 'sometimes' : 'required', 'required', 'string', 'max:255'],
+            'title'       => [$sometimes ? 'sometimes' : 'required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
-            'category' => [$sometimes ? 'sometimes' : 'required', 'required', Rule::in(self::CATEGORIES)],
-            'priority' => [$sometimes ? 'sometimes' : 'required', 'required', Rule::in(self::PRIORITIES)],
-            'status' => [$sometimes ? 'sometimes' : 'required', 'required', Rule::in(self::STATUSES)],
-            'is_confidential' => ['sometimes', 'boolean'],
-            'is_answered' => ['sometimes', 'boolean'],
-            'answered_at' => ['nullable', 'date'],
-            'answer_notes' => ['nullable', 'string'],
+            'category'    => [$sometimes ? 'sometimes' : 'required', Rule::in(self::CATEGORIES)],
+            'visibility'  => [$sometimes ? 'sometimes' : 'required', Rule::in(self::VISIBILITY)],
+            'status'      => ['sometimes', Rule::in(self::STATUSES)],
+            'anonymous'   => ['sometimes', 'boolean'],
         ];
     }
 }
