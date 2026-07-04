@@ -167,14 +167,12 @@ function DashboardSkeleton() {
 // ── Main Dashboard ────────────────────────────────────────────────────────────
 
 // ── Main Dashboard ────────────────────────────────────────────────────────────
-import { useTour, TOURS } from '../lib/tour'
 import { Play } from 'lucide-react'
 
 export function Dashboard() {
   const { token } = useOutletContext<{ token: string }>()
   const navigate = useNavigate()
   const { format, currency, convert } = useCurrency()
-  const { startTour, seenTours, dismissTour } = useTour()
 
   const [stats, setStats] = useState<DashboardStats | null>(null)
   const [givingRecords, setGivingRecords] = useState<GivingRecord[]>([])
@@ -281,49 +279,12 @@ export function Dashboard() {
   const totalMembers = stats?.total_members ?? 0
   const leaderReady = stats?.by_growth_stage['leader_ready'] ?? 0
 
-  const visibleTours = TOURS.filter(t => !seenTours.includes(t.id))
-
   if (loading) return <DashboardSkeleton />
   if (error) return <ErrorBanner message={error} onDismiss={() => setError('')} />
   if (!stats) return <ErrorBanner message="Failed to load dashboard." />
 
   return (
     <div className="space-y-10">
-      {/* Getting Started Widget */}
-      {visibleTours.length > 0 && (
-        <section className="rounded-2xl border border-primary-light bg-primary-light p-6 shadow-card transition-all">
-          <div className="flex justify-between items-start mb-4">
-            <div>
-              <h2 className="text-base font-bold text-primary-text">Welcome to your Church Portal</h2>
-              <p className="text-xs text-muted mt-0.5">Let's walk you through the core features with quick interactive guides.</p>
-            </div>
-            <button
-              onClick={() => visibleTours.forEach(t => dismissTour(t.id))}
-              className="text-xs text-muted hover:text-ink font-semibold"
-            >
-              Dismiss checklist
-            </button>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {visibleTours.map(t => (
-              <div key={t.id} className="rounded-xl border border-surface-border bg-bg p-4 flex justify-between items-center shadow-sm">
-                <div>
-                  <h3 className="text-sm font-semibold text-ink">{t.title}</h3>
-                  <p className="text-xs text-muted mt-1 max-w-[18rem]">{t.description}</p>
-                </div>
-                <button
-                  onClick={() => startTour(t.id)}
-                  className="inline-flex items-center gap-1 bg-primary hover:bg-primary-hover text-bg text-xs font-semibold px-3 py-1.5 rounded-lg transition"
-                >
-                  <Play size={12} fill="currentColor" />
-                  Start
-                </button>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
       {/* ── Page Header ── */}
       <div className="flex items-start justify-between gap-4">
         <div>

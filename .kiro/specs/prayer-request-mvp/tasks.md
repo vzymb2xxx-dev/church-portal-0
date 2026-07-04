@@ -106,7 +106,7 @@ Refactor the existing prayer request system from its legacy schema (priority, is
     - Verify the `guest` role default redirect points to `/prayer-requests` (not `/guest-home`)
   - _Requirements: (design: GuestPrayerPage deletion)_
 
-- [ ] 10. Add prayer requests KPI card to Dashboard
+- [x] 10. Add prayer requests KPI card to Dashboard
   - In `frontend/src/pages/Dashboard.tsx`:
     - Add `Heart` to the lucide-react import
     - Add a `KpiCard` to the existing KPI grid using `stats.active_prayer_requests ?? 0`

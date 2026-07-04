@@ -1,3 +1,9 @@
+// ponytail: demo mode — when VITE_DEMO_MODE=true all functions return static mock data.
+// No backend, no auth, no network. Everything still goes through the same typed signatures.
+import * as _demo from './demo'
+const IS_DEMO = import.meta.env.VITE_DEMO_MODE === 'true'
+const d = _demo // alias so lines stay short
+
 const API_BASE = import.meta.env.VITE_API_URL ?? ''
 
 export type Role = 'super_admin' | 'head_pastor' | 'finance_staff' | 'leader' | 'member' | 'guest'
@@ -328,6 +334,7 @@ async function request<T>(path: string, opts: RequestInit = {}): Promise<T> {
 
 // Auth
 export async function login(email: string, password: string): Promise<LoginResponse> {
+  if (IS_DEMO) return d.login(email, password)
   return request<LoginResponse>('/api/login', {
     method: 'POST',
     headers: headers(),
@@ -336,6 +343,7 @@ export async function login(email: string, password: string): Promise<LoginRespo
 }
 
 export async function loginAsGuest(): Promise<LoginResponse> {
+  if (IS_DEMO) return d.loginAsGuest()
   return request<LoginResponse>('/api/login/guest', {
     method: 'POST',
     headers: headers(),
@@ -343,10 +351,12 @@ export async function loginAsGuest(): Promise<LoginResponse> {
 }
 
 export async function fetchUser(token: string): Promise<User> {
+  if (IS_DEMO) return d.fetchUser(token)
   return request<User>('/api/user', { headers: headers(token) })
 }
 
 export async function logout(token: string): Promise<void> {
+  if (IS_DEMO) return d.logout(token)
   await fetch(`${API_BASE}/api/logout`, {
     method: 'POST',
     headers: headers(token),
@@ -359,11 +369,13 @@ export async function fetchUsers(
   params?: Record<string, string>,
   signal?: AbortSignal,
 ): Promise<PaginatedResponse<User>> {
+  if (IS_DEMO) return d.fetchUsers(token)
   const qs = params ? '?' + new URLSearchParams(params).toString() : ''
   return request<PaginatedResponse<User>>(`/api/users${qs}`, { headers: headers(token), signal })
 }
 
 export async function createUser(token: string, payload: UserPayload): Promise<User> {
+  if (IS_DEMO) return d.createUser(token, payload)
   return request<User>('/api/users', {
     method: 'POST',
     headers: headers(token),
@@ -372,6 +384,7 @@ export async function createUser(token: string, payload: UserPayload): Promise<U
 }
 
 export async function updateUser(token: string, id: number, payload: Partial<UserPayload>): Promise<User> {
+  if (IS_DEMO) return d.updateUser(token, id, payload)
   return request<User>(`/api/users/${id}`, {
     method: 'PUT',
     headers: headers(token),
@@ -380,6 +393,7 @@ export async function updateUser(token: string, id: number, payload: Partial<Use
 }
 
 export async function deleteUser(token: string, id: number): Promise<void> {
+  if (IS_DEMO) return d.deleteUser(token, id)
   await request<{ message: string }>(`/api/users/${id}`, {
     method: 'DELETE',
     headers: headers(token),
@@ -388,20 +402,24 @@ export async function deleteUser(token: string, id: number): Promise<void> {
 
 // Dashboard
 export async function fetchDashboard(token: string): Promise<DashboardStats> {
+  if (IS_DEMO) return d.fetchDashboard(token)
   return request<DashboardStats>('/api/dashboard', { headers: headers(token) })
 }
 
 // Members
 export async function fetchMembers(token: string, params?: Record<string, string>, signal?: AbortSignal): Promise<PaginatedResponse<Member>> {
+  if (IS_DEMO) return d.fetchMembers(token, params)
   const qs = params ? '?' + new URLSearchParams(params).toString() : ''
   return request<PaginatedResponse<Member>>(`/api/members${qs}`, { headers: headers(token), signal })
 }
 
 export async function fetchMember(token: string, id: number): Promise<Member> {
+  if (IS_DEMO) return d.fetchMember(token, id)
   return request<Member>(`/api/members/${id}`, { headers: headers(token) })
 }
 
 export async function createMember(token: string, payload: MemberPayload): Promise<Member> {
+  if (IS_DEMO) return d.createMember(token, payload)
   return request<Member>('/api/members', {
     method: 'POST',
     headers: headers(token),
@@ -410,6 +428,7 @@ export async function createMember(token: string, payload: MemberPayload): Promi
 }
 
 export async function updateMember(token: string, id: number, payload: Partial<MemberPayload>): Promise<Member> {
+  if (IS_DEMO) return d.updateMember(token, id, payload)
   return request<Member>(`/api/members/${id}`, {
     method: 'PUT',
     headers: headers(token),
@@ -418,6 +437,7 @@ export async function updateMember(token: string, id: number, payload: Partial<M
 }
 
 export async function deleteMember(token: string, id: number): Promise<void> {
+  if (IS_DEMO) return d.deleteMember(token, id)
   await request<{ message: string }>(`/api/members/${id}`, {
     method: 'DELETE',
     headers: headers(token),
@@ -425,16 +445,19 @@ export async function deleteMember(token: string, id: number): Promise<void> {
 }
 
 export async function fetchMemberTree(token: string): Promise<TreeNode[]> {
+  if (IS_DEMO) return d.fetchMemberTree(token)
   return request<TreeNode[]>('/api/members/tree', { headers: headers(token) })
 }
 
 // Households
 export async function fetchHouseholds(token: string, params?: Record<string, string>, signal?: AbortSignal): Promise<PaginatedResponse<Household>> {
+  if (IS_DEMO) return d.fetchHouseholds(token, params)
   const qs = params ? '?' + new URLSearchParams(params).toString() : ''
   return request<PaginatedResponse<Household>>(`/api/households${qs}`, { headers: headers(token), signal })
 }
 
 export async function createHousehold(token: string, payload: HouseholdPayload): Promise<Household> {
+  if (IS_DEMO) return d.createHousehold(token, payload)
   return request<Household>('/api/households', {
     method: 'POST',
     headers: headers(token),
@@ -443,6 +466,7 @@ export async function createHousehold(token: string, payload: HouseholdPayload):
 }
 
 export async function updateHousehold(token: string, id: number, payload: Partial<HouseholdPayload>): Promise<Household> {
+  if (IS_DEMO) return d.updateHousehold(token, id, payload)
   return request<Household>(`/api/households/${id}`, {
     method: 'PUT',
     headers: headers(token),
@@ -451,6 +475,7 @@ export async function updateHousehold(token: string, id: number, payload: Partia
 }
 
 export async function deleteHousehold(token: string, id: number): Promise<void> {
+  if (IS_DEMO) return d.deleteHousehold(token, id)
   await request<{ message: string }>(`/api/households/${id}`, {
     method: 'DELETE',
     headers: headers(token),
@@ -459,11 +484,13 @@ export async function deleteHousehold(token: string, id: number): Promise<void> 
 
 // Prayer requests
 export async function fetchPrayerRequests(token: string, params?: Record<string, string>, signal?: AbortSignal): Promise<PaginatedResponse<PrayerRequest>> {
+  if (IS_DEMO) return d.fetchPrayerRequests(token, params)
   const qs = params ? '?' + new URLSearchParams(params).toString() : ''
   return request<PaginatedResponse<PrayerRequest>>(`/api/prayer-requests${qs}`, { headers: headers(token), signal })
 }
 
 export async function createPrayerRequest(token: string, payload: PrayerRequestPayload): Promise<PrayerRequest> {
+  if (IS_DEMO) return d.createPrayerRequest(token, payload)
   return request<PrayerRequest>('/api/prayer-requests', {
     method: 'POST',
     headers: headers(token),
@@ -472,6 +499,7 @@ export async function createPrayerRequest(token: string, payload: PrayerRequestP
 }
 
 export async function updatePrayerRequest(token: string, id: number, payload: Partial<PrayerRequestPayload>): Promise<PrayerRequest> {
+  if (IS_DEMO) return d.updatePrayerRequest(token, id, payload)
   return request<PrayerRequest>(`/api/prayer-requests/${id}`, {
     method: 'PUT',
     headers: headers(token),
@@ -480,6 +508,7 @@ export async function updatePrayerRequest(token: string, id: number, payload: Pa
 }
 
 export async function deletePrayerRequest(token: string, id: number): Promise<void> {
+  if (IS_DEMO) return d.deletePrayerRequest(token, id)
   await request<{ message: string }>(`/api/prayer-requests/${id}`, {
     method: 'DELETE',
     headers: headers(token),
@@ -488,11 +517,13 @@ export async function deletePrayerRequest(token: string, id: number): Promise<vo
 
 // Groups
 export async function fetchGroups(token: string, params?: Record<string, string>, signal?: AbortSignal): Promise<PaginatedResponse<Group>> {
+  if (IS_DEMO) return d.fetchGroups(token, params)
   const qs = params ? '?' + new URLSearchParams(params).toString() : ''
   return request<PaginatedResponse<Group>>(`/api/groups${qs}`, { headers: headers(token), signal })
 }
 
 export async function createGroup(token: string, payload: GroupPayload): Promise<Group> {
+  if (IS_DEMO) return d.createGroup(token, payload)
   return request<Group>('/api/groups', {
     method: 'POST',
     headers: headers(token),
@@ -501,6 +532,7 @@ export async function createGroup(token: string, payload: GroupPayload): Promise
 }
 
 export async function updateGroup(token: string, id: number, payload: Partial<GroupPayload>): Promise<Group> {
+  if (IS_DEMO) return d.updateGroup(token, id, payload)
   return request<Group>(`/api/groups/${id}`, {
     method: 'PUT',
     headers: headers(token),
@@ -509,6 +541,7 @@ export async function updateGroup(token: string, id: number, payload: Partial<Gr
 }
 
 export async function deleteGroup(token: string, id: number): Promise<void> {
+  if (IS_DEMO) return d.deleteGroup(token, id)
   await request<{ message: string }>(`/api/groups/${id}`, {
     method: 'DELETE',
     headers: headers(token),
@@ -517,11 +550,13 @@ export async function deleteGroup(token: string, id: number): Promise<void> {
 
 // Giving records
 export async function fetchGivingRecords(token: string, params?: Record<string, string>, signal?: AbortSignal): Promise<PaginatedResponse<GivingRecord>> {
+  if (IS_DEMO) return d.fetchGivingRecords(token, params)
   const qs = params ? '?' + new URLSearchParams(params).toString() : ''
   return request<PaginatedResponse<GivingRecord>>(`/api/giving-records${qs}`, { headers: headers(token), signal })
 }
 
 export async function createGivingRecord(token: string, payload: GivingRecordPayload): Promise<GivingRecord> {
+  if (IS_DEMO) return d.createGivingRecord(token, payload)
   return request<GivingRecord>('/api/giving-records', {
     method: 'POST',
     headers: headers(token),
@@ -530,6 +565,7 @@ export async function createGivingRecord(token: string, payload: GivingRecordPay
 }
 
 export async function updateGivingRecord(token: string, id: number, payload: Partial<GivingRecordPayload>): Promise<GivingRecord> {
+  if (IS_DEMO) return d.updateGivingRecord(token, id, payload)
   return request<GivingRecord>(`/api/giving-records/${id}`, {
     method: 'PUT',
     headers: headers(token),
@@ -538,6 +574,7 @@ export async function updateGivingRecord(token: string, id: number, payload: Par
 }
 
 export async function deleteGivingRecord(token: string, id: number): Promise<void> {
+  if (IS_DEMO) return d.deleteGivingRecord(token, id)
   await request<{ message: string }>(`/api/giving-records/${id}`, {
     method: 'DELETE',
     headers: headers(token),
@@ -545,6 +582,7 @@ export async function deleteGivingRecord(token: string, id: number): Promise<voi
 }
 
 export async function approveGivingRecord(token: string, id: number): Promise<GivingRecord> {
+  if (IS_DEMO) return d.approveGivingRecord(token, id)
   return request<GivingRecord>(`/api/giving-records/${id}/approve`, {
     method: 'PATCH',
     headers: headers(token),
@@ -552,6 +590,7 @@ export async function approveGivingRecord(token: string, id: number): Promise<Gi
 }
 
 export async function rejectGivingRecord(token: string, id: number, reason: string): Promise<GivingRecord> {
+  if (IS_DEMO) return d.rejectGivingRecord(token, id, reason)
   return request<GivingRecord>(`/api/giving-records/${id}/reject`, {
     method: 'PATCH',
     headers: headers(token),
@@ -561,15 +600,18 @@ export async function rejectGivingRecord(token: string, id: number, reason: stri
 
 // Events
 export async function fetchEvents(token: string, params?: Record<string, string>, signal?: AbortSignal): Promise<PaginatedResponse<Event>> {
+  if (IS_DEMO) return d.fetchEvents(token, params)
   const qs = params ? '?' + new URLSearchParams(params).toString() : ''
   return request<PaginatedResponse<Event>>(`/api/events${qs}`, { headers: headers(token), signal })
 }
 
 export async function fetchEvent(token: string, id: number): Promise<EventDetail> {
+  if (IS_DEMO) return d.fetchEvent(token, id)
   return request<EventDetail>(`/api/events/${id}`, { headers: headers(token) })
 }
 
 export async function createEvent(token: string, payload: EventPayload): Promise<Event> {
+  if (IS_DEMO) return d.createEvent(token, payload)
   return request<Event>('/api/events', {
     method: 'POST',
     headers: headers(token),
@@ -578,6 +620,7 @@ export async function createEvent(token: string, payload: EventPayload): Promise
 }
 
 export async function updateEvent(token: string, id: number, payload: Partial<EventPayload>): Promise<Event> {
+  if (IS_DEMO) return d.updateEvent(token, id, payload)
   return request<Event>(`/api/events/${id}`, {
     method: 'PUT',
     headers: headers(token),
@@ -586,6 +629,7 @@ export async function updateEvent(token: string, id: number, payload: Partial<Ev
 }
 
 export async function deleteEvent(token: string, id: number): Promise<void> {
+  if (IS_DEMO) return d.deleteEvent(token, id)
   await request<{ message: string }>(`/api/events/${id}`, {
     method: 'DELETE',
     headers: headers(token),
@@ -593,6 +637,7 @@ export async function deleteEvent(token: string, id: number): Promise<void> {
 }
 
 export async function syncAttendance(token: string, eventId: number, memberId: number, attending: boolean): Promise<{ attendees: Pick<Member, 'id' | 'name'>[]; attendees_count: number }> {
+  if (IS_DEMO) return d.syncAttendance(token, eventId, memberId, attending)
   return request<{ attendees: Pick<Member, 'id' | 'name'>[]; attendees_count: number }>(`/api/events/${eventId}/attendance`, {
     method: 'POST',
     headers: headers(token),
@@ -601,21 +646,25 @@ export async function syncAttendance(token: string, eventId: number, memberId: n
 }
 
 export async function fetchAbsentMembers(token: string, params?: Record<string, string>): Promise<AbsentMembersReport> {
+  if (IS_DEMO) return d.fetchAbsentMembers(token)
   const qs = params ? '?' + new URLSearchParams(params).toString() : ''
   return request<AbsentMembersReport>(`/api/attendance/absent-members${qs}`, { headers: headers(token) })
 }
 
 // Ministries
 export async function fetchMinistries(token: string, params?: Record<string, string>, signal?: AbortSignal): Promise<PaginatedResponse<Ministry>> {
+  if (IS_DEMO) return d.fetchMinistries(token, params)
   const qs = params ? '?' + new URLSearchParams(params).toString() : ''
   return request<PaginatedResponse<Ministry>>(`/api/ministries${qs}`, { headers: headers(token), signal })
 }
 
 export async function fetchMinistry(token: string, id: number): Promise<MinistryDetail> {
+  if (IS_DEMO) return d.fetchMinistry(token, id)
   return request<MinistryDetail>(`/api/ministries/${id}`, { headers: headers(token) })
 }
 
 export async function createMinistry(token: string, payload: MinistryPayload): Promise<Ministry> {
+  if (IS_DEMO) return d.createMinistry(token, payload)
   return request<Ministry>('/api/ministries', {
     method: 'POST',
     headers: headers(token),
@@ -624,6 +673,7 @@ export async function createMinistry(token: string, payload: MinistryPayload): P
 }
 
 export async function updateMinistry(token: string, id: number, payload: Partial<MinistryPayload>): Promise<Ministry> {
+  if (IS_DEMO) return d.updateMinistry(token, id, payload)
   return request<Ministry>(`/api/ministries/${id}`, {
     method: 'PUT',
     headers: headers(token),
@@ -632,6 +682,7 @@ export async function updateMinistry(token: string, id: number, payload: Partial
 }
 
 export async function deleteMinistry(token: string, id: number): Promise<void> {
+  if (IS_DEMO) return d.deleteMinistry(token, id)
   await request<{ message: string }>(`/api/ministries/${id}`, {
     method: 'DELETE',
     headers: headers(token),
@@ -639,6 +690,7 @@ export async function deleteMinistry(token: string, id: number): Promise<void> {
 }
 
 export async function syncMinistryMember(token: string, ministryId: number, memberId: number, role: MinistryRole): Promise<{ members: MinistryMember[]; members_count: number }> {
+  if (IS_DEMO) return d.syncMinistryMember(token, ministryId, memberId, role)
   return request<{ members: MinistryMember[]; members_count: number }>(`/api/ministries/${ministryId}/members`, {
     method: 'POST',
     headers: headers(token),
@@ -647,6 +699,7 @@ export async function syncMinistryMember(token: string, ministryId: number, memb
 }
 
 export async function removeMinistryMember(token: string, ministryId: number, memberId: number): Promise<{ members: MinistryMember[]; members_count: number }> {
+  if (IS_DEMO) return d.removeMinistryMember(token, ministryId, memberId)
   return request<{ members: MinistryMember[]; members_count: number }>(`/api/ministries/${ministryId}/members?member_id=${memberId}`, {
     method: 'DELETE',
     headers: headers(token),
@@ -654,6 +707,7 @@ export async function removeMinistryMember(token: string, ministryId: number, me
 }
 
 export async function createMinistryJoinRequest(token: string, ministryId: number, payload: MinistryJoinRequestPayload): Promise<void> {
+  if (IS_DEMO) return d.createMinistryJoinRequest(token, ministryId, payload)
   await request<{ id: number }>(`/api/ministries/${ministryId}/join-requests`, {
     method: 'POST',
     headers: headers(token),
@@ -715,11 +769,13 @@ export interface LifeGroupReport {
 }
 
 export async function fetchMonitoring(token: string, params?: Record<string, string>): Promise<MonitoringData> {
+  if (IS_DEMO) return d.fetchMonitoring(token)
   const qs = params ? '?' + new URLSearchParams(params).toString() : ''
   return request<MonitoringData>(`/api/discipleship/monitoring${qs}`, { headers: headers(token) })
 }
 
 export async function toggleLesson(token: string, lessonId: number, memberId: number): Promise<{ completed: boolean; lesson_id: number; member_id: number }> {
+  if (IS_DEMO) return d.toggleLesson(token, lessonId, memberId)
   return request<{ completed: boolean; lesson_id: number; member_id: number }>(`/api/discipleship/lessons/${lessonId}/toggle`, {
     method: 'POST',
     headers: headers(token),
@@ -728,6 +784,7 @@ export async function toggleLesson(token: string, lessonId: number, memberId: nu
 }
 
 export async function fetchLifeGroupReport(token: string, params?: Record<string, string>): Promise<LifeGroupReport> {
+  if (IS_DEMO) return d.fetchLifeGroupReport(token)
   const qs = params ? '?' + new URLSearchParams(params).toString() : ''
   return request<LifeGroupReport>(`/api/discipleship/life-group-report${qs}`, { headers: headers(token) })
 }
@@ -764,15 +821,18 @@ export interface KenosisEnrollment {
 }
 
 export async function fetchKenosisEnrollment(token: string, params?: Record<string, string>): Promise<KenosisEnrollment> {
+  if (IS_DEMO) return d.fetchKenosisEnrollment(token)
   const qs = params ? '?' + new URLSearchParams(params).toString() : ''
   return request<KenosisEnrollment>(`/api/discipleship/kenosis-enrollment${qs}`, { headers: headers(token) })
 }
 
 export async function fetchLessons(token: string): Promise<Lesson[]> {
+  if (IS_DEMO) return d.fetchLessons(token)
   return request<Lesson[]>('/api/discipleship/lessons', { headers: headers(token) })
 }
 
 export async function createLesson(token: string, payload: LessonPayload): Promise<Lesson> {
+  if (IS_DEMO) return d.createLesson(token, payload)
   return request<Lesson>('/api/discipleship/lessons', {
     method: 'POST',
     headers: headers(token),
@@ -781,6 +841,7 @@ export async function createLesson(token: string, payload: LessonPayload): Promi
 }
 
 export async function updateLesson(token: string, id: number, payload: Partial<LessonPayload>): Promise<Lesson> {
+  if (IS_DEMO) return d.updateLesson(token, id, payload)
   return request<Lesson>(`/api/discipleship/lessons/${id}`, {
     method: 'PUT',
     headers: headers(token),
@@ -789,6 +850,7 @@ export async function updateLesson(token: string, id: number, payload: Partial<L
 }
 
 export async function deleteLesson(token: string, id: number): Promise<void> {
+  if (IS_DEMO) return d.deleteLesson(token, id)
   await request<{ message: string }>(`/api/discipleship/lessons/${id}`, {
     method: 'DELETE',
     headers: headers(token),
@@ -996,15 +1058,18 @@ export interface MyProfile {
 
 // Funds
 export async function fetchFunds(token: string, params?: Record<string, string>, signal?: AbortSignal): Promise<PaginatedResponse<Fund>> {
+  if (IS_DEMO) return d.fetchFunds(token)
   const qs = params ? '?' + new URLSearchParams(params).toString() : ''
   return request<PaginatedResponse<Fund>>(`/api/funds${qs}`, { headers: headers(token), signal })
 }
 
 export async function fetchFund(token: string, id: number): Promise<FundDetail> {
+  if (IS_DEMO) return d.fetchFund(token, id)
   return request<FundDetail>(`/api/funds/${id}`, { headers: headers(token) })
 }
 
 export async function createFund(token: string, payload: FundPayload): Promise<Fund> {
+  if (IS_DEMO) return d.createFund(token, payload)
   return request<Fund>('/api/funds', {
     method: 'POST',
     headers: headers(token),
@@ -1013,6 +1078,7 @@ export async function createFund(token: string, payload: FundPayload): Promise<F
 }
 
 export async function updateFund(token: string, id: number, payload: Partial<FundPayload>): Promise<Fund> {
+  if (IS_DEMO) return d.updateFund(token, id, payload)
   return request<Fund>(`/api/funds/${id}`, {
     method: 'PUT',
     headers: headers(token),
@@ -1021,6 +1087,7 @@ export async function updateFund(token: string, id: number, payload: Partial<Fun
 }
 
 export async function deleteFund(token: string, id: number): Promise<void> {
+  if (IS_DEMO) return d.deleteFund(token, id)
   await request<{ message: string }>(`/api/funds/${id}`, {
     method: 'DELETE',
     headers: headers(token),
@@ -1028,6 +1095,7 @@ export async function deleteFund(token: string, id: number): Promise<void> {
 }
 
 export async function createFundTransaction(token: string, fundId: number, payload: FundTransactionPayload): Promise<FundTransaction> {
+  if (IS_DEMO) return d.createFundTransaction(token, fundId, payload)
   return request<FundTransaction>(`/api/funds/${fundId}/transactions`, {
     method: 'POST',
     headers: headers(token),
@@ -1036,6 +1104,7 @@ export async function createFundTransaction(token: string, fundId: number, paylo
 }
 
 export async function deleteFundTransaction(token: string, fundId: number, transactionId: number): Promise<void> {
+  if (IS_DEMO) return d.deleteFundTransaction(token, fundId, transactionId)
   await request<{ message: string }>(`/api/funds/${fundId}/transactions/${transactionId}`, {
     method: 'DELETE',
     headers: headers(token),
@@ -1044,15 +1113,18 @@ export async function deleteFundTransaction(token: string, fundId: number, trans
 
 // Budgets & Expenses
 export async function fetchBudgets(token: string, params?: Record<string, string>, signal?: AbortSignal): Promise<PaginatedResponse<Budget>> {
+  if (IS_DEMO) return d.fetchBudgets(token)
   const qs = params ? '?' + new URLSearchParams(params).toString() : ''
   return request<PaginatedResponse<Budget>>(`/api/budgets${qs}`, { headers: headers(token), signal })
 }
 
 export async function fetchBudget(token: string, id: number): Promise<BudgetDetail> {
+  if (IS_DEMO) return d.fetchBudget(token, id)
   return request<BudgetDetail>(`/api/budgets/${id}`, { headers: headers(token) })
 }
 
 export async function createBudget(token: string, payload: BudgetPayload): Promise<Budget> {
+  if (IS_DEMO) return d.createBudget(token, payload)
   return request<Budget>('/api/budgets', {
     method: 'POST',
     headers: headers(token),
@@ -1061,6 +1133,7 @@ export async function createBudget(token: string, payload: BudgetPayload): Promi
 }
 
 export async function updateBudget(token: string, id: number, payload: Partial<BudgetPayload>): Promise<Budget> {
+  if (IS_DEMO) return d.updateBudget(token, id, payload)
   return request<Budget>(`/api/budgets/${id}`, {
     method: 'PUT',
     headers: headers(token),
@@ -1069,6 +1142,7 @@ export async function updateBudget(token: string, id: number, payload: Partial<B
 }
 
 export async function deleteBudget(token: string, id: number): Promise<void> {
+  if (IS_DEMO) return d.deleteBudget(token, id)
   await request<{ message: string }>(`/api/budgets/${id}`, {
     method: 'DELETE',
     headers: headers(token),
@@ -1076,6 +1150,7 @@ export async function deleteBudget(token: string, id: number): Promise<void> {
 }
 
 export async function createExpense(token: string, budgetId: number, payload: ExpensePayload): Promise<Expense> {
+  if (IS_DEMO) return d.createExpense(token, budgetId, payload)
   return request<Expense>(`/api/budgets/${budgetId}/expenses`, {
     method: 'POST',
     headers: headers(token),
@@ -1084,6 +1159,7 @@ export async function createExpense(token: string, budgetId: number, payload: Ex
 }
 
 export async function deleteExpense(token: string, budgetId: number, expenseId: number): Promise<void> {
+  if (IS_DEMO) return d.deleteExpense(token, budgetId, expenseId)
   await request<{ message: string }>(`/api/budgets/${budgetId}/expenses/${expenseId}`, {
     method: 'DELETE',
     headers: headers(token),
@@ -1092,11 +1168,13 @@ export async function deleteExpense(token: string, budgetId: number, expenseId: 
 
 // Service Assignments
 export async function fetchServiceAssignments(token: string, params?: Record<string, string>, signal?: AbortSignal): Promise<PaginatedResponse<ServiceAssignment>> {
+  if (IS_DEMO) return d.fetchServiceAssignments(token)
   const qs = params ? '?' + new URLSearchParams(params).toString() : ''
   return request<PaginatedResponse<ServiceAssignment>>(`/api/service-assignments${qs}`, { headers: headers(token), signal })
 }
 
 export async function createServiceAssignment(token: string, payload: ServiceAssignmentPayload): Promise<ServiceAssignment> {
+  if (IS_DEMO) return d.createServiceAssignment(token, payload)
   return request<ServiceAssignment>('/api/service-assignments', {
     method: 'POST',
     headers: headers(token),
@@ -1105,6 +1183,7 @@ export async function createServiceAssignment(token: string, payload: ServiceAss
 }
 
 export async function updateServiceAssignment(token: string, id: number, payload: Partial<ServiceAssignmentPayload>): Promise<ServiceAssignment> {
+  if (IS_DEMO) return d.updateServiceAssignment(token, id, payload)
   return request<ServiceAssignment>(`/api/service-assignments/${id}`, {
     method: 'PUT',
     headers: headers(token),
@@ -1113,6 +1192,7 @@ export async function updateServiceAssignment(token: string, id: number, payload
 }
 
 export async function deleteServiceAssignment(token: string, id: number): Promise<void> {
+  if (IS_DEMO) return d.deleteServiceAssignment(token, id)
   await request<{ message: string }>(`/api/service-assignments/${id}`, {
     method: 'DELETE',
     headers: headers(token),
@@ -1125,6 +1205,7 @@ export interface ImportResult {
 }
 
 export async function importData(token: string, resource: string, rows: Record<string, unknown>[]): Promise<ImportResult> {
+  if (IS_DEMO) return d.importData(token, resource, rows)
   return request<ImportResult>(`/api/import/${resource}`, {
     method: 'POST',
     headers: headers(token),
@@ -1134,10 +1215,12 @@ export async function importData(token: string, resource: string, rows: Record<s
 
 // Notifications
 export async function fetchNotifications(token: string): Promise<NotificationSummary> {
+  if (IS_DEMO) return d.fetchNotifications(token)
   return request<NotificationSummary>('/api/notifications', { headers: headers(token) })
 }
 
 export async function markNotificationRead(token: string, id: number): Promise<void> {
+  if (IS_DEMO) return d.markNotificationRead(token, id)
   await request<{ read: boolean }>(`/api/notifications/${id}/read`, {
     method: 'PATCH',
     headers: headers(token),
@@ -1145,6 +1228,7 @@ export async function markNotificationRead(token: string, id: number): Promise<v
 }
 
 export async function markAllNotificationsRead(token: string): Promise<void> {
+  if (IS_DEMO) return d.markAllNotificationsRead(token)
   await request<{ read: boolean }>('/api/notifications/read-all', {
     method: 'POST',
     headers: headers(token),
@@ -1152,6 +1236,7 @@ export async function markAllNotificationsRead(token: string): Promise<void> {
 }
 
 export async function deleteNotification(token: string, id: number): Promise<void> {
+  if (IS_DEMO) return d.deleteNotification(token, id)
   await request<{ message: string }>(`/api/notifications/${id}`, {
     method: 'DELETE',
     headers: headers(token),
@@ -1160,17 +1245,20 @@ export async function deleteNotification(token: string, id: number): Promise<voi
 
 // Finance Reports
 export async function fetchFinanceReport(token: string, params?: Record<string, string>): Promise<FinanceReport> {
+  if (IS_DEMO) return d.fetchFinanceReport(token)
   const qs = params ? '?' + new URLSearchParams(params).toString() : ''
   return request<FinanceReport>(`/api/finance/summary${qs}`, { headers: headers(token) })
 }
 
 // Pastoral Analytics
 export async function fetchPastoralAnalytics(token: string): Promise<PastoralAnalytics> {
+  if (IS_DEMO) return d.fetchPastoralAnalytics(token)
   return request<PastoralAnalytics>('/api/analytics/pastoral', { headers: headers(token) })
 }
 
 // Member Portal
 export async function fetchMyProfile(token: string): Promise<MyProfile> {
+  if (IS_DEMO) return d.fetchMyProfile(token)
   return request<MyProfile>('/api/me', { headers: headers(token) })
 }
 
@@ -1198,10 +1286,12 @@ export interface AppSettings {
 }
 
 export async function fetchSettings(token: string): Promise<AppSettings> {
+  if (IS_DEMO) return d.fetchSettings(token)
   return request<AppSettings>('/api/settings', { headers: headers(token) })
 }
 
 export async function updateSettings(token: string, payload: Partial<AppSettings>): Promise<AppSettings> {
+  if (IS_DEMO) return d.updateSettings(token, payload)
   return request<AppSettings>('/api/settings', {
     method: 'PUT',
     headers: headers(token),
@@ -1210,6 +1300,7 @@ export async function updateSettings(token: string, payload: Partial<AppSettings
 }
 
 export async function resetChurch(token: string): Promise<{ message: string; settings: AppSettings }> {
+  if (IS_DEMO) return d.resetChurch(token)
   return request<{ message: string; settings: AppSettings }>('/api/settings/reset-church', {
     method: 'POST',
     headers: headers(token),
@@ -1217,6 +1308,7 @@ export async function resetChurch(token: string): Promise<{ message: string; set
 }
 
 export async function loadDemoData(token: string): Promise<AppSettings> {
+  if (IS_DEMO) return d.loadDemoData(token)
   return request<AppSettings>('/api/settings/load-demo-data', {
     method: 'POST',
     headers: headers(token),

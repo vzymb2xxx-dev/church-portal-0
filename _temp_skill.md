@@ -1,497 +1,498 @@
-Skill: Production-Ready Responsive Data Table (Mobile First)
+Based on this conversation and your overall approach to building your Church Management System, here are the **key software architecture skills and design rules** worth adopting.
 
-Build a reusable enterprise-grade responsive data table component following modern UX principles.
+---
 
-Core Principles
-Mobile-first
-Accessible (WCAG AA)
-Keyboard navigable
-Touch friendly
-Fast with large datasets
-Component reusable
-State driven
-Framework agnostic (or follow project framework)
-Responsive Behavior
-Desktop (>1024px)
+# 1. Separate Concerns (Most Important)
 
-Traditional data table.
+> **A UI should never dictate the database.**
 
-------------------------------------------------------------
-Name      Email       Role      Status     Actions
-------------------------------------------------------------
-John      ...         Admin     Active     Edit Delete
-Jane      ...         Member    Active     Edit Delete
+Think in layers:
 
-Supports
+```text
+UI (Navigation)
+      ↓
+Routes
+      ↓
+Features / Modules
+      ↓
+Services
+      ↓
+Repositories
+      ↓
+Database
+```
 
-sticky header
-column sorting
-resizing (optional)
-horizontal scroll if needed
-Tablet
+**Rule**
 
-Reduce padding.
+* Navigation is presentation.
+* Modules are business.
+* Database is persistence.
 
-Hide less important columns if configured.
+---
 
-Allow horizontal scroll only when necessary.
+# 2. Think in Domains, Not Pages
 
-Mobile (<768px)
+Don't ask:
 
-DO NOT use horizontal scrolling by default.
+> "What pages do I need?"
 
-Transform every row into an individual card.
+Ask:
 
-Example
-
--------------------------
-John Doe
-
-Email
-john@email.com
-
-Role
-Administrator
-
-Status
-Active
-
-[Edit] [Delete]
-
--------------------------
-
-Each card should
-
-elevation/shadow
-rounded corners
-spacing
-touch friendly buttons
-
-Card click opens detail view.
-
-Display Mode Toggle
-
-Allow switching between
-
-☑ Table View
-
-☑ Card View
-
-Even on desktop.
-
-[List Icon] Table
-
-[Grid Icon] Cards
-
-Remember preference.
-
-Smart Navigation Mode
-
-Provide a toggle.
-
-Navigation Mode
-
-● Pagination
-
-○ Infinite Scroll
-Pagination Mode
-
-Traditional.
-
-Supports
-
-first
-previous
-next
-last
-
-Page size selector
-
-10
-25
-50
-100
-
-Show
-
-Showing 21–40 of 582
-Smart Scroll Mode
-
-Infinite scrolling.
-
-Automatically loads next page.
-
-Preserve scroll position.
-
-Do not re-render previous rows.
-
-Support virtualization.
-
-Search
-
-Global search above table.
-
-Debounce
-
-300–500ms
-
-Filters
-
-Optional filter bar.
+> "What business objects exist?"
 
 Examples
 
-Status
+* Member
+* Household
+* Event
+* Ministry
+* Donation
+* Prayer Request
 
-Department
+The UI can change.
 
-Role
+The domain rarely does.
 
-Date
+---
 
-Can collapse on mobile.
+# 3. Features Own Their Data
 
-Sorting
+Instead of
 
-Tap column header.
+```text
+Tables
+```
 
-Cycle
+Think
 
-Ascending
+```text
+Member Module
 
-↓
+owns:
+- members
+- member_notes
+- member_documents
+- member_history
+```
 
-Descending
+Another module
 
-↓
+```text
+Attendance Module
 
-None
+owns:
+- attendance
+- attendance_sessions
+```
 
-Column Visibility
+Never let another module modify your tables directly.
 
-Desktop users may choose columns.
+---
+
+# 4. UI Groups Are Not Database Groups
+
+Good
+
+```text
+Registry
+    Members
+    Visitors
+    Households
+```
+
+Registry is only a sidebar category.
+
+There should never be a
+
+```sql
+registry
+```
+
+table.
+
+---
+
+# 5. Navigation Is Configuration
+
+Instead of
+
+```text
+Sidebar.tsx
+```
+
+containing 500 lines,
+
+have
+
+```text
+navigation.config.ts
+```
+
+Each item contains
+
+* title
+* icon
+* route
+* permission
+* group
+* order
+
+---
+
+# 6. Every Module Has Boundaries
 
 Example
 
-☑ Email
+```text
+Attendance
+```
 
-☑ Phone
+Can read
 
-☑ Address
+* Member
 
-☑ Status
+Cannot
 
-Stored locally.
+* edit Donations
+* edit Users
 
-Row Interaction
+Each module has responsibility.
 
-Entire row/card is clickable.
+---
 
-Clicking opens
+# 7. Normalize Data
 
-Detail Modal
+Never duplicate.
 
-NOT edit.
+Instead of
 
-+---------------------+
- John Doe
+```text
+Attendance
 
- Email
+Member Name
+Age
+Birthday
+```
 
- Phone
+Store
 
- Department
+```text
+member_id
+```
 
- Notes
+Everything else comes from Member.
 
-[Close]
-Action Column
+---
 
-Always positioned last.
+# 8. Relationships Over Duplication
 
-Contains
+Prefer
 
-Edit
+```text
+Member
+↓
 
-Delete
+Household
+```
 
-More (...)
+instead of
 
-Actions MUST NOT trigger row click.
+```text
+Address
+Address
+Address
+Address
+```
 
-Use event stop propagation.
+on every record.
 
-Read-only Mode
+---
 
-Component accepts
+# 9. IDs Over Names
 
-readOnly=true
+Always connect
 
-Behavior
+```text
+member_id
+```
 
-Hide
+Never
 
-Edit
-Delete
-Add
+```text
+member_name
+```
 
-Disable destructive actions.
+Names change.
 
-Everything becomes view only.
+IDs don't.
 
-Add Button
+---
 
-Above table.
+# 10. Business Rules Live in Services
 
-+ Add Member
+Instead of
 
-Hidden in read-only mode.
+```text
+UI decides
+```
 
-Empty State
+or
 
-Never show blank tables.
+```text
+Database Trigger decides
+```
+
+Have
+
+```text
+AttendanceService
+
+checkIn()
+
+validate()
+
+recordAttendance()
+```
+
+Business logic belongs there.
+
+---
+
+# 11. Design for Change
+
+Assume
+
+* menus change
+* icons change
+* routes change
+
+Your architecture should survive without changing the database.
+
+---
+
+# 12. Build Reusable Components
+
+Instead of
+
+```text
+MemberTable
+
+DonationTable
+
+PrayerTable
+```
+
+Create
+
+```text
+DataTable
+```
+
+that accepts
+
+* columns
+* filters
+* actions
+* permissions
+
+---
+
+# 13. Permissions Belong to Features
+
+Not
+
+```text
+Can Open Finance Menu
+```
 
 Instead
 
-📄
+```text
+donation.view
 
-No Members Yet
+donation.edit
 
-Create your first member.
+expense.create
+```
 
-[Add Member]
+The sidebar simply hides unavailable features.
 
-Read-only version
+---
 
-No records found.
-Loading State
-
-Skeleton rows.
-
-Desktop
-
-█████████████
-
-█████████████
-
-Mobile
-
-Skeleton cards.
-
-Error State
-Something went wrong.
-
-Retry
-Detail Modal
-
-Opens from row click.
-
-Should contain
-
-Sections
-
-General
-
-Address
-
-Activity
-
-Metadata
-
-Buttons
-
-Close
-
-Edit (unless read-only)
-
-Delete Flow
-
-Never delete immediately.
-
-Confirmation dialog.
-
-Delete John Doe?
-
-This cannot be undone.
-
-Cancel
-
-Delete
-Selection
-
-Optional.
-
-Desktop
-
-Checkboxes.
-
-Mobile
-
-Long press or checkbox.
-
-Supports
-
-Select All
-
-Bulk Delete
-
-Bulk Export
-
-State Management
-
-Persist
-
-Current page
-
-Sort
-
-Filters
-
-Search
-
-Display mode
-
-Navigation mode
-
-Page size
-
-Selected rows
-
-Expanded rows
-
-Prefer URL query parameters for sharable views and local storage for user preferences.
+# 14. Separate Read and Write Models
 
 Example
 
-?page=2
+Dashboard
 
-&sort=name
+reads
 
-&order=asc
+```text
+Member
 
-&view=cards
+Attendance
 
-&mode=scroll
+Donation
+```
 
-&filter=active
-Performance
+It doesn't own those tables.
 
-Support
+Dashboards aggregate data.
 
-10,000+
+---
 
-records.
+# 15. Avoid Tight Coupling
 
-Use
+Bad
 
-Virtual scrolling
+```text
+Attendance
 
-Memoization
+knows
 
-Lazy rendering
+Donation
 
-Debounced search
+knows
 
-Server-side pagination support
+Finance
 
-Accessibility
+knows
 
-Keyboard support
+Events
+```
 
-Tab
+Good
 
-Arrow keys
+```text
+Attendance
 
-Enter
+↓
 
-Escape
+Member
+```
 
-Screen reader labels.
+Only depend on what you need.
 
-Focus indicators.
+---
 
-ARIA attributes.
+# 16. Design Around Workflows
 
-Touch Support
+Don't ask
 
-Minimum touch target
+"What table?"
 
-44x44px
+Ask
 
-Swipe gestures optional.
-
-Visual Density
-
-Provide
-
-Comfortable
-
-Compact
-
-Spacious
-
-Display options.
-
-Export
-
-Optional.
-
-CSV
-
-Excel
-
-PDF
-
-Print
-
-Import
-
-Optional.
-
-Drag & Drop
-
-CSV
-
-Excel
-
-Permissions
-
-Support permission-based UI.
+"What is the workflow?"
 
 Example
 
-canView
+Prayer Request
 
-canEdit
+```text
+Create
 
-canDelete
+↓
 
-canCreate
+Assign
 
-Hide unavailable actions instead of disabling them where appropriate.
+↓
 
-API Interface
+Pray
 
-The component should be controlled through props/configuration rather than hardcoded logic.
+↓
 
-Example capabilities:
+Answered
 
-items
-columns
-loading
-readOnly
-displayMode
-navigationMode
-page
-pageSize
-sort
-filters
-search
-permissions
-onRowClick
-onEdit
-onDelete
-onCreate
-onSearch
-onFilterChange
-onPageChange
+↓
+
+Archive
+```
+
+That workflow determines your model.
+
+---
+
+# 17. Optimize for Maintenance
+
+Future you should understand the project in five minutes.
+
+If adding a feature requires changing ten unrelated files, the architecture is too tightly coupled.
+
+---
+
+# 18. Keep Modules Independent
+
+A good module contains:
+
+```text
+module/
+    routes
+    controller
+    service
+    repository
+    models
+    validation
+    ui
+```
+
+Everything related stays together.
+
+---
+
+# 19. Database Stores Facts
+
+The database should answer:
+
+"What happened?"
+
+Examples
+
+```text
+Attendance recorded
+
+Donation received
+
+Prayer created
+```
+
+Not
+
+```text
+Dashboard total
+
+Today's report
+
+Active count
+```
+
+Those are computed.
+
+---
+
+# 20. Build for Scale from Day One
+
+Design as if your church will eventually have:
+
+* 50 ministries
+* 20,000 members
+* Multiple campuses
+* Hundreds of volunteers
+* Mobile app
+* Public portal
+* AI assistant
+* API integrations
+
+Good architecture means adding those later should require **new modules**, not rewriting existing ones.
+
+---
+
+# One Guiding Principle
+
+If I had to summarize everything into one rule, it would be:
+
+> **Design your system around the church's business domain, not around screens, menus, or database tables.**
+
+Everything else—navigation, routes, pages, dashboards, reports, and even the database schema—should support that domain rather than define it.
+
+Given what I know about your project, this mindset aligns well with your goal of building a **modular, enterprise-style Church Management System**. It will also make it much easier to add future capabilities like AI assistants, APIs, multi-campus support, and PWAs without restructuring the entire application.

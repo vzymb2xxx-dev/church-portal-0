@@ -15,11 +15,17 @@ import {
   type Event as ApiEvent,
   type AppSettings,
 } from './lib/api'
+import { DEMO_TOKEN, DEMO_USER, DEMO_SETTINGS } from './lib/mock'
+
+import introLight from './assets/intro/app_intro_transparent_for_light_ui.webp'
+import introDark from './assets/intro/app_intro_transparent_for_dark_ui.webp'
 import { ErrorBoundary } from './lib/ErrorBoundary'
 import { Skeleton, useTheme, useAccent, ThemeToggle, CurrencyProvider } from './lib/ui'
+
+const IS_DEMO = import.meta.env.VITE_DEMO_MODE === 'true'
 import { LayoutDashboard, Settings, LogOut, LogIn, ChevronDown, ChevronRight, Menu, X, Search, ChevronsDownUp, ChevronsUpDown, BookOpen, Heart, Gift, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { TourProvider } from './lib/tour'
+
 import { getVisibleDepartments, filterFlatItems, statusLabel, statusBadgeClass } from './lib/nav'
 
 // Lazy-loaded page components for code splitting
@@ -153,6 +159,8 @@ function LoginPage({ onLogin }: { onLogin: (token: string, user: User) => void }
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [guestLoading, setGuestLoading] = useState(false)
+  const { theme } = useTheme()
+  const isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
@@ -184,39 +192,51 @@ function LoginPage({ onLogin }: { onLogin: (token: string, user: User) => void }
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4">
-      <div className="w-full max-w-md rounded-2xl border border-surface-border bg-surface p-8 shadow-card">
-        <div className="mb-8 text-center">
-          <img src="/logo.svg" alt="Celebration Church" className="mx-auto h-20 w-20" />
-          <h1 className="mt-4 text-2xl font-semibold text-ink">Sign in</h1>
-          <p className="mt-1 text-sm text-muted">Welcome back — manage your church community here</p>
+    <main className="flex min-h-screen items-center justify-center bg-bg px-4 py-8">
+      <div className="flex w-full max-w-4xl flex-col items-center gap-8 md:flex-row md:items-center md:gap-12">
+        {/* Intro image */}
+        <div className="flex flex-1 items-center justify-center">
+          <img
+            src={isDark ? introDark : introLight}
+            alt="Church Portal preview"
+            className="w-full max-w-sm md:max-w-none"
+          />
         </div>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label htmlFor="login-email" className="mb-1 block text-sm font-medium text-ink">Email</label>
-            <input id="login-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Enter your email" className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" required />
+
+        {/* Login form */}
+        <div className="w-full max-w-sm flex-shrink-0 rounded-2xl border border-surface-border bg-surface p-8 shadow-card">
+          <div className="mb-8 text-center">
+            <img src="/logo.svg" alt="Celebration Church" className="mx-auto h-20 w-20" />
+            <h1 className="mt-4 text-2xl font-semibold text-ink">Sign in</h1>
+            <p className="mt-1 text-sm text-muted">Welcome back — manage your church community here</p>
           </div>
-          <div>
-            <label htmlFor="login-password" className="mb-1 block text-sm font-medium text-ink">Password</label>
-            <input id="login-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter your password" className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" required />
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label htmlFor="login-email" className="mb-1 block text-sm font-medium text-ink">Email</label>
+              <input id="login-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Enter your email" className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" required />
+            </div>
+            <div>
+              <label htmlFor="login-password" className="mb-1 block text-sm font-medium text-ink">Password</label>
+              <input id="login-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter your password" className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" required />
+            </div>
+            {error && <p role="alert" className="rounded-lg bg-error-light px-3 py-2 text-sm text-error-text">{error}</p>}
+            <button type="submit" disabled={loading || guestLoading} className="inline-flex items-center justify-center gap-1.5 w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-bg transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60">
+              <LogIn size={18} strokeWidth={1.5} />
+              {loading ? 'Signing in…' : 'Sign in'}
+            </button>
+          </form>
+          <div className="mt-4 border-t border-surface-divider pt-4">
+            <button
+              type="button"
+              onClick={handleGuestLogin}
+              disabled={loading || guestLoading}
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-input-border bg-bg px-4 py-2.5 text-sm font-medium text-ink transition hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60"
+            >
+              <LogIn size={18} strokeWidth={1.5} />
+              {guestLoading ? 'Opening demo…' : 'Continue as guest'}
+            </button>
+            <p className="mt-2 text-center text-xs text-muted">Browse the demo, submit donations, and request to join ministries.</p>
           </div>
-          {error && <p role="alert" className="rounded-lg bg-error-light px-3 py-2 text-sm text-error-text">{error}</p>}
-          <button type="submit" disabled={loading || guestLoading} className="inline-flex items-center justify-center gap-1.5 w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-bg transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60">
-            <LogIn size={18} strokeWidth={1.5} />
-            {loading ? 'Signing in…' : 'Sign in'}
-          </button>
-        </form>
-        <div className="mt-4 border-t border-surface-divider pt-4">
-          <button
-            type="button"
-            onClick={handleGuestLogin}
-            disabled={loading || guestLoading}
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-input-border bg-bg px-4 py-2.5 text-sm font-medium text-ink transition hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60"
-          >
-            <LogIn size={18} strokeWidth={1.5} />
-            {guestLoading ? 'Opening demo…' : 'Continue as guest'}
-          </button>
-          <p className="mt-2 text-center text-xs text-muted">Browse the demo, submit donations, and request to join ministries.</p>
         </div>
       </div>
     </main>
@@ -482,11 +502,21 @@ function SidebarContent({
 function Shell({ user, token, settings, setSettings, onLogout }: { user: User; token: string; settings: AppSettings; setSettings: (s: AppSettings) => void; onLogout: () => void }) {
   const [members, setMembers] = useState<Member[]>([])
   const [events, setEvents] = useState<ApiEvent[]>([])
+  // Demo banner: show once per session, then dismiss permanently for the tab
+  const [showBanner, setShowBanner] = useState(() =>
+    IS_DEMO && !sessionStorage.getItem(BANNER_KEY)
+  )
   const refreshMembers = useCallback(() => {
-    fetchMembers(token).then(res => setMembers(res.data)).catch(() => setMembers([]))
+    const fn = IS_DEMO
+      ? () => import('./lib/demo').then(m => m.fetchMembers(token))
+      : () => fetchMembers(token)
+    fn().then(res => setMembers(res.data)).catch(() => setMembers([]))
   }, [token])
   const refreshEvents = useCallback(() => {
-    fetchEvents(token).then(res => setEvents(res.data)).catch(() => setEvents([]))
+    const fn = IS_DEMO
+      ? () => import('./lib/demo').then(m => m.fetchEvents(token))
+      : () => fetchEvents(token)
+    fn().then(res => setEvents(res.data)).catch(() => setEvents([]))
   }, [token])
 
   useEffect(() => { refreshMembers(); refreshEvents() }, [refreshMembers, refreshEvents])
@@ -519,7 +549,6 @@ function Shell({ user, token, settings, setSettings, onLogout }: { user: User; t
   }, [departments])
 
   const { theme, cycleTheme } = useTheme()
-  useAccent()
 
   const sidebarProps = useMemo(() => ({
     user, settings, theme, cycleTheme, onLogout,
@@ -580,22 +609,83 @@ function Shell({ user, token, settings, setSettings, onLogout }: { user: User; t
         </div>
       )}
 
-      <main className="px-4 py-6 md:ml-64">
+      <main className={`px-4 py-6 md:ml-64${showBanner ? ' pb-16' : ''}`}>
         <div className="mx-auto max-w-6xl">
           <Outlet context={{ token, user, members, events, refreshMembers, refreshEvents, settings, setSettings }} />
         </div>
       </main>
+
+      {showBanner && (
+        <footer className="fixed bottom-0 left-0 right-0 z-30 md:left-64 flex items-center justify-between gap-4 border-t border-blue-200 bg-blue-100 px-4 py-2.5 text-sm text-blue-800 dark:border-blue-700 dark:bg-blue-900 dark:text-blue-200">
+          <span><strong>Demo mode</strong> — read-only prototype with sample data. Changes are not saved.</span>
+          <button
+            type="button"
+            aria-label="Dismiss demo mode notice"
+            onClick={() => { sessionStorage.setItem(BANNER_KEY, '1'); setShowBanner(false) }}
+            className="shrink-0 rounded p-0.5 opacity-60 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+          >
+            <X size={14} strokeWidth={1.5} />
+          </button>
+        </footer>
+      )}
+    </div>
+  )
+}
+
+// ponytail: shown once per session in demo mode — sessionStorage gate keeps it from re-playing on nav.
+const SPLASH_KEY = 'demo_splash_seen'
+const BANNER_KEY = 'demo_banner_seen'
+
+function DemoSplash({ onDone }: { onDone: () => void }) {
+  const [fading, setFading] = useState(false)
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark'
+
+  useEffect(() => {
+    // 600ms fade-in + 3000ms hold + 500ms fade-out = 4100ms total
+    const hold = setTimeout(() => setFading(true), 3600)
+    const done = setTimeout(() => {
+      sessionStorage.setItem(SPLASH_KEY, '1')
+      onDone()
+    }, 4100)
+    return () => { clearTimeout(hold); clearTimeout(done) }
+  }, [onDone])
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-bg"
+      style={{
+        animation: fading
+          ? 'splashOut 500ms ease-out forwards'
+          : 'splashIn 600ms ease-out forwards',
+      }}
+      aria-label="Loading demo"
+      role="status"
+    >
+      <img
+        src={isDark ? introDark : introLight}
+        alt=""
+        className="w-full max-w-lg px-8"
+      />
     </div>
   )
 }
 
 export default function App() {
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem(TOKEN_KEY))
-  const [user, setUser] = useState<User | null>(null)
-  const [settings, setSettings] = useState<AppSettings | null>(null)
-  const [booting, setBooting] = useState(true)
+  const [token, setToken] = useState<string | null>(() =>
+    IS_DEMO ? DEMO_TOKEN : localStorage.getItem(TOKEN_KEY)
+  )
+  const [user, setUser] = useState<User | null>(() => IS_DEMO ? DEMO_USER : null)
+  const [settings, setSettings] = useState<AppSettings | null>(() => IS_DEMO ? DEMO_SETTINGS : null)
+  const [booting, setBooting] = useState(!IS_DEMO)
+  // Demo splash: show once per session
+  const [showSplash, setShowSplash] = useState(() =>
+    IS_DEMO && !sessionStorage.getItem(SPLASH_KEY)
+  )
+  // Apply accent + theme globally so splash, login, and shell all get them
+  useAccent()
 
   useEffect(() => {
+    if (IS_DEMO) return // demo: already booted above
     if (!token) { setBooting(false); return }
     setBooting(true)
     Promise.all([fetchUser(token), fetchSettings(token)])
@@ -613,6 +703,7 @@ export default function App() {
   }, [token])
 
   async function handleLogout() {
+    if (IS_DEMO) return // demo: no logout
     if (token) await logout(token).catch(() => undefined)
     localStorage.removeItem(TOKEN_KEY)
     setToken(null)
@@ -622,6 +713,10 @@ export default function App() {
 
   if (booting) {
     return <div className="flex min-h-screen items-center justify-center text-sm text-muted" role="status">Loading…</div>
+  }
+
+  if (showSplash) {
+    return <DemoSplash onDone={() => setShowSplash(false)} />
   }
 
   if (!token || !user || !settings) {
@@ -642,8 +737,7 @@ export default function App() {
 
   return (
     <CurrencyProvider token={token}>
-      <TourProvider>
-        <BrowserRouter>
+      <BrowserRouter>
           <Routes>
             <Route element={<Shell user={user} token={token} settings={settings} setSettings={setSettings} onLogout={handleLogout} />}>
               <Route path="/" element={<Navigate to={user.role === 'guest' ? '/guest-home' : '/dashboard'} replace />} />
@@ -708,8 +802,7 @@ export default function App() {
               } />
             </Route>
           </Routes>
-        </BrowserRouter>
-      </TourProvider>
+      </BrowserRouter>
     </CurrencyProvider>
   )
 }
