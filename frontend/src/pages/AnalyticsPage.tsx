@@ -133,7 +133,7 @@ export function AnalyticsPage() {
           <section>
             <h2 className="mb-2 text-sm font-semibold text-ink">Care Gaps — No attendance in 4+ weeks</h2>
             {data.care_gaps.length === 0 ? (
-              <p className="text-xs text-success-text">All active members have attended recently. 🎉</p>
+              <p className="text-xs text-success-text">All active members have attended recently.</p>
             ) : (
               <div className="space-y-1">
                 {data.care_gaps.slice(0, 20).map(m => (

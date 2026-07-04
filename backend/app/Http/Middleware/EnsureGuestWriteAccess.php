@@ -35,6 +35,10 @@ class EnsureGuestWriteAccess
             return true;
         }
 
+        if ($request->is('api/prayer-requests') && $request->isMethod('POST')) {
+            return true;
+        }
+
         return false;
     }
 }

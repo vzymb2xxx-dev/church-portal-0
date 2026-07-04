@@ -146,7 +146,7 @@ function DonationFormSection({ token, user, onClose }: { token: string; user: Us
       setReferenceNumber('')
       setNotes('')
       setDate(new Date().toISOString().slice(0, 10))
-      setTimeout(onClose, 3000) // Close after toast completes (3.5s toast - 3s here gives overlap)
+      setTimeout(onClose, 3000) // ponytail: coupled to useToast's 3500ms duration — if toast duration changes, update this too
     } catch (err) {
       const parsed = parseValidationErrors(err)
       if (parsed._form) {
@@ -437,7 +437,7 @@ export function DonatePage() {
     <>
       <DepartmentPage
         title="Donation & Giving Information"
-        subtitle="Support the church ministry"
+        subtitle="Give online or in person"
         icon={Heart}
         tabGroups={tabGroups}
         activeTab={tab}

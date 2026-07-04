@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react'
+import { X } from 'lucide-react'
 
 export interface TourStep {
   targetId: string
@@ -276,7 +277,7 @@ function TourOverlay({
             className="text-muted hover:text-ink transition p-0.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
             aria-label="Skip Tour"
           >
-            ✕
+            <X size={18} strokeWidth={1.5} aria-hidden="true" />
           </button>
         </div>
         <h3 id="tour-title" className="text-sm font-semibold mb-1">{step.title}</h3>

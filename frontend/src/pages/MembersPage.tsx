@@ -428,12 +428,14 @@ export function MembersPage() {
                     <p className="truncate text-sm font-medium text-ink transition-colors group-hover:text-primary">{m.name}</p>
                     <p className="text-xs text-muted">{m.phone}</p>
                   </div>
-                  <div className="flex gap-1 shrink-0" onClick={(evt) => evt.stopPropagation()}>
-                    <button onClick={() => startEditing(m)} disabled={loadingId === m.id} aria-label={`Edit ${m.name}`} className="inline-flex items-center justify-center rounded p-2 text-primary hover:text-primary-hover hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px] min-w-[44px] disabled:opacity-60">
-                      {loadingId === m.id ? <Loader2 size={16} strokeWidth={1.5} className="animate-spin" /> : <Pencil size={16} strokeWidth={1.5} />}
-                    </button>
-                    <button onClick={() => handleDelete(m.id)} disabled={loadingId === m.id} aria-label={`Delete ${m.name}`} className="inline-flex items-center justify-center rounded p-2 text-error-text hover:text-error hover:bg-error-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px] min-w-[44px] disabled:opacity-60"><Trash2 size={16} strokeWidth={1.5} /></button>
-                  </div>
+                  {!isGuest && (
+                    <div className="flex gap-1 shrink-0" onClick={(evt) => evt.stopPropagation()}>
+                      <button onClick={() => startEditing(m)} disabled={loadingId === m.id} aria-label={`Edit ${m.name}`} className="inline-flex items-center justify-center rounded p-2 text-primary hover:text-primary-hover hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px] min-w-[44px] disabled:opacity-60">
+                        {loadingId === m.id ? <Loader2 size={16} strokeWidth={1.5} className="animate-spin" /> : <Pencil size={16} strokeWidth={1.5} />}
+                      </button>
+                      <button onClick={() => handleDelete(m.id)} disabled={loadingId === m.id} aria-label={`Delete ${m.name}`} className="inline-flex items-center justify-center rounded p-2 text-error-text hover:text-error hover:bg-error-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px] min-w-[44px] disabled:opacity-60"><Trash2 size={16} strokeWidth={1.5} /></button>
+                    </div>
+                  )}
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUSES[m.status].bg} ${STATUSES[m.status].text}`}>{STATUSES[m.status].label}</span>
@@ -480,22 +482,22 @@ export function MembersPage() {
                   <TableCell truncate maxW="max-w-[150px]" className="text-muted">{m.group?.name ?? '—'}</TableCell>
                   <TableCell truncate maxW="max-w-[150px]" className="text-muted">{m.leader?.name ?? '—'}</TableCell>
                   <td className="px-4 py-3 text-right space-x-2" onClick={(evt) => evt.stopPropagation()}>
-                    <button onClick={() => startEditing(m)} disabled={loadingId === m.id} className="inline-flex items-center gap-1 rounded px-3 py-1.5 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px] disabled:opacity-60">
-                      {loadingId === m.id ? <Loader2 size={14} strokeWidth={1.5} className="animate-spin" /> : <Pencil size={14} strokeWidth={1.5} />}Edit
-                    </button>
-                    <button onClick={() => handleDelete(m.id)} disabled={loadingId === m.id} className="inline-flex items-center gap-1 rounded px-3 py-1.5 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px] disabled:opacity-60"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
+                    {!isGuest && (<>
+                      <button onClick={() => startEditing(m)} disabled={loadingId === m.id} className="inline-flex items-center gap-1 rounded px-3 py-1.5 text-xs font-medium text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px] disabled:opacity-60">
+                        {loadingId === m.id ? <Loader2 size={14} strokeWidth={1.5} className="animate-spin" /> : <Pencil size={14} strokeWidth={1.5} />}Edit
+                      </button>
+                      <button onClick={() => handleDelete(m.id)} disabled={loadingId === m.id} className="inline-flex items-center gap-1 rounded px-3 py-1.5 text-xs font-medium text-error-text hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring min-h-[44px] disabled:opacity-60"><Trash2 size={14} strokeWidth={1.5} />Delete</button>
+                    </>)}
                   </td>
                 </TableRow>
               ))}
             </tbody>
           </Table>
-          {/* Pagination footer */}
-          {members.length > 50 && (
+          {/* Load-more footer */}
+          {sortedMembers.length > showCount && (
             <div className="mt-3 flex items-center justify-between rounded-lg bg-surface px-4 py-2.5 text-sm text-muted">
-              <span>Showing {Math.min(showCount, members.length)} of {members.length}</span>
-              {showCount < members.length && (
-                <button onClick={() => setShowCount((c) => c + 50)} className="rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">Load more</button>
-              )}
+              <span>Showing {Math.min(showCount, sortedMembers.length)} of {sortedMembers.length}</span>
+              <button onClick={() => setShowCount((c) => c + 50)} className="rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">Load more</button>
             </div>
           )}
         </>)}

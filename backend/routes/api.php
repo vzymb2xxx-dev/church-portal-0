@@ -41,7 +41,10 @@ Route::middleware(['auth:sanctum', 'guest.write'])->group(function () {
     Route::get('/members/{member}/attendance', [AttendanceReportController::class, 'memberHistory']);
     Route::apiResource('households', HouseholdController::class)->middleware('role:super_admin,head_pastor,leader');
     Route::apiResource('groups', GroupController::class);
-    Route::apiResource('prayer-requests', PrayerRequestController::class)->except(['show'])
+    // store is open to all authenticated users (guests can submit prayer requests)
+    // index/update/destroy are staff-only
+    Route::post('/prayer-requests', [PrayerRequestController::class, 'store']);
+    Route::apiResource('prayer-requests', PrayerRequestController::class)->except(['show', 'store'])
         ->middleware('role:super_admin,head_pastor,leader');
     Route::apiResource('events', EventController::class);
     Route::post('/events/{event}/attendance', [EventController::class, 'syncAttendance']);

@@ -8,6 +8,7 @@ import {
   deleteMinistry,
   syncMinistryMember,
   removeMinistryMember,
+  createMinistryJoinRequest,
   GROWTH_STAGES,
   type Ministry,
   type MinistryDetail,
@@ -16,7 +17,7 @@ import {
   type Member,
 } from '../lib/api'
 import { useConfirm, useToast, ErrorBanner, FieldError, EmptyState, FormModal } from '../lib/ui'
-import { Plus, Pencil, Trash2, Search, X, Users } from 'lucide-react'
+import { Plus, Pencil, Trash2, Search, X, Users, HeartHandshake, CheckCircle2 } from 'lucide-react'
 
 const ROLE_COLORS: Record<MinistryRole, { bg: string; text: string }> = {
   leader: { bg: 'bg-primary-light', text: 'text-primary-text' },
@@ -278,9 +279,168 @@ function MinistryDetailModal({ ministryId, token, onClose, onEdit, isGuest }: {
   )
 }
 
+// ── Guest join view ───────────────────────────────────────────────────────────
+
+function GuestJoinForm({ ministry, token, onClose }: {
+  ministry: Ministry
+  token: string
+  onClose: () => void
+}) {
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [message, setMessage] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [submitted, setSubmitted] = useState(false)
+  const [error, setError] = useState('')
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!name.trim()) { setError('Please enter your name.'); return }
+    setSaving(true)
+    setError('')
+    try {
+      await createMinistryJoinRequest(token, ministry.id, {
+        requester_name: name.trim(),
+        email: email.trim() || null,
+        message: message.trim() || null,
+      })
+      setSubmitted(true)
+    } catch {
+      setError('Failed to submit. Please try again.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (submitted) {
+    return (
+      <div className="rounded-2xl border border-success-light bg-success-light px-6 py-8 text-center">
+        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-success text-bg shadow">
+          <CheckCircle2 size={28} strokeWidth={1.5} />
+        </div>
+        <h3 className="text-base font-bold text-success-text">Request Sent!</h3>
+        <p className="mt-2 text-sm text-success-text/80">
+          Your interest in <span className="font-semibold">{ministry.name}</span> has been sent to the team. They'll be in touch soon.
+        </p>
+        <button
+          onClick={onClose}
+          className="mt-5 rounded-lg border border-success/30 bg-bg px-4 py-2 text-sm font-medium text-success-text hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring"
+        >
+          Back to ministries
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="rounded-2xl border border-surface-border bg-bg p-6 shadow-card space-y-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="text-base font-semibold text-ink">Join {ministry.name}</h3>
+          {ministry.description && <p className="mt-0.5 text-xs text-muted">{ministry.description}</p>}
+        </div>
+        <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-muted hover:text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring" aria-label="Cancel">
+          <X size={18} strokeWidth={1.5} />
+        </button>
+      </div>
+
+      {error && <p role="alert" className="rounded-lg bg-error-light px-3 py-2 text-sm text-error-text">{error}</p>}
+
+      <div>
+        <label htmlFor="join-name" className="mb-1 block text-sm font-medium text-ink">Your name <span className="text-error">*</span></label>
+        <input id="join-name" type="text" value={name} onChange={e => setName(e.target.value)} placeholder="Full name" className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" autoFocus />
+      </div>
+      <div>
+        <label htmlFor="join-email" className="mb-1 block text-sm font-medium text-ink">Email <span className="text-xs font-normal text-muted">(optional)</span></label>
+        <input id="join-email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="so we can reach you" className="w-full rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
+      </div>
+      <div>
+        <label htmlFor="join-message" className="mb-1 block text-sm font-medium text-ink">Message <span className="text-xs font-normal text-muted">(optional)</span></label>
+        <textarea id="join-message" rows={3} value={message} onChange={e => setMessage(e.target.value)} placeholder="Why do you want to join, or anything you'd like them to know…" className="w-full resize-none rounded-lg border border-input-border bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-input-focus-ring" />
+      </div>
+
+      <div className="flex gap-2 justify-end">
+        <button type="button" onClick={onClose} disabled={saving} className="rounded-lg border border-surface-border px-4 py-2 text-sm text-ink hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60">Cancel</button>
+        <button type="submit" disabled={saving} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring disabled:opacity-60">
+          <HeartHandshake size={15} strokeWidth={1.5} />
+          {saving ? 'Sending…' : 'Request to Join'}
+        </button>
+      </div>
+    </form>
+  )
+}
+
+function GuestMinistriesView({ token }: { token: string }) {
+  const [ministries, setMinistries] = useState<Ministry[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [joining, setJoining] = useState<Ministry | null>(null)
+
+  useEffect(() => {
+    fetchMinistries(token)
+      .then(r => setMinistries(r.data))
+      .catch(() => setError('Failed to load ministries'))
+      .finally(() => setLoading(false))
+  }, [token])
+
+  if (joining) {
+    return (
+      <div className="mx-auto max-w-lg space-y-4">
+        <GuestJoinForm ministry={joining} token={token} onClose={() => setJoining(null)} />
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-3">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-light text-primary">
+          <HeartHandshake size={22} strokeWidth={1.5} />
+        </div>
+        <div>
+          <h1 className="text-xl font-semibold text-ink">Join a Ministry</h1>
+          <p className="text-sm text-muted">Find a team and send a join request.</p>
+        </div>
+      </div>
+
+      {error && <ErrorBanner message={error} onDismiss={() => setError('')} />}
+
+      {loading ? (
+        <div className="space-y-3">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-20 rounded-xl bg-surface animate-pulse" />
+          ))}
+        </div>
+      ) : ministries.length === 0 ? (
+        <p className="text-sm text-muted text-center py-12">No ministries available yet.</p>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {ministries.map(m => (
+            <button
+              key={m.id}
+              onClick={() => setJoining(m)}
+              className="flex flex-col items-start gap-1 rounded-xl border border-surface-border bg-bg p-4 shadow-card text-left hover:bg-surface-hover hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring transition"
+            >
+              <p className="text-sm font-semibold text-ink">{m.name}</p>
+              {m.description && <p className="text-xs text-muted line-clamp-2">{m.description}</p>}
+              <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-primary-light px-2.5 py-1 text-xs font-medium text-primary-text">
+                <HeartHandshake size={11} strokeWidth={1.5} />
+                Request to join
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function MinistriesPage() {
   const { token, user } = useOutletContext<{ token: string; user: { role: string } }>()
   const isGuest = user.role === 'guest'
+
+  if (isGuest) return <GuestMinistriesView token={token} />
+
   const [ministries, setMinistries] = useState<Ministry[]>([])
   const [rosters, setRosters] = useState<Record<number, MinistryDetail>>({})
   const [search, setSearch] = useState('')

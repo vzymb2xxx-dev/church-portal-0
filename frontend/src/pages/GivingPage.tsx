@@ -17,7 +17,7 @@ import {
   type User,
 } from '../lib/api'
 import { useConfirm, useToast, useUndoToast, ErrorBanner, FieldError, parseValidationErrors, MemberTableSkeleton, EmptyState, FormModal, SearchableSelect, SortHeader, fmtDate, Table, TableHead, TableRow, TableCell, useCurrency, CURRENCY_OPTIONS, formatCurrency, type Currency } from '../lib/ui'
-import { Plus, Pencil, Trash2, Search, HandCoins, X, CalendarDays, Check, XCircle } from 'lucide-react'
+import { Plus, Pencil, Trash2, Search, HandCoins, X, CalendarDays, Check, XCircle, AlertTriangle } from 'lucide-react'
 
 const GIVING_TYPES = ['tithe', 'offering', 'pledge', 'donation', 'others'] as const
 type GivingType = typeof GIVING_TYPES[number]
@@ -806,7 +806,10 @@ export function GivingPage() {
                     </div>
                     <p className="text-xs text-muted">{fmtDate(r.given_at)}</p>
                     {r.status === 'rejected' && r.rejection_reason && (
-                      <p className="mt-1 text-xs text-error-text">⚠ {r.rejection_reason}</p>
+                      <p className="mt-1 inline-flex items-center gap-1 text-xs text-error-text">
+                        <AlertTriangle size={14} strokeWidth={1.5} aria-hidden="true" />
+                        {r.rejection_reason}
+                      </p>
                     )}
                   </div>
                   <div className="flex gap-1 shrink-0" onClick={(evt) => evt.stopPropagation()}>
@@ -870,7 +873,10 @@ export function GivingPage() {
                       <div>
                         <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLORS[r.status].bg} ${STATUS_COLORS[r.status].text}`}>{STATUS_LABELS[r.status]}</span>
                         {r.status === 'rejected' && r.rejection_reason && (
-                          <p className="mt-1 max-w-[200px] truncate text-xs text-error-text" title={r.rejection_reason}>⚠ {r.rejection_reason}</p>
+                          <p className="mt-1 inline-flex max-w-[200px] items-center gap-1 truncate text-xs text-error-text" title={r.rejection_reason}>
+                            <AlertTriangle size={14} strokeWidth={1.5} aria-hidden="true" />
+                            {r.rejection_reason}
+                          </p>
                         )}
                       </div>
                     )}

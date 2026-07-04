@@ -91,14 +91,16 @@ export function GroupCardSkeleton() {
 export function EmptyState({ title, description, actionLabel, onAction }: {
   title: string
   description: string
-  actionLabel: string
-  onAction: () => void
+  actionLabel?: string
+  onAction?: () => void
 }) {
   return (
     <div className="rounded-xl border border-surface-border bg-bg p-8 shadow-card text-center">
       <h2 className="text-sm font-semibold text-ink">{title}</h2>
       <p className="mt-1 text-sm text-muted">{description}</p>
-      <button onClick={onAction} className="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">{actionLabel}</button>
+      {actionLabel && onAction && (
+        <button onClick={onAction} className="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">{actionLabel}</button>
+      )}
     </div>
   )
 }
@@ -485,7 +487,7 @@ export function GrowthHistory({ logs }: { logs: GrowthLog[] }) {
 export function MemberDetailModal({ member, onClose, onEdit }: {
   member: Member
   onClose: () => void
-  onEdit: () => void
+  onEdit?: () => void
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const { format, currency } = useCurrency()
@@ -501,7 +503,7 @@ export function MemberDetailModal({ member, onClose, onEdit }: {
 
   function handleEdit() {
     dialogRef.current?.close()
-    onEdit()
+    onEdit?.()
   }
 
   return (

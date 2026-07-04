@@ -153,7 +153,7 @@ function GroupDetailModal({ group, onClose, onEdit }: { group: Group; onClose: (
 
   function handleEdit() {
     dialogRef.current?.close()
-    onEdit()
+    onEdit?.()
   }
 
   return (

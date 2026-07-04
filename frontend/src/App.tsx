@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react'
-import { BrowserRouter, Routes, Route, Navigate, NavLink, Outlet } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import {
   TOKEN_KEY,
   fetchUser,
@@ -17,7 +17,8 @@ import {
 } from './lib/api'
 import { ErrorBoundary } from './lib/ErrorBoundary'
 import { Skeleton, useTheme, useAccent, ThemeToggle, CurrencyProvider } from './lib/ui'
-import { LayoutDashboard, Settings, LogOut, LogIn, ChevronDown, ChevronRight, Menu, X, Search, ChevronsDownUp, ChevronsUpDown } from 'lucide-react'
+import { LayoutDashboard, Settings, LogOut, LogIn, ChevronDown, ChevronRight, Menu, X, Search, ChevronsDownUp, ChevronsUpDown, BookOpen, Heart, Gift, Users } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { TourProvider } from './lib/tour'
 import { getVisibleDepartments, filterFlatItems, statusLabel, statusBadgeClass } from './lib/nav'
 
@@ -97,6 +98,45 @@ const LegalPage = lazy(() =>
 const DonatePage = lazy(() =>
   import('./pages/DonatePage').then(m => ({ default: m.DonatePage }))
 )
+const GuestPrayerPage = lazy(() =>
+  import('./pages/GuestPrayerPage').then(m => ({ default: m.GuestPrayerPage }))
+)
+
+// ── Guest home landing ────────────────────────────────────────────────────────
+function GuestHome() {
+  const navigate = useNavigate()
+  const cards: { to: string; icon: LucideIcon; label: string; sub: string }[] = [
+    { to: '/about/constitution', icon: BookOpen, label: 'About the Church',      sub: 'Read our constitution and learn about Celebration Church.' },
+    { to: '/guest-prayer',       icon: Heart,    label: 'Prayer Request',         sub: 'Share a prayer request with our pastoral team.' },
+    { to: '/donate',             icon: Gift,     label: 'Donate / Give',          sub: 'Support the church through tithes and offerings.' },
+    { to: '/ministries',         icon: Users,    label: 'Join a Ministry',        sub: 'Browse ministries and send a join request.' },
+  ]
+  return (
+    <div className="mx-auto max-w-2xl space-y-6 py-4">
+      <div className="text-center">
+        <h1 className="text-2xl font-bold text-ink">Welcome to Celebration Church</h1>
+        <p className="mt-2 text-sm text-muted">You're browsing as a guest. Here's what you can do:</p>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {cards.map(({ to, icon: Icon, label, sub }) => (
+          <button
+            key={to}
+            onClick={() => navigate(to)}
+            className="flex items-center gap-4 rounded-2xl border border-surface-border bg-bg p-5 text-left shadow-card hover:bg-surface-hover hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring transition"
+          >
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary-light">
+              <Icon size={24} strokeWidth={1.5} className="text-primary-text" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="font-semibold text-ink">{label}</p>
+              <p className="mt-0.5 text-sm text-muted">{sub}</p>
+            </div>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
 
 // Helper to wrap lazy components with Suspense and ErrorBoundary
 function withLazy(Component: React.ComponentType) {
@@ -215,7 +255,7 @@ function SidebarContent({
   return (
     <>
       <div className="border-b border-surface-divider px-5 py-4">
-        <NavLink to="/dashboard" onClick={onNavigate} className="flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
+        <NavLink to={user.role === 'guest' ? '/guest-home' : '/dashboard'} onClick={onNavigate} className="flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-focus-ring">
           <img src="/logo.svg" alt="" className="h-8 w-8 shrink-0" />
           <span className="truncate text-base font-bold text-primary hover:text-primary-hover">{settings.church_name || 'Celebration Church'}</span>
         </NavLink>
@@ -252,9 +292,9 @@ function SidebarContent({
       </div>
 
       <nav aria-label="Main navigation" className="flex-1 overflow-y-auto px-3 py-3 space-y-1">
-        {/* Dashboard (always visible at top) */}
+        {/* Dashboard / Home */}
         <NavLink
-          to="/dashboard"
+          to={user.role === 'guest' ? '/guest-home' : '/dashboard'}
           onClick={onNavigate}
           data-tour-id="nav-dashboard"
           className={({ isActive }) =>
@@ -507,7 +547,7 @@ function Shell({ user, token, settings, setSettings, onLogout }: { user: User; t
         >
           <Menu size={20} strokeWidth={1.5} />
         </button>
-        <NavLink to="/dashboard" className="flex items-center gap-2">
+        <NavLink to={user.role === 'guest' ? '/guest-home' : '/dashboard'} className="flex items-center gap-2">
           <img src="/logo.svg" alt="" className="h-7 w-7 shrink-0" />
           <span className="text-base font-bold text-primary">{settings.church_name || 'Celebration Church'}</span>
         </NavLink>
@@ -610,56 +650,62 @@ export default function App() {
         <BrowserRouter>
           <Routes>
             <Route element={<Shell user={user} token={token} settings={settings} setSettings={setSettings} onLogout={handleLogout} />}>
-              <Route path="/" element={<Navigate to="/dashboard" replace />} />
-              <Route path="/dashboard" element={withLazy(Dashboard)} />
+              <Route path="/" element={<Navigate to={user.role === 'guest' ? '/guest-home' : '/dashboard'} replace />} />
+              <Route path="/dashboard" element={user.role === 'guest' ? <Navigate to="/guest-home" replace /> : withLazy(Dashboard)} />
+              <Route path="/guest-home" element={<Suspense fallback={<Skeleton className="h-96 w-full" />}><ErrorBoundary><GuestHome /></ErrorBoundary></Suspense>} />
               
               {/* 1. About Celebration Church Family */}
               <Route path="/about" element={<Navigate to="/about/constitution" replace />} />
               <Route path="/about/:tab" element={withLazy(AboutPage)} />
 
-              {/* 2. Celeb Family Tree and Life Groups */}
-              <Route path="/members" element={withLazy(MembersPage)} />
-              <Route path="/hierarchy" element={withLazy(HierarchyPage)} />
-              <Route path="/households" element={withLazy(HouseholdsPage)} />
-              <Route path="/groups" element={withLazy(GroupsPage)} />
+              {/* 2. Celeb Family Tree and Life Groups — staff only */}
+              <Route path="/members" element={user.role === 'guest' ? <Navigate to="/guest-home" replace /> : withLazy(MembersPage)} />
+              <Route path="/hierarchy" element={user.role === 'guest' ? <Navigate to="/guest-home" replace /> : withLazy(HierarchyPage)} />
+              <Route path="/households" element={user.role === 'guest' ? <Navigate to="/guest-home" replace /> : withLazy(HouseholdsPage)} />
+              <Route path="/groups" element={user.role === 'guest' ? <Navigate to="/guest-home" replace /> : withLazy(GroupsPage)} />
 
               {/* 3. Administrative Department */}
-              <Route path="/admin/economical" element={user.role === 'guest' ? <Navigate to="/dashboard" replace /> : <Navigate to="/admin/nlj/monitoring" replace />} />
-              <Route path="/admin/nlj/:tab" element={user.role === 'guest' ? <Navigate to="/dashboard" replace /> : withLazy(NewLifeJourneyPage)} />
-              <Route path="/admin/kenosis" element={user.role === 'guest' ? <Navigate to="/dashboard" replace /> : <Navigate to="/admin/kenosis/timeline" replace />} />
-              <Route path="/admin/kenosis/:tab" element={user.role === 'guest' ? <Navigate to="/dashboard" replace /> : withLazy(KenosisLeadershipPage)} />
-              <Route path="/admin/monitoring" element={user.role === 'guest' ? <Navigate to="/dashboard" replace /> : <Navigate to="/admin/monitoring/prayer-3" replace />} />
-              <Route path="/admin/monitoring/:tab" element={user.role === 'guest' ? <Navigate to="/dashboard" replace /> : withLazy(DataMonitoringPage)} />
-              <Route path="/giving" element={canViewGiving(user) ? withLazy(GivingPage) : <Navigate to="/dashboard" replace />} />
-              <Route path="/finance" element={canViewGiving(user) ? withLazy(FinancePage) : <Navigate to="/dashboard" replace />} />
-              <Route path="/finance-reports" element={canViewGiving(user) ? withLazy(FinanceReportsPage) : <Navigate to="/dashboard" replace />} />
+              <Route path="/admin/economical" element={user.role === 'guest' ? <Navigate to="/guest-home" replace /> : <Navigate to="/admin/nlj/monitoring" replace />} />
+              <Route path="/admin/nlj/:tab" element={user.role === 'guest' ? <Navigate to="/guest-home" replace /> : withLazy(NewLifeJourneyPage)} />
+              <Route path="/admin/kenosis" element={user.role === 'guest' ? <Navigate to="/guest-home" replace /> : <Navigate to="/admin/kenosis/timeline" replace />} />
+              <Route path="/admin/kenosis/:tab" element={user.role === 'guest' ? <Navigate to="/guest-home" replace /> : withLazy(KenosisLeadershipPage)} />
+              <Route path="/admin/monitoring" element={user.role === 'guest' ? <Navigate to="/guest-home" replace /> : <Navigate to="/admin/monitoring/prayer-3" replace />} />
+              <Route path="/admin/monitoring/:tab" element={user.role === 'guest' ? <Navigate to="/guest-home" replace /> : withLazy(DataMonitoringPage)} />
+              <Route path="/giving" element={canViewGiving(user) ? withLazy(GivingPage) : <Navigate to="/guest-home" replace />} />
+              <Route path="/finance" element={canViewGiving(user) ? withLazy(FinancePage) : <Navigate to="/guest-home" replace />} />
+              <Route path="/finance-reports" element={canViewGiving(user) ? withLazy(FinanceReportsPage) : <Navigate to="/guest-home" replace />} />
               <Route path="/donate" element={withLazy(DonatePage)} />
 
-              {/* 4. Auxiliary Department */}
-              <Route path="/auxiliary" element={<Navigate to="/auxiliary/technical/worship" replace />} />
-              <Route path="/auxiliary/technical/:team" element={withLazy(AuxiliaryTeamPage)} />
-              <Route path="/auxiliary/environmental/:team" element={withLazy(AuxiliaryTeamPage)} />
-              <Route path="/auxiliary/associations/:team" element={withLazy(AuxiliaryTeamPage)} />
-              <Route path="/auxiliary/:tab" element={withLazy(AuxiliaryPage)} />
+              {/* 4. Auxiliary Department — staff only */}
+              <Route path="/auxiliary" element={user.role === 'guest' ? <Navigate to="/guest-home" replace /> : <Navigate to="/auxiliary/technical/worship" replace />} />
+              <Route path="/auxiliary/technical/:team" element={user.role === 'guest' ? <Navigate to="/guest-home" replace /> : withLazy(AuxiliaryTeamPage)} />
+              <Route path="/auxiliary/environmental/:team" element={user.role === 'guest' ? <Navigate to="/guest-home" replace /> : withLazy(AuxiliaryTeamPage)} />
+              <Route path="/auxiliary/associations/:team" element={user.role === 'guest' ? <Navigate to="/guest-home" replace /> : withLazy(AuxiliaryTeamPage)} />
+              <Route path="/auxiliary/:tab" element={user.role === 'guest' ? <Navigate to="/guest-home" replace /> : withLazy(AuxiliaryPage)} />
 
               {/* 5. Church Legal Department */}
-              <Route path="/legal" element={user.role === 'guest' ? <Navigate to="/dashboard" replace /> : <Navigate to="/legal/presbytery" replace />} />
-              <Route path="/legal/:tab" element={user.role === 'guest' ? <Navigate to="/dashboard" replace /> : withLazy(LegalPage)} />
+              <Route path="/legal" element={user.role === 'guest' ? <Navigate to="/guest-home" replace /> : <Navigate to="/legal/presbytery" replace />} />
+              <Route path="/legal/:tab" element={user.role === 'guest' ? <Navigate to="/guest-home" replace /> : withLazy(LegalPage)} />
 
-              {/* Legacy/General */}
-              <Route path="/prayer-requests" element={withLazy(PrayerRequestsPage)} />
+              {/* Prayer — guests get the submit form; staff get the full list */}
+              <Route path="/prayer-requests" element={user.role === 'guest' ? <Navigate to="/guest-prayer" replace /> : withLazy(PrayerRequestsPage)} />
+              <Route path="/guest-prayer" element={withLazy(GuestPrayerPage)} />
+
+              {/* Ministries — guests can view + join (read-only UI already handles it) */}
               <Route path="/ministries" element={withLazy(MinistriesPage)} />
-              <Route path="/discipleship" element={withLazy(DiscipleshipPage)} />
-              <Route path="/events" element={withLazy(EventsPage)} />
-              <Route path="/schedule" element={withLazy(SchedulePage)} />
-              <Route path="/analytics" element={withLazy(AnalyticsPage)} />
+
+              {/* Staff-only general pages */}
+              <Route path="/discipleship" element={user.role === 'guest' ? <Navigate to="/guest-home" replace /> : withLazy(DiscipleshipPage)} />
+              <Route path="/events" element={user.role === 'guest' ? <Navigate to="/guest-home" replace /> : withLazy(EventsPage)} />
+              <Route path="/schedule" element={user.role === 'guest' ? <Navigate to="/guest-home" replace /> : withLazy(SchedulePage)} />
+              <Route path="/analytics" element={user.role === 'guest' ? <Navigate to="/guest-home" replace /> : withLazy(AnalyticsPage)} />
               <Route path="/me" element={withLazy(MyProfilePage)} />
-              <Route path="/settings" element={withLazy(SettingsPage)} />
+              <Route path="/settings" element={user.role === 'guest' ? <Navigate to="/guest-home" replace /> : withLazy(SettingsPage)} />
               <Route path="*" element={
                 <div className="flex flex-col items-center justify-center gap-4 p-16 text-center">
                   <p className="text-6xl font-bold text-gray-200">404</p>
                   <p className="text-lg font-medium">Page not found</p>
-                  <NavLink to="/dashboard" className="text-primary hover:underline text-sm">
+                  <NavLink to={user.role === 'guest' ? '/guest-home' : '/dashboard'} className="text-primary hover:underline text-sm">
                     Go to Dashboard
                   </NavLink>
                 </div>
