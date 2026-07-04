@@ -166,9 +166,6 @@ function DashboardSkeleton() {
 
 // ── Main Dashboard ────────────────────────────────────────────────────────────
 
-// ── Main Dashboard ────────────────────────────────────────────────────────────
-import { Play } from 'lucide-react'
-
 export function Dashboard() {
   const { token } = useOutletContext<{ token: string }>()
   const navigate = useNavigate()
