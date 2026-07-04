@@ -1,3 +1,7 @@
+---
+inclusion: always
+---
+
 # Next Action Reminder
 
 After completing any code change, always end your response with a "To see your changes" section that tells the user what to do next — assuming the dev server is already running.
